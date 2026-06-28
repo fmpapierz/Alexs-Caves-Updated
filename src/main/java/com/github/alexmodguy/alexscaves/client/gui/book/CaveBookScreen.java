@@ -16,7 +16,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.neoforged.neoforge.client.NeoForgeRenderTypes;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import org.joml.Vector3f;
 
@@ -31,7 +31,7 @@ import java.util.Optional;
 public class CaveBookScreen extends Screen {
 
     private static final CaveBookModel BOOK_MODEL = new CaveBookModel();
-    private static final ResourceLocation BOOK_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/cave_book_model.png");
+    private static final Identifier BOOK_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/cave_book_model.png");
     public static final float MOUSE_LEAN_THRESHOLD = 0.75F;
     public static final int PAGE_SIZE_IN_LINES = 15;
 
@@ -52,9 +52,9 @@ public class CaveBookScreen extends Screen {
     private int lastTurnClickTimestamp = -1;
     private boolean hoveringPageLeft;
     private boolean hoveringPageRight;
-    protected ResourceLocation prevEntryJSON = null;
-    protected ResourceLocation currentEntryJSON;
-    protected ResourceLocation nextEntryJSON;
+    protected Identifier prevEntryJSON = null;
+    protected Identifier currentEntryJSON;
+    protected Identifier nextEntryJSON;
 
     private BookEntry currentEntry;
     private BookEntry prevEntry;
@@ -72,7 +72,7 @@ public class CaveBookScreen extends Screen {
     public CaveBookScreen(String openTo) {
         super(Component.translatable("item.alexscaves.cave_book"));
         caveBookProgress = CaveBookProgress.getCaveBookProgress(Minecraft.getInstance().player);
-        currentEntryJSON = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, openTo);
+        currentEntryJSON = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, openTo);
         resetEntry();
     }
 
@@ -156,7 +156,7 @@ public class CaveBookScreen extends Screen {
             }
         }
         if(this.currentEntry != null && this.currentEntry.getParent() != null && !this.currentEntry.getParent().isEmpty()){
-            this.prevEntryJSON = ResourceLocation.parse(getBookFileDirectory() + this.currentEntry.getParent());
+            this.prevEntryJSON = Identifier.parse(getBookFileDirectory() + this.currentEntry.getParent());
         }else{
             this.prevEntryJSON = null;
         }
@@ -365,7 +365,7 @@ public class CaveBookScreen extends Screen {
     }
 
     @Nullable
-    protected BookEntry readBookEntry(ResourceLocation res) {
+    protected BookEntry readBookEntry(Identifier res) {
         Optional<Resource> resource = null;
         BookEntry page = null;
         try {
@@ -394,7 +394,7 @@ public class CaveBookScreen extends Screen {
         return AlexsCaves.MODID + ":books/";
     }
 
-    public boolean attemptChangePage(ResourceLocation changePageTo, boolean goingForwards) {
+    public boolean attemptChangePage(Identifier changePageTo, boolean goingForwards) {
         if(!currentEntryJSON.equals(changePageTo)){
             lastEntryPageBeforeLinkClick = this.entryPageNumber;
         }
@@ -416,7 +416,7 @@ public class CaveBookScreen extends Screen {
     }
 
     public int getEntryVisiblity(String linkTo) {
-        ResourceLocation resourceLocation = ResourceLocation.parse(CaveBookScreen.getBookFileDirectory() + linkTo);
+        Identifier resourceLocation = Identifier.parse(CaveBookScreen.getBookFileDirectory() + linkTo);
         BookEntry dummyEntry = readBookEntry(resourceLocation);
         int visiblity = 0;
         if(dummyEntry != null){

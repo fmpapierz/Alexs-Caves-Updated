@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -15,12 +15,12 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class ACBiomeRegistry {
-    public static final ResourceKey<Biome> MAGNETIC_CAVES = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "magnetic_caves"));
-    public static final ResourceKey<Biome> PRIMORDIAL_CAVES = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "primordial_caves"));
-    public static final ResourceKey<Biome> TOXIC_CAVES = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "toxic_caves"));
-    public static final ResourceKey<Biome> ABYSSAL_CHASM = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_chasm"));
-    public static final ResourceKey<Biome> FORLORN_HOLLOWS = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "forlorn_hollows"));
-    public static final ResourceKey<Biome> CANDY_CAVITY = ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "candy_cavity"));
+    public static final ResourceKey<Biome> MAGNETIC_CAVES = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "magnetic_caves"));
+    public static final ResourceKey<Biome> PRIMORDIAL_CAVES = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "primordial_caves"));
+    public static final ResourceKey<Biome> TOXIC_CAVES = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "toxic_caves"));
+    public static final ResourceKey<Biome> ABYSSAL_CHASM = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_chasm"));
+    public static final ResourceKey<Biome> FORLORN_HOLLOWS = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "forlorn_hollows"));
+    public static final ResourceKey<Biome> CANDY_CAVITY = ResourceKey.create(Registries.BIOME, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "candy_cavity"));
 
     public static final List<ResourceKey<Biome>> ALEXS_CAVES_BIOMES = List.of(MAGNETIC_CAVES, PRIMORDIAL_CAVES, TOXIC_CAVES, ABYSSAL_CHASM, FORLORN_HOLLOWS, CANDY_CAVITY);
     private static final Vec3 DEFAULT_LIGHT_COLOR = new Vec3(1, 1, 1);

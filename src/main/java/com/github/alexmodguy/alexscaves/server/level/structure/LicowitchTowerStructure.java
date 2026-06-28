@@ -6,11 +6,11 @@ import com.github.alexmodguy.alexscaves.server.level.structure.piece.LicowitchTo
 import com.github.alexmodguy.alexscaves.server.level.structure.piece.SodaBottleStructurePiece;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.ChunkPos;
@@ -31,7 +31,7 @@ public class LicowitchTowerStructure extends Structure {
 
     public static final MapCodec<LicowitchTowerStructure> CODEC = simpleCodec((settings) -> new LicowitchTowerStructure(settings));
 
-    private static final ResourceLocation TOWER_NBT = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "licowitch_tower");
+    private static final Identifier TOWER_NBT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "licowitch_tower");
     private static final int Y = 0;
 
     public LicowitchTowerStructure(StructureSettings settings) {

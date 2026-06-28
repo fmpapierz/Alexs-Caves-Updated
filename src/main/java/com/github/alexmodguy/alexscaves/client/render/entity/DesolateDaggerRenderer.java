@@ -14,11 +14,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -48,13 +48,13 @@ public class DesolateDaggerRenderer extends EntityRenderer<DesolateDaggerEntity>
         int redOverlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(true));
         poseStack.translate(stab, stab + Math.cos(ageInTicks * 0.1F) * 0.2F, 0);
         BakedModel bakedmodel = Minecraft.getInstance().getItemRenderer().getModel(entity.daggerRenderStack, entity.level(), null, 0);
-        for (net.minecraft.client.renderer.RenderType rt : bakedmodel.getRenderTypes(entity.daggerRenderStack, false)) {
+        for (net.minecraft.client.renderer.rendertype.RenderType rt : bakedmodel.getRenderTypes(entity.daggerRenderStack, false)) {
             renderModel(poseStack.last(), source.getBuffer(Sheets.translucentItemSheet()), alpha, null, bakedmodel, f, f1, f2, 240, redOverlay, ModelData.EMPTY, rt);
         }
         poseStack.popPose();
     }
 
-    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, float alpha, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, ModelData modelData, net.minecraft.client.renderer.RenderType renderType) {
+    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, float alpha, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, ModelData modelData, net.minecraft.client.renderer.rendertype.RenderType renderType) {
         RandomSource randomsource = RandomSource.create();
         long i = 42L;
 
@@ -80,7 +80,7 @@ public class DesolateDaggerRenderer extends EntityRenderer<DesolateDaggerEntity>
 
     }
 
-    public ResourceLocation getTextureLocation(DesolateDaggerEntity entity) {
+    public Identifier getTextureLocation(DesolateDaggerEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -30,7 +30,7 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,7 +42,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.*;
 
 public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchModel> {
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/licowitch.png");
+    public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/licowitch.png");
 
     private static final Set<LicowitchEntity> allTeleportingLicowitchOnScreen = new HashSet<>();
 
@@ -103,7 +103,7 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchMod
         return super.shouldRender(entity, camera, x, y, z) || entity.getTeleportingToPos() != null;
     }
 
-    public ResourceLocation getTextureLocation(LicowitchEntity entity) {
+    public Identifier getTextureLocation(LicowitchEntity entity) {
         return TEXTURE;
     }
 

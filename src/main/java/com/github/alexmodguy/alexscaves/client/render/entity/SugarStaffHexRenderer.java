@@ -10,16 +10,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 public class SugarStaffHexRenderer extends EntityRenderer<SugarStaffHexEntity> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sugar_staff_hex.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sugar_staff_hex.png");
 
     public SugarStaffHexRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -65,7 +65,7 @@ public class SugarStaffHexRenderer extends EntityRenderer<SugarStaffHexEntity> {
         vertexConsumer.addVertex(matrix4f, x - 0.5F, (float) 0.01F, y - 0.5F).setColor(r, g, b, alpha).setUv((float) u, (float) v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(p_253829_).setNormal(0.0F, 1.0F, 0.0F);
     }
 
-    public ResourceLocation getTextureLocation(SugarStaffHexEntity gumballEntity) {
+    public Identifier getTextureLocation(SugarStaffHexEntity gumballEntity) {
         return TEXTURE;
     }
 }

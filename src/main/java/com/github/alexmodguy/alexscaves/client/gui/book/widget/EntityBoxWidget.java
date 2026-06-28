@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -35,7 +35,7 @@ public class EntityBoxWidget extends EntityWidget {
     private String borderImage;
 
     @Expose(serialize = false, deserialize = false)
-    private ResourceLocation borderTexture;
+    private Identifier borderTexture;
 
     private static final int BORDER_TEXTURE_SIZE = 64;
     private static final int PIX_WIDTH_CORNER = 10;
@@ -53,7 +53,7 @@ public class EntityBoxWidget extends EntityWidget {
 
     public void render(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, float partialTicks, boolean onFlippingPage) {
         if (this.borderTexture == null) {
-            this.borderTexture = ResourceLocation.parse(borderImage);
+            this.borderTexture = Identifier.parse(borderImage);
         }
         poseStack.pushPose();
         poseStack.translate(this.entityXOffset * getScale(), this.entityYOffset * getScale(), 0);

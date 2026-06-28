@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,11 +28,11 @@ public class PrimordialArmorItem extends ArmorItem {
 
     @Override
     @Nullable
-    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
+    public Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
         if (slot == EquipmentSlot.LEGS) {
-            return ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_1.png");
+            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_1.png");
         } else {
-            return ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_0.png");
+            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_0.png");
         }
     }
 

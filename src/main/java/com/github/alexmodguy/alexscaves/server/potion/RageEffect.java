@@ -2,7 +2,7 @@ package com.github.alexmodguy.alexscaves.server.potion;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -17,7 +17,7 @@ import net.minecraft.world.phys.AABB;
 
 public class RageEffect extends MobEffect {
 
-    private static final ResourceLocation RAGE_ATTACK_DAMAGE_ID = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rage_attack_boost");
+    private static final Identifier RAGE_ATTACK_DAMAGE_ID = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rage_attack_boost");
 
     protected RageEffect() {
         super(MobEffectCategory.NEUTRAL, 0XBA2E2E);

@@ -6,10 +6,10 @@ import com.github.alexmodguy.alexscaves.server.entity.living.TrilocarisEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class TrilocarisRenderer extends MobRenderer<TrilocarisEntity, TrilocarisModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/trilocaris.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/trilocaris.png");
 
     public TrilocarisRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new TrilocarisModel(), 0.3F);
@@ -23,7 +23,7 @@ public class TrilocarisRenderer extends MobRenderer<TrilocarisEntity, Trilocaris
     protected void scale(TrilocarisEntity mob, PoseStack matrixStackIn, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(TrilocarisEntity entity) {
+    public Identifier getTextureLocation(TrilocarisEntity entity) {
         return TEXTURE;
     }
 }

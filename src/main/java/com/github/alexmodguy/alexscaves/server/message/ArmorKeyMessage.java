@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.item.KeybindUsingArmor;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public class ArmorKeyMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ArmorKeyMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "armor_key"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "armor_key"));
 
     public static final StreamCodec<FriendlyByteBuf, ArmorKeyMessage> CODEC =
         StreamCodec.ofMember(ArmorKeyMessage::write, ArmorKeyMessage::read);

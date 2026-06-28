@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.misc;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -501,6 +501,6 @@ public class ACSoundRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> NUCLEAR_SIREN = createSoundEvent("nuclear_siren");
 
     private static DeferredHolder<SoundEvent, SoundEvent> createSoundEvent(final String soundName) {
-        return DEF_REG.register(soundName, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, soundName)));
+        return DEF_REG.register(soundName, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, soundName)));
     }
 }

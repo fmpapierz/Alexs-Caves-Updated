@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.server.enchantment;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 /**
@@ -102,7 +102,7 @@ public class ACEnchantmentRegistry {
     public static final ResourceKey<Enchantment> SEEKCANDY = createKey("seekcandy");
     
     private static ResourceKey<Enchantment> createKey(String name) {
-        return ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, name));
+        return ResourceKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, name));
     }
     
     /**

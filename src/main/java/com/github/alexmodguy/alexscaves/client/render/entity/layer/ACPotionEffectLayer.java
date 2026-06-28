@@ -16,13 +16,13 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -31,14 +31,14 @@ import org.joml.Matrix4f;
 
 public class ACPotionEffectLayer extends RenderLayer {
 
-    private static final ResourceLocation TEXTURE_BUBBLE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier TEXTURE_BUBBLE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/entity/deep_one/bubble.png");
-    private static final ResourceLocation TEXTURE_WATER = ResourceLocation.parse("textures/block/water_still.png");
-    public static final ResourceLocation INSIDE_BUBBLE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier TEXTURE_WATER = Identifier.parse("textures/block/water_still.png");
+    public static final Identifier INSIDE_BUBBLE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/misc/inside_bubble.png");
-    public static final ResourceLocation TEXTURE_DARKNESS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier TEXTURE_DARKNESS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/entity/darkness_incarnate.png");
-    public static final ResourceLocation TEXTURE_SUGAR_RUSH = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier TEXTURE_SUGAR_RUSH = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/entity/sugar_rush.png");
     private RenderLayerParent parent;
 
@@ -54,7 +54,7 @@ public class ACPotionEffectLayer extends RenderLayer {
         poseStack.popPose();
     }
 
-    public static void renderBubbledFluid(Minecraft p110726, PoseStack poseStack, ResourceLocation texture,
+    public static void renderBubbledFluid(Minecraft p110726, PoseStack poseStack, Identifier texture,
             boolean translate) {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, texture);

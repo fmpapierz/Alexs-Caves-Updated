@@ -5,14 +5,14 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 public class MagneticOrbitParticle extends AbstractTrailParticle {
 
-    private static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/trail.png");
+    private static final Identifier TRAIL_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/trail.png");
     protected double orbitX;
     protected double orbitY;
     protected double orbitZ;
@@ -78,7 +78,7 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
     }
 
     @Override
-    public ResourceLocation getTrailTexture() {
+    public Identifier getTrailTexture() {
         return TRAIL_TEXTURE;
     }
 

@@ -1,10 +1,10 @@
 package com.github.alexmodguy.alexscaves.server.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -71,7 +71,7 @@ public class ACArmorMaterial {
                     this.enchantability,
                     this.sound,
                     this.ingredient,
-                    List.of(new ArmorMaterial.Layer(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, this.name))),
+                    List.of(new ArmorMaterial.Layer(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, this.name))),
                     this.toughness,
                     this.knockbackResistance
             );

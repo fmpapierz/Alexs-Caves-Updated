@@ -7,14 +7,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class SundropRainbowMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SundropRainbowMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "sundrop_rainbow"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "sundrop_rainbow"));
 
     public static final StreamCodec<FriendlyByteBuf, SundropRainbowMessage> CODEC =
         StreamCodec.ofMember(SundropRainbowMessage::write, SundropRainbowMessage::read);

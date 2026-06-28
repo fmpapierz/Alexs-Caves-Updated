@@ -12,11 +12,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class BoundroidRenderer extends MobRenderer<BoundroidEntity, BoundroidModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid.png");
-    private static final ResourceLocation TEXTURE_SCARED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_scared.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid.png");
+    private static final Identifier TEXTURE_SCARED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_scared.png");
 
     public BoundroidRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new BoundroidModel(), 0.8F);
@@ -26,7 +26,7 @@ public class BoundroidRenderer extends MobRenderer<BoundroidEntity, BoundroidMod
     protected void scale(BoundroidEntity mob, PoseStack matrixStackIn, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(BoundroidEntity entity) {
+    public Identifier getTextureLocation(BoundroidEntity entity) {
         return entity.isScared() ? TEXTURE_SCARED : TEXTURE;
     }
 

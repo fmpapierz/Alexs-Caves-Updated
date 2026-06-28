@@ -17,14 +17,14 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
@@ -33,21 +33,21 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, GingerbreadManModel> {
-    private static final ResourceLocation[] TEXTURES_FOR_VARIANT = new ResourceLocation[GingerbreadManEntity.MAX_VARIANTS + 1];
-    private static final ResourceLocation TEXTURE_ALEX = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_alex.png");
-    private static final ResourceLocation TEXTURE_CARRO = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_carro.png");
-    private static final ResourceLocation TEXTURE_DENO = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_deno.png");
-    private static final ResourceLocation TEXTURE_GATETOH = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_gatetoh.png");
-    private static final ResourceLocation TEXTURE_HOLIDAY = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_holiday.png");
-    private static final ResourceLocation TEXTURE_PINKY = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_pinky.png");
-    private static final ResourceLocation TEXTURE_PLUMMET = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_plummet.png");
-    private static final ResourceLocation TEXTURE_VAKY = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_vaky.png");
-    private static final ResourceLocation TEXTURE_BLANK = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_blank.png");
-    private static final ResourceLocation TEXTURE_TEAM_OVERLAY = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_team_overlay.png");
+    private static final Identifier[] TEXTURES_FOR_VARIANT = new Identifier[GingerbreadManEntity.MAX_VARIANTS + 1];
+    private static final Identifier TEXTURE_ALEX = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_alex.png");
+    private static final Identifier TEXTURE_CARRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_carro.png");
+    private static final Identifier TEXTURE_DENO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_deno.png");
+    private static final Identifier TEXTURE_GATETOH = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_gatetoh.png");
+    private static final Identifier TEXTURE_HOLIDAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_holiday.png");
+    private static final Identifier TEXTURE_PINKY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_pinky.png");
+    private static final Identifier TEXTURE_PLUMMET = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_plummet.png");
+    private static final Identifier TEXTURE_VAKY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_vaky.png");
+    private static final Identifier TEXTURE_BLANK = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_blank.png");
+    private static final Identifier TEXTURE_TEAM_OVERLAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_team_overlay.png");
 
     static {
         for (int i = 0; i <= GingerbreadManEntity.MAX_VARIANTS; i++) {
-            TEXTURES_FOR_VARIANT[i] = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_" + i + ".png");
+            TEXTURES_FOR_VARIANT[i] = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gingerbread_man/gingerbread_man_" + i + ".png");
         }
     }
 
@@ -58,7 +58,7 @@ public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, Gi
         this.addLayer(new LicowitchPossessionLayer<>(this));
     }
 
-    public ResourceLocation getTextureLocation(GingerbreadManEntity entity) {
+    public Identifier getTextureLocation(GingerbreadManEntity entity) {
         if(entity.hasCustomName()){
             String name = entity.getName().getString().toLowerCase();
             if(name.contains("alex")){

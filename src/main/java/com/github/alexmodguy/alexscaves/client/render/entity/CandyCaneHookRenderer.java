@@ -11,13 +11,13 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -30,7 +30,7 @@ import org.joml.Matrix4f;
 
 public class CandyCaneHookRenderer extends EntityRenderer<CandyCaneHookEntity> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candy_cane_hook.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candy_cane_hook.png");
     private static final CandyCaneHookModel MODEL = new CandyCaneHookModel();
 
     private static final float LICORICE_COLOR_1_R = 80 / 255F;
@@ -170,7 +170,7 @@ public class CandyCaneHookRenderer extends EntityRenderer<CandyCaneHookEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(CandyCaneHookEntity entity) {
+    public Identifier getTextureLocation(CandyCaneHookEntity entity) {
         return TEXTURE;
     }
 

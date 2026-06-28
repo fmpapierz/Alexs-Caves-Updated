@@ -16,12 +16,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -30,51 +30,51 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 public class ACItemstackRenderer extends BlockEntityWithoutLevelRenderer {
-    private static final ResourceLocation GALENA_GAUNTLET_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet.png");
-    private static final ResourceLocation GALENA_GAUNTLET_RED_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_red.png");
-    private static final ResourceLocation GALENA_GAUNTLET_BLUE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_blue.png");
+    private static final Identifier GALENA_GAUNTLET_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet.png");
+    private static final Identifier GALENA_GAUNTLET_RED_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_red.png");
+    private static final Identifier GALENA_GAUNTLET_BLUE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_blue.png");
     private static final GalenaGauntletModel GALENA_GAUNTLET_RIGHT_MODEL = new GalenaGauntletModel(false);
     private static final GalenaGauntletModel GALENA_GAUNTLET_LEFT_MODEL = new GalenaGauntletModel(true);
-    private static final ResourceLocation RESISTOR_SHIELD_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield.png");
-    private static final ResourceLocation RESISTOR_SHIELD_RED_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield_red.png");
-    private static final ResourceLocation RESISTOR_SHIELD_BLUE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield_blue.png");
+    private static final Identifier RESISTOR_SHIELD_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield.png");
+    private static final Identifier RESISTOR_SHIELD_RED_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield_red.png");
+    private static final Identifier RESISTOR_SHIELD_BLUE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/resistor_shield_blue.png");
     private static final ResistorShieldModel RESISTOR_SHIELD_MODEL = new ResistorShieldModel();
-    private static final ResourceLocation PRIMITIVE_CLUB_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/primitive_club.png");
+    private static final Identifier PRIMITIVE_CLUB_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/primitive_club.png");
     private static final PrimitiveClubModel PRIMITIVE_CLUB_MODEL = new PrimitiveClubModel();
-    private static final ResourceLocation LIMESTONE_SPEAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/limestone_spear.png");
+    private static final Identifier LIMESTONE_SPEAR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/limestone_spear.png");
     private static final LimestoneSpearModel LIMESTONE_SPEAR_MODEL = new LimestoneSpearModel();
-    private static final ResourceLocation EXTINCTION_SPEAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/extinction_spear.png");
+    private static final Identifier EXTINCTION_SPEAR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/extinction_spear.png");
     private static final ExtinctionSpearModel EXTINCTION_SPEAR_MODEL = new ExtinctionSpearModel();
-    private static final ResourceLocation SIREN_LIGHT_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/siren_light.png");
-    private static final ResourceLocation SIREN_LIGHT_COLOR_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/siren_light_color.png");
+    private static final Identifier SIREN_LIGHT_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/siren_light.png");
+    private static final Identifier SIREN_LIGHT_COLOR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/siren_light_color.png");
     private static final SirenLightModel SIREN_LIGHT_MODEL = new SirenLightModel();
-    private static final ResourceLocation RAYGUN_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun.png");
-    private static final ResourceLocation RAYGUN_ACTIVE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_active.png");
-    private static final ResourceLocation RAYGUN_BLUE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_blue.png");
-    private static final ResourceLocation RAYGUN_BLUE_ACTIVE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_blue_active.png");
+    private static final Identifier RAYGUN_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun.png");
+    private static final Identifier RAYGUN_ACTIVE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_active.png");
+    private static final Identifier RAYGUN_BLUE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_blue.png");
+    private static final Identifier RAYGUN_BLUE_ACTIVE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_blue_active.png");
     private static final RaygunModel RAYGUN_MODEL = new RaygunModel();
-    private static final ResourceLocation SEA_STAFF_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/sea_staff.png");
+    private static final Identifier SEA_STAFF_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/sea_staff.png");
     private static final SeaStaffModel SEA_STAFF_MODEL = new SeaStaffModel();
-    private static final ResourceLocation ORTHOLANCE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/ortholance.png");
+    private static final Identifier ORTHOLANCE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/ortholance.png");
     private static final OrtholanceModel ORTHOLANCE_MODEL = new OrtholanceModel();
-    private static final ResourceLocation COPPER_VALVE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/copper_valve.png");
+    private static final Identifier COPPER_VALVE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/copper_valve.png");
     private static final CopperValveModel COPPER_VALVE_MODEL = new CopperValveModel();
     private static final BeholderModel BEHOLDER_MODEL = new BeholderModel();
-    private static final ResourceLocation BEHOLDER_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/beholder.png");
-    private static final ResourceLocation BEHOLDER_TEXTURE_EYE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/beholder_eye.png");
-    private static final ResourceLocation DREADBOW_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow.png");
-    private static final ResourceLocation DREADBOW_TEXTURE_EYE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow_eye.png");
-    private static final ResourceLocation DREADBOW_TEXTURE_EYE_PERFECT = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow_eye_perfect.png");
+    private static final Identifier BEHOLDER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/beholder.png");
+    private static final Identifier BEHOLDER_TEXTURE_EYE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/beholder_eye.png");
+    private static final Identifier DREADBOW_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow.png");
+    private static final Identifier DREADBOW_TEXTURE_EYE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow_eye.png");
+    private static final Identifier DREADBOW_TEXTURE_EYE_PERFECT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dreadbow_eye_perfect.png");
     private static final DreadbowModel DREADBOW_MODEL = new DreadbowModel();
     private static final GobthumperModel GOBTHUMPER_MODEL = new GobthumperModel();
-    private static final ResourceLocation GOBTHUMPER_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gobthumper.png");
-    private static final ResourceLocation GOBTHUMPER_JELLY_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gobthumper_jelly.png");
-    private static final ResourceLocation SHOT_GUM_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/shot_gum.png");
-    private static final ResourceLocation SHOT_GUM_GLASS_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/shot_gum_glass.png");
+    private static final Identifier GOBTHUMPER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gobthumper.png");
+    private static final Identifier GOBTHUMPER_JELLY_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gobthumper_jelly.png");
+    private static final Identifier SHOT_GUM_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/shot_gum.png");
+    private static final Identifier SHOT_GUM_GLASS_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/shot_gum_glass.png");
     private static final ShotGumModel SHOT_GUM_MODEL = new ShotGumModel();
-    private static final ResourceLocation SUGAR_STAFF_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sugar_staff.png");
+    private static final Identifier SUGAR_STAFF_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sugar_staff.png");
     private static final SugarStaffModel SUGAR_STAFF_MODEL = new SugarStaffModel();
-    private static final ResourceLocation FROSTMINT_SPEAR_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/frostmint_spear.png");
+    private static final Identifier FROSTMINT_SPEAR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/frostmint_spear.png");
     private static final FrostmintSpearModel FROSTMINT_SPEAR_MODEL = new FrostmintSpearModel();
 
     public static boolean sepiaFlag = false;
@@ -266,8 +266,8 @@ public class ACItemstackRenderer extends BlockEntityWithoutLevelRenderer {
                     }
                 }
             }
-            ResourceLocation texture = gamma ? RAYGUN_BLUE_TEXTURE : RAYGUN_TEXTURE;
-            ResourceLocation textureActive = gamma ? RAYGUN_BLUE_ACTIVE_TEXTURE : RAYGUN_ACTIVE_TEXTURE;
+            Identifier texture = gamma ? RAYGUN_BLUE_TEXTURE : RAYGUN_TEXTURE;
+            Identifier textureActive = gamma ? RAYGUN_BLUE_ACTIVE_TEXTURE : RAYGUN_ACTIVE_TEXTURE;
             RAYGUN_MODEL.renderToBuffer(poseStack, getVertexConsumerFoil(bufferIn, RenderType.entityCutoutNoCull(texture), texture, itemStackIn.hasFoil()), combinedLightIn, combinedOverlayIn, -1);
             RAYGUN_MODEL.renderToBuffer(poseStack, getVertexConsumer(bufferIn, ACRenderTypes.getEyesAlphaEnabled(textureActive), textureActive), combinedLightIn, combinedOverlayIn, ColorUtil.packColor(1.0F, 1.0F, 1.0F, pulseAlpha));
             poseStack.popPose();
@@ -370,7 +370,7 @@ public class ACItemstackRenderer extends BlockEntityWithoutLevelRenderer {
                 }
                 VertexConsumer vertexconsumer = getVertexConsumerFoil(bufferIn, RenderType.entityCutoutNoCull(DREADBOW_TEXTURE), DREADBOW_TEXTURE, itemStackIn.hasFoil());
                 DREADBOW_MODEL.renderToBuffer(poseStack, vertexconsumer, combinedLightIn, combinedOverlayIn, -1);
-                ResourceLocation eyeTexture = DreadbowItem.getPerfectShotTicks(itemStackIn) > 0 ? DREADBOW_TEXTURE_EYE_PERFECT : DREADBOW_TEXTURE_EYE;
+                Identifier eyeTexture = DreadbowItem.getPerfectShotTicks(itemStackIn) > 0 ? DREADBOW_TEXTURE_EYE_PERFECT : DREADBOW_TEXTURE_EYE;
                 DREADBOW_MODEL.renderToBuffer(poseStack, getVertexConsumer(bufferIn, RenderType.eyes(eyeTexture), eyeTexture), combinedLightIn, combinedOverlayIn, -1);
                 poseStack.popPose();
             } else {
@@ -466,10 +466,10 @@ public class ACItemstackRenderer extends BlockEntityWithoutLevelRenderer {
         }
     }
 
-    private static VertexConsumer getVertexConsumerFoil(MultiBufferSource bufferIn, RenderType _default, ResourceLocation resourceLocation, boolean foil){
+    private static VertexConsumer getVertexConsumerFoil(MultiBufferSource bufferIn, RenderType _default, Identifier resourceLocation, boolean foil){
         return sepiaFlag ? bufferIn.getBuffer(ACRenderTypes.getBookWidget(resourceLocation, true)) : ItemRenderer.getFoilBuffer(bufferIn, _default, false, foil);
     }
-    private static VertexConsumer getVertexConsumer(MultiBufferSource bufferIn, RenderType _default, ResourceLocation resourceLocation){
+    private static VertexConsumer getVertexConsumer(MultiBufferSource bufferIn, RenderType _default, Identifier resourceLocation){
         return sepiaFlag ? bufferIn.getBuffer(ACRenderTypes.getBookWidget(resourceLocation, true)) : bufferIn.getBuffer(_default);
     }
 }

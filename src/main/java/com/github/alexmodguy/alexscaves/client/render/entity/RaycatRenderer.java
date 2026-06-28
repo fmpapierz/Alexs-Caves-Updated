@@ -10,12 +10,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -27,9 +27,9 @@ import javax.annotation.Nullable;
 import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class RaycatRenderer extends MobRenderer<RaycatEntity, RaycatModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat.png");
-    private static final ResourceLocation TEXTURE_BODY = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat_body.png");
-    private static final ResourceLocation TEXTURE_EYES = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat_eyes.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat.png");
+    private static final Identifier TEXTURE_BODY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat_body.png");
+    private static final Identifier TEXTURE_EYES = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raycat_eyes.png");
 
     private static final float HALF_SQRT_3 = (float) (Math.sqrt(3.0D) / 2.0D);
     private boolean sepia;
@@ -41,7 +41,7 @@ public class RaycatRenderer extends MobRenderer<RaycatEntity, RaycatModel> imple
 
     @Nullable
     protected RenderType getRenderType(RaycatEntity raycatEntity, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(raycatEntity);
+        Identifier resourcelocation = this.getTextureLocation(raycatEntity);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {
@@ -96,7 +96,7 @@ public class RaycatRenderer extends MobRenderer<RaycatEntity, RaycatModel> imple
         super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
     }
 
-    public ResourceLocation getTextureLocation(RaycatEntity entity) {
+    public Identifier getTextureLocation(RaycatEntity entity) {
         return TEXTURE_BODY;
     }
 

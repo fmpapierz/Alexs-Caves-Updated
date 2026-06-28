@@ -13,14 +13,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -32,30 +32,30 @@ import javax.annotation.Nullable;
 import java.util.HashMap;
 
 public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, TremorzillaModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla.png");
-    private static final ResourceLocation TEXTURE_RETRO = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro.png");
-    private static final ResourceLocation TEXTURE_TECTONIC = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic.png");
-    private static final ResourceLocation TEXTURE_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_glow.png");
-    private static final ResourceLocation TEXTURE_RETRO_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_glow.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_glow.png");
-    private static final ResourceLocation TEXTURE_GLOW_POWERED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_glow_powered.png");
-    private static final ResourceLocation TEXTURE_RETRO_GLOW_POWERED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_glow_powered.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_GLOW_POWERED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_glow_powered.png");
-    private static final ResourceLocation TEXTURE_BEAM_INNER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_inner.png");
-    private static final ResourceLocation TEXTURE_RETRO_BEAM_INNER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_inner.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_BEAM_INNER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_inner.png");
-    private static final ResourceLocation TEXTURE_BEAM_OUTER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_outer.png");
-    private static final ResourceLocation TEXTURE_RETRO_BEAM_OUTER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_outer.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_BEAM_OUTER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_outer.png");
-    private static final ResourceLocation TEXTURE_BEAM_END_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_0.png");
-    private static final ResourceLocation TEXTURE_RETRO_BEAM_END_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_0.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_BEAM_END_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_0.png");
-    private static final ResourceLocation TEXTURE_BEAM_END_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_1.png");
-    private static final ResourceLocation TEXTURE_RETRO_BEAM_END_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_1.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_BEAM_END_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_1.png");
-    private static final ResourceLocation TEXTURE_BEAM_END_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_2.png");
-    private static final ResourceLocation TEXTURE_RETRO_BEAM_END_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_2.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_BEAM_END_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_2.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla.png");
+    private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro.png");
+    private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic.png");
+    private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_glow.png");
+    private static final Identifier TEXTURE_RETRO_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_glow.png");
+    private static final Identifier TEXTURE_TECTONIC_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_glow.png");
+    private static final Identifier TEXTURE_GLOW_POWERED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_glow_powered.png");
+    private static final Identifier TEXTURE_RETRO_GLOW_POWERED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_glow_powered.png");
+    private static final Identifier TEXTURE_TECTONIC_GLOW_POWERED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_glow_powered.png");
+    private static final Identifier TEXTURE_BEAM_INNER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_inner.png");
+    private static final Identifier TEXTURE_RETRO_BEAM_INNER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_inner.png");
+    private static final Identifier TEXTURE_TECTONIC_BEAM_INNER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_inner.png");
+    private static final Identifier TEXTURE_BEAM_OUTER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_outer.png");
+    private static final Identifier TEXTURE_RETRO_BEAM_OUTER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_outer.png");
+    private static final Identifier TEXTURE_TECTONIC_BEAM_OUTER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_outer.png");
+    private static final Identifier TEXTURE_BEAM_END_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_0.png");
+    private static final Identifier TEXTURE_RETRO_BEAM_END_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_0.png");
+    private static final Identifier TEXTURE_TECTONIC_BEAM_END_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_0.png");
+    private static final Identifier TEXTURE_BEAM_END_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_1.png");
+    private static final Identifier TEXTURE_RETRO_BEAM_END_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_1.png");
+    private static final Identifier TEXTURE_TECTONIC_BEAM_END_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_1.png");
+    private static final Identifier TEXTURE_BEAM_END_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_beam_end_2.png");
+    private static final Identifier TEXTURE_RETRO_BEAM_END_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro_beam_end_2.png");
+    private static final Identifier TEXTURE_TECTONIC_BEAM_END_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic_beam_end_2.png");
     private static final HashMap<Integer, Vec3> mouthParticlePositions = new HashMap<>();
     private static final Vec3 MOUTH_TRANSFORM_POS = new Vec3(0, 1F, -1F);
     private static final TremorzillaBeamModel BEAM_END_MODEL = new TremorzillaBeamModel();
@@ -69,7 +69,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
     protected void scale(TremorzillaEntity mob, PoseStack matrixStackIn, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(TremorzillaEntity entity) {
+    public Identifier getTextureLocation(TremorzillaEntity entity) {
         return entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : entity.getAltSkin() == 1 ? TEXTURE_RETRO : TEXTURE;
     }
 
@@ -113,7 +113,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
 
     @Nullable
     protected RenderType getRenderType(TremorzillaEntity mob, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(mob);
+        Identifier resourcelocation = this.getTextureLocation(mob);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {
@@ -132,7 +132,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         float endAlpha = 1.0F;
         if (inner) {
             vertices = 4;
-            ResourceLocation resourceLocation = entity.getAltSkin() == 2 ? TEXTURE_TECTONIC_BEAM_INNER : entity.getAltSkin() == 1 ? TEXTURE_RETRO_BEAM_INNER : TEXTURE_BEAM_INNER;
+            Identifier resourceLocation = entity.getAltSkin() == 2 ? TEXTURE_TECTONIC_BEAM_INNER : entity.getAltSkin() == 1 ? TEXTURE_RETRO_BEAM_INNER : TEXTURE_BEAM_INNER;
             if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get() && glowSecondPass) {
                 PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                 vertexconsumer = source.getBuffer(ACRenderTypes.getTremorzillaBeam(resourceLocation, true));
@@ -143,7 +143,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             speed = 0.5F;
         } else {
             vertices = 8;
-            ResourceLocation resourceLocation = entity.getAltSkin() == 2 ? TEXTURE_TECTONIC_BEAM_OUTER : entity.getAltSkin() == 1 ? TEXTURE_RETRO_BEAM_OUTER : TEXTURE_BEAM_OUTER;
+            Identifier resourceLocation = entity.getAltSkin() == 2 ? TEXTURE_TECTONIC_BEAM_OUTER : entity.getAltSkin() == 1 ? TEXTURE_RETRO_BEAM_OUTER : TEXTURE_BEAM_OUTER;
             if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
                 PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                 vertexconsumer = source.getBuffer(ACRenderTypes.getTremorzillaBeam(resourceLocation, true));
@@ -195,7 +195,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         poseStack.popPose();
     }
 
-    private ResourceLocation getEndBeamTexture(TremorzillaEntity entity) {
+    private Identifier getEndBeamTexture(TremorzillaEntity entity) {
         int time = entity.tickCount / 2 % 3;
         switch (time){
             case 0:

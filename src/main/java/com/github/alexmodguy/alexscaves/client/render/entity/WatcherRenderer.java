@@ -8,13 +8,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
@@ -24,9 +24,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 
 public class WatcherRenderer extends MobRenderer<WatcherEntity, WatcherModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher.png");
-    private static final ResourceLocation TEXTURE_MOTH = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher_moth.png");
-    private static final ResourceLocation TEXTURE_EYESPOTS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher_eyespots.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher.png");
+    private static final Identifier TEXTURE_MOTH = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher_moth.png");
+    private static final Identifier TEXTURE_EYESPOTS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/watcher_eyespots.png");
 
     public WatcherRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new WatcherModel(), 0.5F);
@@ -136,11 +136,11 @@ public class WatcherRenderer extends MobRenderer<WatcherEntity, WatcherModel> {
 
     @Nullable
     protected RenderType getRenderType(WatcherEntity entity, boolean visible, boolean invisible, boolean glowing) {
-        ResourceLocation resourcelocation = this.getTextureLocation(entity);
+        Identifier resourcelocation = this.getTextureLocation(entity);
         return RenderType.entityTranslucent(resourcelocation);
     }
 
-    public ResourceLocation getTextureLocation(WatcherEntity entity) {
+    public Identifier getTextureLocation(WatcherEntity entity) {
         return TEXTURE;
     }
 

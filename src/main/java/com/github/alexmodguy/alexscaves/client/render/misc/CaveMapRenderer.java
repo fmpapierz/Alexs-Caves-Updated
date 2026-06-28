@@ -11,7 +11,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -19,7 +19,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
@@ -35,9 +35,9 @@ public class CaveMapRenderer {
 
     private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_ITEM_FRAME = new HashMap<>();
     private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_HAND = new HashMap<>();
-    public static final ResourceLocation MAP_BACKGROUND = ResourceLocation.withDefaultNamespace("textures/map/map_background.png");
-    public static final RenderType CAVE_MAP_PLAYER_TEXTURE = RenderType.text(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player.png"));
-    public static final RenderType CAVE_MAP_PLAYER_DIRECTION_TEXTURE = RenderType.text(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player_direction.png"));
+    public static final Identifier MAP_BACKGROUND = Identifier.withDefaultNamespace("textures/map/map_background.png");
+    public static final RenderType CAVE_MAP_PLAYER_TEXTURE = RenderType.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player.png"));
+    public static final RenderType CAVE_MAP_PLAYER_DIRECTION_TEXTURE = RenderType.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player_direction.png"));
     private final RenderType renderType;
 
     public BlockPos target;
@@ -54,7 +54,7 @@ public class CaveMapRenderer {
         this.target = target;
         this.mapBiomes = mapBiomes;
         this.texture = new DynamicTexture(128, 128, true);
-        ResourceLocation resourcelocation = Minecraft.getInstance().getTextureManager().register("cave_map/" + index + (transparent ? "" : "_frame"), this.texture);
+        Identifier resourcelocation = Minecraft.getInstance().getTextureManager().register("cave_map/" + index + (transparent ? "" : "_frame"), this.texture);
         this.renderType = RenderType.text(resourcelocation);
         updateTexture();
         updateLabels();

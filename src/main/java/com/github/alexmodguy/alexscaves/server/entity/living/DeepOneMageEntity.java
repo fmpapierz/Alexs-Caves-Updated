@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.util.Mth;
@@ -51,7 +51,7 @@ public class DeepOneMageEntity extends DeepOneBaseEntity {
     private int spinCooldown = 0;
     private int rangedCooldown = 0;
     private Vec3 strafeTarget = null;
-    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_mage_barter"));
+    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_mage_barter"));
     private boolean isMageInWater = true;
 
     public DeepOneMageEntity(EntityType entityType, Level level) {

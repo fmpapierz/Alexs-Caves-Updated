@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.server.level.structure.piece;
 import com.github.alexmodguy.alexscaves.server.level.structure.processor.SodaBottleProcessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 public class SodaBottleStructurePiece extends UndergroundTemplateStructurePiece {
 
-    public SodaBottleStructurePiece(StructureTemplateManager manager, ResourceLocation resourceLocation, BlockPos pos, Rotation rotation) {
+    public SodaBottleStructurePiece(StructureTemplateManager manager, Identifier resourceLocation, BlockPos pos, Rotation rotation) {
         super(ACStructurePieceRegistry.SODA_BOTTLE.get(), 0, manager, resourceLocation, resourceLocation.toString(), makeSettings(rotation), pos);
     }
 

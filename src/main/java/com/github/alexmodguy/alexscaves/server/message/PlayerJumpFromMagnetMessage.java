@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.MagnetUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +17,7 @@ import java.lang.reflect.Field;
 public class PlayerJumpFromMagnetMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<PlayerJumpFromMagnetMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "player_jump_from_magnet"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "player_jump_from_magnet"));
 
     public static final StreamCodec<FriendlyByteBuf, PlayerJumpFromMagnetMessage> CODEC =
         StreamCodec.ofMember(PlayerJumpFromMagnetMessage::write, PlayerJumpFromMagnetMessage::read);

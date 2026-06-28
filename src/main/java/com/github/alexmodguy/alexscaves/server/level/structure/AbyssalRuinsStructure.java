@@ -3,9 +3,9 @@ package com.github.alexmodguy.alexscaves.server.level.structure;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.level.structure.piece.AbyssalRuinsStructurePiece;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -19,11 +19,11 @@ public class AbyssalRuinsStructure extends Structure {
 
     public static final MapCodec<AbyssalRuinsStructure> CODEC = simpleCodec(AbyssalRuinsStructure::new);
 
-    private static final ResourceLocation[] RUINS_NBT = new ResourceLocation[]{
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_0"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_1"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_2"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_3"),
+    private static final Identifier[] RUINS_NBT = new Identifier[]{
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_0"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_1"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_2"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "abyssal_ruins_3"),
     };
 
     public AbyssalRuinsStructure(StructureSettings settings) {
@@ -38,7 +38,7 @@ public class AbyssalRuinsStructure extends Structure {
             return Optional.empty();
         }
         BlockPos blockpos = new BlockPos(context.chunkPos().getMinBlockX(), context.chunkGenerator().getMinY() + 15, context.chunkPos().getMinBlockZ());
-        ResourceLocation res = Util.getRandom(RUINS_NBT, context.random());
+        Identifier res = Util.getRandom(RUINS_NBT, context.random());
         return Optional.of(new GenerationStub(blockpos, (piecesBuilder -> piecesBuilder.addPiece(new AbyssalRuinsStructurePiece(context.structureTemplateManager(), res, blockpos, rotation)))));
     }
 

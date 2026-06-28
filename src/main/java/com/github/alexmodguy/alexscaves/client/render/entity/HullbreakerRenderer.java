@@ -8,20 +8,20 @@ import com.github.alexmodguy.alexscaves.server.entity.living.HullbreakerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
 public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, HullbreakerModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker.png");
-    private static final ResourceLocation TEXTURE_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker_glow.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker.png");
+    private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker_glow.png");
     private boolean sepia;
 
     public HullbreakerRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -36,7 +36,7 @@ public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, Hullbrea
 
         @Nullable
     protected RenderType getRenderType(HullbreakerEntity mob, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(mob);
+        Identifier resourcelocation = this.getTextureLocation(mob);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {
@@ -49,7 +49,7 @@ public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, Hullbrea
     protected void scale(HullbreakerEntity mob, PoseStack matrixStackIn, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(HullbreakerEntity entity) {
+    public Identifier getTextureLocation(HullbreakerEntity entity) {
         return TEXTURE;
     }
 

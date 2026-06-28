@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.client.model.layered;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 public class ACModelLayers {
@@ -25,7 +25,7 @@ public class ACModelLayers {
     }
 
     private static ModelLayerLocation createLocation(String model, String layer) {
-        return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, model), layer);
+        return new ModelLayerLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, model), layer);
     }
 
 

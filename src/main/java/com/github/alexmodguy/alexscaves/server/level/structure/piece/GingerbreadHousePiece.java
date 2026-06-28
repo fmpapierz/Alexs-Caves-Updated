@@ -9,7 +9,7 @@ import com.google.common.collect.Sets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -31,21 +31,21 @@ import java.util.Set;
 
 public class GingerbreadHousePiece extends UndergroundTemplateStructurePiece {
 
-    public static final ResourceLocation TOWN_CENTER_TEMPLATE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_town_center");
-    public static final ResourceLocation[] HOUSE_TEMPLATES = new ResourceLocation[]{
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_0"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_1"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_2"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_3"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_4"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_5"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_6"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_7"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_8"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_9")
+    public static final Identifier TOWN_CENTER_TEMPLATE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_town_center");
+    public static final Identifier[] HOUSE_TEMPLATES = new Identifier[]{
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_0"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_1"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_2"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_3"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_4"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_5"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_6"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_7"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_8"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gingerbread_house_9")
     };
 
-    public GingerbreadHousePiece(StructureTemplateManager manager, ResourceLocation resourceLocation, BlockPos pos, Rotation rotation) {
+    public GingerbreadHousePiece(StructureTemplateManager manager, Identifier resourceLocation, BlockPos pos, Rotation rotation) {
         super(ACStructurePieceRegistry.GINGERBREAD_HOUSE.get(), 0, manager, resourceLocation, resourceLocation.toString(), makeSettings(rotation), pos);
     }
 

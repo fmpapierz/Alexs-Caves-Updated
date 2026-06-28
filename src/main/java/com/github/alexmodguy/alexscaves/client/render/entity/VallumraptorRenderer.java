@@ -8,26 +8,26 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
 public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, VallumraptorModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor.png");
-    private static final ResourceLocation TEXTURE_ELDER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_elder.png");
-    private static final ResourceLocation TEXTURE_ALAN = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_alan.png");
-    private static final ResourceLocation TEXTURE_ALAN_ELDER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_alan_elder.png");
-    private static final ResourceLocation TEXTURE_RETRO = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_retro.png");
-    private static final ResourceLocation TEXTURE_RETRO_ELDER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_retro_elder.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor.png");
+    private static final Identifier TEXTURE_ELDER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_elder.png");
+    private static final Identifier TEXTURE_ALAN = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_alan.png");
+    private static final Identifier TEXTURE_ALAN_ELDER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_alan_elder.png");
+    private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_retro.png");
+    private static final Identifier TEXTURE_RETRO_ELDER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_retro_elder.png");
 
-    private static final ResourceLocation TEXTURE_TECTONIC = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_tectonic.png");
-    private static final ResourceLocation TEXTURE_TECTONIC_ELDER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_tectonic_elder.png");
+    private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_tectonic.png");
+    private static final Identifier TEXTURE_TECTONIC_ELDER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_tectonic_elder.png");
 
     public VallumraptorRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new VallumraptorModel(), 0.3F);
@@ -42,7 +42,7 @@ public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, Vallum
         this.model.setAlpha(alpha);
     }
 
-    public ResourceLocation getTextureLocation(VallumraptorEntity entity) {
+    public Identifier getTextureLocation(VallumraptorEntity entity) {
         if(entity.hasCustomName() && "alan".equalsIgnoreCase(entity.getName().getString())){
             return entity.isElder() ? TEXTURE_ALAN_ELDER : TEXTURE_ALAN;
         }else if(entity.getAltSkin() == 1){
@@ -59,7 +59,7 @@ public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, Vallum
     @Nullable
     protected RenderType getRenderType(VallumraptorEntity entity, boolean defColor, boolean invis, boolean v) {
         if (entity.getHideProgress(1.0F) > 0.0F) {
-            ResourceLocation resourcelocation = this.getTextureLocation(entity);
+            Identifier resourcelocation = this.getTextureLocation(entity);
             return RenderType.entityTranslucent(resourcelocation);
         } else {
             return super.getRenderType(entity, defColor, invis, v);

@@ -7,13 +7,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public class TremorzillaProtonParticle extends ProtonParticle {
 
-    private static final ResourceLocation CENTER_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/tremorzilla_proton.png");
+    private static final Identifier CENTER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/tremorzilla_proton.png");
     private final int tremorzillaId;
     private final float initialXRot;
     private final float initialYRot;
@@ -31,7 +31,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
     }
 
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return CENTER_TEXTURE;
     }
 

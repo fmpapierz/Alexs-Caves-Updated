@@ -9,7 +9,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -41,9 +41,9 @@ public class WhalefallFeature extends Feature<WhalefallFeatureConfiguration> {
         }
         if (level.getBlockState(trenchBottom.below()).is(ACBlockRegistry.MUCK.get())) {
             Rotation rotation = Rotation.getRandom(randomsource);
-            ResourceLocation head = context.config().headStructures.get(randomsource.nextInt(context.config().headStructures.size()));
-            ResourceLocation body = context.config().bodyStructures.get(randomsource.nextInt(context.config().bodyStructures.size()));
-            ResourceLocation tail = context.config().tailStructures.get(randomsource.nextInt(context.config().tailStructures.size()));
+            Identifier head = context.config().headStructures.get(randomsource.nextInt(context.config().headStructures.size()));
+            Identifier body = context.config().bodyStructures.get(randomsource.nextInt(context.config().bodyStructures.size()));
+            Identifier tail = context.config().tailStructures.get(randomsource.nextInt(context.config().tailStructures.size()));
             Direction direction = rotation.rotate(Direction.SOUTH);
             Direction bendTo = randomsource.nextBoolean() ? direction.getClockWise() : direction.getCounterClockWise();
             StructureTemplateManager structuretemplatemanager = level.getLevel().getServer().getStructureManager();
@@ -57,7 +57,7 @@ public class WhalefallFeature extends Feature<WhalefallFeatureConfiguration> {
         return false;
     }
 
-    private int generateStructurePiece(WorldGenLevel level, StructureTemplateManager structuretemplatemanager, Rotation rotation, RandomSource randomsource, ResourceLocation head, BlockPos blockpos, boolean gravity) {
+    private int generateStructurePiece(WorldGenLevel level, StructureTemplateManager structuretemplatemanager, Rotation rotation, RandomSource randomsource, Identifier head, BlockPos blockpos, boolean gravity) {
         StructureTemplate structuretemplate = structuretemplatemanager.getOrCreate(head);
         StructurePlaceSettings structureplacesettings = (new StructurePlaceSettings()).setRotation(rotation).setRandom(randomsource).addProcessor(gravity ? WhalefallProcessor.INSTANCE_GRAVITY : WhalefallProcessor.INSTANCE_NO_GRAVITY);
         Vec3i defaultSize = structuretemplate.getSize(Rotation.NONE);

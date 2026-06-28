@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +66,7 @@ public class FallingTreeBlockRenderer extends EntityRenderer<FallingTreeBlockEnt
         }
     }
 
-    public ResourceLocation getTextureLocation(FallingTreeBlockEntity entity) {
+    public Identifier getTextureLocation(FallingTreeBlockEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

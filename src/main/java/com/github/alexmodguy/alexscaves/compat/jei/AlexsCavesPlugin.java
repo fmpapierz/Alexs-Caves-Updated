@@ -14,7 +14,7 @@ import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -28,12 +28,12 @@ import java.util.stream.Collectors;
 
 @JeiPlugin
 public class AlexsCavesPlugin implements IModPlugin {
-    public static final ResourceLocation MOD = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, AlexsCaves.MODID);
+    public static final Identifier MOD = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, AlexsCaves.MODID);
     public static final RecipeType<SpelunkeryTableRecipe> SPELUNKERY_TABLE_RECIPE_TYPE = RecipeType.create(AlexsCaves.MODID, "spelunkery_table", SpelunkeryTableRecipe.class);
     public static final RecipeType<AbstractCookingRecipe> NUCLEAR_FURNACE_RECIPE_TYPE = RecipeType.create(AlexsCaves.MODID, "nuclear_furnace", AbstractCookingRecipe.class);
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return MOD;
     }
 
@@ -63,7 +63,7 @@ public class AlexsCavesPlugin implements IModPlugin {
     public void registerRuntime(IRuntimeRegistration registration) {
         if(Minecraft.getInstance().level != null){
             // byKey returns Optional<RecipeHolder<?>> in 1.21
-            Optional<RecipeHolder<?>> alexMealRecipeHolder = Minecraft.getInstance().level.getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alex_meal"));
+            Optional<RecipeHolder<?>> alexMealRecipeHolder = Minecraft.getInstance().level.getRecipeManager().byKey(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alex_meal"));
             if(alexMealRecipeHolder.isPresent() && alexMealRecipeHolder.get().value() instanceof CraftingRecipe){
                 @SuppressWarnings("unchecked")
                 RecipeHolder<CraftingRecipe> craftingHolder = (RecipeHolder<CraftingRecipe>) (RecipeHolder<?>) alexMealRecipeHolder.get();

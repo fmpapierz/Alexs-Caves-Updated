@@ -12,7 +12,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -61,7 +61,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
     private float squishProgress;
     private float prevSquishProgress;
     public static final ResourceKey<LootTable> DIGESTION_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, 
-        ResourceLocation.fromNamespaceAndPath("alexscaves", "gameplay/sea_pig_digestion"));
+        Identifier.fromNamespaceAndPath("alexscaves", "gameplay/sea_pig_digestion"));
 
     public SeaPigEntity(EntityType entityType, Level level) {
         super(entityType, level);

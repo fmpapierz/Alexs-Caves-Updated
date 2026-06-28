@@ -9,13 +9,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -24,9 +24,9 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, BoundroidWinchModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch.png");
-    private static final ResourceLocation TEXTURE_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch_glow.png");
-    private static final ResourceLocation TEXTURE_CHAIN = ResourceLocation.parse("minecraft:textures/block/chain.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch.png");
+    private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch_glow.png");
+    private static final Identifier TEXTURE_CHAIN = Identifier.parse("minecraft:textures/block/chain.png");
     public static final int MAX_CHAIN_SEGMENTS = 256;
 
     public BoundroidWinchRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -80,7 +80,7 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Bo
         return Math.signum(dimension) * Mth.clamp(Math.pow(abs, 0.1), 0.01 * abs, abs);
     }
 
-    public ResourceLocation getTextureLocation(BoundroidWinchEntity entity) {
+    public Identifier getTextureLocation(BoundroidWinchEntity entity) {
         return TEXTURE;
     }
 

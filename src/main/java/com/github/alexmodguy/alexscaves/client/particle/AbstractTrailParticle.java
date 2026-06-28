@@ -9,7 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
@@ -117,7 +117,7 @@ public abstract class AbstractTrailParticle extends Particle {
 
     public abstract float getTrailHeight();
 
-    public abstract ResourceLocation getTrailTexture();
+    public abstract Identifier getTrailTexture();
 
     public int sampleCount() {
         return 20;

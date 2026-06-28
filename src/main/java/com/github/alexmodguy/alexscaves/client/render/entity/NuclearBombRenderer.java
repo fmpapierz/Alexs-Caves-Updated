@@ -14,11 +14,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -45,14 +45,14 @@ public class NuclearBombRenderer extends EntityRenderer<NuclearBombEntity> {
         float f = 1.0F - progress * 0.5F;
         float f1 = 1.0F + progress;
         float f2 = 1.0F - progress;
-        for (net.minecraft.client.renderer.RenderType rt : bakedmodel.getRenderTypes(state, RandomSource.create(42), ModelData.EMPTY)) {
+        for (net.minecraft.client.renderer.rendertype.RenderType rt : bakedmodel.getRenderTypes(state, RandomSource.create(42), ModelData.EMPTY)) {
             renderModel(poseStack.last(), source.getBuffer(net.neoforged.neoforge.client.RenderTypeHelper.getEntityRenderType(rt, false)), state, bakedmodel, f, f1, f2, 240, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, rt);
         }
         poseStack.popPose();
         poseStack.popPose();
     }
 
-    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, net.neoforged.neoforge.client.model.data.ModelData modelData, net.minecraft.client.renderer.RenderType renderType) {
+    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, net.neoforged.neoforge.model.data.ModelData modelData, net.minecraft.client.renderer.rendertype.RenderType renderType) {
         RandomSource randomsource = RandomSource.create();
         long i = 42L;
 
@@ -78,7 +78,7 @@ public class NuclearBombRenderer extends EntityRenderer<NuclearBombEntity> {
 
     }
 
-    public ResourceLocation getTextureLocation(NuclearBombEntity entity) {
+    public Identifier getTextureLocation(NuclearBombEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

@@ -8,22 +8,22 @@ import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPoss
 import com.github.alexmodguy.alexscaves.server.entity.living.CaramelCubeEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
 public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelCubeModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE_SMALL = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small.png");
-    private static final ResourceLocation TEXTURE_SMALL_OUTSIDE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small_outside.png");
-    private static final ResourceLocation TEXTURE_MEDIUM = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_medium.png");
-    private static final ResourceLocation TEXTURE_MEDIUM_OUTSIDE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_medium_outside.png");
-    private static final ResourceLocation TEXTURE_LARGE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_large.png");
-    private static final ResourceLocation TEXTURE_LARGE_OUTSIDE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_large_outside.png");
+    private static final Identifier TEXTURE_SMALL = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small.png");
+    private static final Identifier TEXTURE_SMALL_OUTSIDE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small_outside.png");
+    private static final Identifier TEXTURE_MEDIUM = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_medium.png");
+    private static final Identifier TEXTURE_MEDIUM_OUTSIDE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_medium_outside.png");
+    private static final Identifier TEXTURE_LARGE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_large.png");
+    private static final Identifier TEXTURE_LARGE_OUTSIDE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_large_outside.png");
     private boolean sepia = false;
 
     public CaramelCubeRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -38,7 +38,7 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelC
         matrixStackIn.scale(scaleBy, scaleBy, scaleBy);
     }
 
-    public ResourceLocation getTextureLocation(CaramelCubeEntity entity) {
+    public Identifier getTextureLocation(CaramelCubeEntity entity) {
         switch (entity.getSlimeSize()) {
             case 1:
                 return TEXTURE_MEDIUM;
@@ -49,7 +49,7 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelC
         }
     }
 
-    public ResourceLocation getOutsideTextureLocation(CaramelCubeEntity entity) {
+    public Identifier getOutsideTextureLocation(CaramelCubeEntity entity) {
         switch (entity.getSlimeSize()) {
             case 1:
                 return TEXTURE_MEDIUM_OUTSIDE;
@@ -64,7 +64,7 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelC
     @Nullable
     @Override
     protected RenderType getRenderType(CaramelCubeEntity caramelCubeEntity, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(caramelCubeEntity);
+        Identifier resourcelocation = this.getTextureLocation(caramelCubeEntity);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {

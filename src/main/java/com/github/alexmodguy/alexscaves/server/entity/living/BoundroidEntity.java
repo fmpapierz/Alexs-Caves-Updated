@@ -6,7 +6,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -57,7 +57,7 @@ public class BoundroidEntity extends Monster {
     public int stopSlammingFor = 0;
     private int stayOnGroundFor = 0;
 
-    private static final ResourceLocation REMOVED_GRAVITY_MODIFIER_ID = ResourceLocation.fromNamespaceAndPath("alexscaves", "remove_gravity_reduction");
+    private static final Identifier REMOVED_GRAVITY_MODIFIER_ID = Identifier.fromNamespaceAndPath("alexscaves", "remove_gravity_reduction");
     private static final AttributeModifier REMOVED_GRAVITY_MODIFIER = new AttributeModifier(REMOVED_GRAVITY_MODIFIER_ID, -0.08, AttributeModifier.Operation.ADD_VALUE);
 
     public BoundroidEntity(EntityType<? extends Monster> entityType, Level level) {

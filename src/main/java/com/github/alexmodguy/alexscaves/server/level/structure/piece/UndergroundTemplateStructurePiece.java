@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
@@ -36,11 +36,11 @@ public abstract class UndergroundTemplateStructurePiece extends TemplateStructur
 
     private BlockPos centeredPos;
 
-    public UndergroundTemplateStructurePiece(StructurePieceType structurePieceType, int i, StructureTemplateManager structureTemplateManager, ResourceLocation resourceLocation, String id, StructurePlaceSettings settings, BlockPos blockPos) {
+    public UndergroundTemplateStructurePiece(StructurePieceType structurePieceType, int i, StructureTemplateManager structureTemplateManager, Identifier resourceLocation, String id, StructurePlaceSettings settings, BlockPos blockPos) {
         super(structurePieceType, i, structureTemplateManager, resourceLocation, id, settings, blockPos);
     }
 
-    public UndergroundTemplateStructurePiece(StructurePieceType structurePieceType, CompoundTag compoundTag, StructureTemplateManager structureTemplateManager, Function<ResourceLocation, StructurePlaceSettings> function) {
+    public UndergroundTemplateStructurePiece(StructurePieceType structurePieceType, CompoundTag compoundTag, StructureTemplateManager structureTemplateManager, Function<Identifier, StructurePlaceSettings> function) {
         super(structurePieceType, compoundTag, structureTemplateManager, function);
         this.placedInCaveFlag = compoundTag.getBoolean("PlacedInCave");
     }

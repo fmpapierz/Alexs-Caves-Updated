@@ -9,8 +9,8 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 
 public class ACRenderTypes extends RenderType {
@@ -67,15 +67,15 @@ public class ACRenderTypes extends RenderType {
         super(s, format, mode, i, b1, b2, runnable1, runnable2);
     }
 
-    public static RenderType getParticleTrail(ResourceLocation resourceLocation) {
+    public static RenderType getParticleTrail(Identifier resourceLocation) {
         return create("particle_trail", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, true, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setOverlayState(OVERLAY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
     }
 
-    public static RenderType getVoidBeingCloud(ResourceLocation resourceLocation) {
+    public static RenderType getVoidBeingCloud(Identifier resourceLocation) {
         return create("void_being", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setOverlayState(OVERLAY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
     }
 
-    public static RenderType getEyesAlphaEnabled(ResourceLocation locationIn) {
+    public static RenderType getEyesAlphaEnabled(Identifier locationIn) {
         RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(EYES_ALPHA_TRANSPARENCY).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setDepthTestState(EQUAL_DEPTH_TEST).createCompositeState(true);
         return create("eye_alpha", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, false, rendertype$compositestate);
     }
@@ -134,7 +134,7 @@ public class ACRenderTypes extends RenderType {
     }
 
 
-    public static RenderType getGel(ResourceLocation locationIn) {
+    public static RenderType getGel(Identifier locationIn) {
         return create("ferrouslime_gel", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
                 .setCullState(NO_CULL)
@@ -144,7 +144,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(true));
     }
 
-    public static RenderType getRadiationGlow(ResourceLocation locationIn) {
+    public static RenderType getRadiationGlow(Identifier locationIn) {
         // Use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
         return create("radiation_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_IRRADIATED_SHADER)
@@ -158,7 +158,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(true));
     }
 
-    public static RenderType getBlueRadiationGlow(ResourceLocation locationIn) {
+    public static RenderType getBlueRadiationGlow(Identifier locationIn) {
         // Use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
         return create("blue_radiation_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_BLUE_IRRADIATED_SHADER)
@@ -171,7 +171,7 @@ public class ACRenderTypes extends RenderType {
                 .setOutputState(IRRADIATED_OUTPUT)
                 .createCompositeState(true));
     }
-    public static RenderType getGelTriangles(ResourceLocation locationIn) {
+    public static RenderType getGelTriangles(Identifier locationIn) {
         return create("ferrouslime_gel_triangles", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 256, true, true, RenderType.CompositeState.builder()
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
                 .setCullState(NO_CULL)
@@ -186,7 +186,7 @@ public class ACRenderTypes extends RenderType {
         return create("submarine_mask", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_WATER_MASK_SHADER).setTextureState(NO_TEXTURE).setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST).setWriteMaskState(DEPTH_WRITE).setCullState(NO_CULL).createCompositeState(false));
     }
 
-    public static RenderType getGhostly(ResourceLocation texture) {
+    public static RenderType getGhostly(Identifier texture) {
         CompositeState renderState = CompositeState.builder()
                 .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
                 .setCullState(NO_CULL)
@@ -201,16 +201,16 @@ public class ACRenderTypes extends RenderType {
     }
 
 
-    public static RenderType getTeslaBulb(ResourceLocation resourceLocation) {
+    public static RenderType getTeslaBulb(Identifier resourceLocation) {
         return create("tesla_bulb", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
     }
 
-    public static RenderType getRainbow(ResourceLocation resourceLocation) {
+    public static RenderType getRainbow(Identifier resourceLocation) {
         // Use TRANSLUCENT_TRANSPARENCY like 1.20 for more solid rainbow appearance
         return create("rainbow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
     }
 
-    public static RenderType getHologram(ResourceLocation locationIn) {
+    public static RenderType getHologram(Identifier locationIn) {
         // In 1.21, use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
         // Use RENDERTYPE_ENTITY_TRANSLUCENT_SHADER which is compatible with NEW_ENTITY format
         return create("hologram", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
@@ -227,7 +227,7 @@ public class ACRenderTypes extends RenderType {
     }
 
 
-    public static RenderType getRedGhost(ResourceLocation locationIn) {
+    public static RenderType getRedGhost(Identifier locationIn) {
         return create("red_ghost", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_RED_GHOST_SHADER)
                 .setCullState(NO_CULL)
@@ -240,7 +240,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(true));
     }
 
-    public static RenderType getCaveMapBackground(ResourceLocation locationIn, boolean showBackground) {
+    public static RenderType getCaveMapBackground(Identifier locationIn, boolean showBackground) {
         RenderType.CompositeState rendertype$state = RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_TEXT_SHADER)
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
@@ -251,7 +251,7 @@ public class ACRenderTypes extends RenderType {
         return create("cave_map_background", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, rendertype$state);
     }
 
-    public static RenderType getBookWidget(ResourceLocation locationIn, boolean sepia) {
+    public static RenderType getBookWidget(Identifier locationIn, boolean sepia) {
         if(sepia){
             return create("book_widget", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
                     .setShaderState(RENDERTYPE_SEPIA_SHADER)
@@ -267,17 +267,17 @@ public class ACRenderTypes extends RenderType {
 
     }
 
-    public static RenderType getBubbledCull(ResourceLocation locationIn) {
+    public static RenderType getBubbledCull(Identifier locationIn) {
         RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_BUBBLED_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setLightmapState(LIGHTMAP).setOutputState(RenderStateShard.ITEM_ENTITY_TARGET).setOverlayState(OVERLAY).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(true);
         return create("bubbled_cull", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, rendertype$compositestate);
     }
 
-    public static RenderType getBubbledNoCull(ResourceLocation locationIn) {
+    public static RenderType getBubbledNoCull(Identifier locationIn) {
         RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_BUBBLED_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOutputState(RenderStateShard.ITEM_ENTITY_TARGET).setOverlayState(OVERLAY).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(true);
         return create("bubbled_no_cull", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false, rendertype$compositestate);
     }
 
-    public static RenderType getRaygunRay(ResourceLocation locationIn, boolean irradiated) {
+    public static RenderType getRaygunRay(Identifier locationIn, boolean irradiated) {
         return create("raygun_ray", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 256, true, true, RenderType.CompositeState.builder()
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
                 .setShaderState(RenderType.RENDERTYPE_ENERGY_SWIRL_SHADER)
@@ -288,7 +288,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(false));
     }
 
-    public static RenderType getTremorzillaBeam(ResourceLocation locationIn, boolean irradiated) {
+    public static RenderType getTremorzillaBeam(Identifier locationIn, boolean irradiated) {
         return create("tremorzilla_beam", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
                 .setShaderState(RenderType.RENDERTYPE_ENERGY_SWIRL_SHADER)
@@ -299,7 +299,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(false));
     }
 
-    public static RenderType getPurpleWitch(ResourceLocation locationIn) {
+    public static RenderType getPurpleWitch(Identifier locationIn) {
         return create("purple_witch", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_PURPLE_WITCH_SHADER)
                 .setCullState(NO_CULL)
@@ -310,7 +310,7 @@ public class ACRenderTypes extends RenderType {
                 .createCompositeState(false));
     }
 
-    public static RenderType getWatcherAppearance(ResourceLocation locationIn) {
+    public static RenderType getWatcherAppearance(Identifier locationIn) {
         RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder()
                 .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
                 .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))

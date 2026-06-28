@@ -7,16 +7,16 @@ import com.github.alexmodguy.alexscaves.server.entity.living.GammaroachEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class GammaroachRenderer extends MobRenderer<GammaroachEntity, GammaroachModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach.png");
-    private static final ResourceLocation TEXTURE_EYES = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach_eyes.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach.png");
+    private static final Identifier TEXTURE_EYES = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach_eyes.png");
 
     public GammaroachRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new GammaroachModel(), 0.5F);
@@ -30,7 +30,7 @@ public class GammaroachRenderer extends MobRenderer<GammaroachEntity, Gammaroach
         return 180.0F;
     }
 
-    public ResourceLocation getTextureLocation(GammaroachEntity entity) {
+    public Identifier getTextureLocation(GammaroachEntity entity) {
         return TEXTURE;
     }
 

@@ -9,14 +9,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class CandicornRenderer extends MobRenderer<CandicornEntity, CandicornModel> {
-    private static final ResourceLocation TEXTURE_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_0.png");
-    private static final ResourceLocation TEXTURE_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_1.png");
-    private static final ResourceLocation TEXTURE_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_2.png");
-    private static final ResourceLocation TEXTURE_3 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_3.png");
-    private static final ResourceLocation TEXTURE_4 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_4.png");
+    private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_0.png");
+    private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_1.png");
+    private static final Identifier TEXTURE_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_2.png");
+    private static final Identifier TEXTURE_3 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_3.png");
+    private static final Identifier TEXTURE_4 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/candicorn_4.png");
 
     public CandicornRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new CandicornModel(), 0.8F);
@@ -28,7 +28,7 @@ public class CandicornRenderer extends MobRenderer<CandicornEntity, CandicornMod
         super.render(entity, entityYaw, partialTicks, poseStack, source, packedLight);
     }
 
-    public ResourceLocation getTextureLocation(CandicornEntity entity) {
+    public Identifier getTextureLocation(CandicornEntity entity) {
         switch (entity.getVariant()) {
             case 1:
                 return TEXTURE_1;

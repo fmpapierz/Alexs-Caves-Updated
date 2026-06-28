@@ -10,11 +10,11 @@ import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.function.Function;
@@ -22,18 +22,18 @@ import java.util.function.Function;
 public class LicowitchPossessionLayer<T extends LivingEntity & PossessedByLicowitch, M extends AdvancedEntityModel<T>> extends RenderLayer<T, M> {
 
     private AdvancedEntityModel<T> replacementModel;
-    private Function<T, ResourceLocation> replacementTexture;
+    private Function<T, Identifier> replacementTexture;
 
     public LicowitchPossessionLayer(RenderLayerParent<T, M> renderLayerParent) {
         super(renderLayerParent);
     }
 
-    public LicowitchPossessionLayer(RenderLayerParent<T, M> renderLayerParent, Function<T, ResourceLocation> replacementTexture) {
+    public LicowitchPossessionLayer(RenderLayerParent<T, M> renderLayerParent, Function<T, Identifier> replacementTexture) {
         super(renderLayerParent);
         this.replacementTexture = replacementTexture;
     }
 
-    public LicowitchPossessionLayer(RenderLayerParent<T, M> renderLayerParent, AdvancedEntityModel<T> replacementModel, Function<T, ResourceLocation> replacementTexture) {
+    public LicowitchPossessionLayer(RenderLayerParent<T, M> renderLayerParent, AdvancedEntityModel<T> replacementModel, Function<T, Identifier> replacementTexture) {
         super(renderLayerParent);
         this.replacementModel = replacementModel;
         this.replacementTexture = replacementTexture;
@@ -44,7 +44,7 @@ public class LicowitchPossessionLayer<T extends LivingEntity & PossessedByLicowi
             LicowitchEntity licowitch = entity.getPossessingLicowitch(entity.level());
             if (licowitch != null) {
                 AdvancedEntityModel<T> model = getParentModel();
-                ResourceLocation texture = getTextureLocation(entity);
+                Identifier texture = getTextureLocation(entity);
                 if (replacementTexture != null) {
                     texture = replacementTexture.apply(entity);
                 }

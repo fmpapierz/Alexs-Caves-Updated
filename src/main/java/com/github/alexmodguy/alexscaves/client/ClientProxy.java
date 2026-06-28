@@ -67,7 +67,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -97,15 +97,15 @@ public class ClientProxy extends CommonProxy {
             "alexscaves:uranium_rod#axis=y", "alexscaves:uranium_rod#axis=z", "alexscaves:block_of_uranium#",
             "alexscaves:abyssal_altar#active=true", "alexscaves:abyssmarine_", "alexscaves:peering_coprolith#",
             "alexscaves:forsaken_idol#", "alexscaves:magnetic_light#", "alexscaves:tremorzilla_egg#");
-    public static final ResourceLocation BOMB_FLASH = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier BOMB_FLASH = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/misc/bomb_flash.png");
-    public static final ResourceLocation WATCHER_EFFECT = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier WATCHER_EFFECT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/misc/watcher_effect.png");
-    public static final ResourceLocation IRRADIATED_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier IRRADIATED_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/irradiated.json");
-    public static final ResourceLocation HOLOGRAM_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier HOLOGRAM_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/hologram.json");
-    public static final ResourceLocation PURPLE_WITCH_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier PURPLE_WITCH_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/purple_witch.json");
     public static final RandomSource random = RandomSource.create();
     public static int lastTremorTick = -1;
@@ -302,45 +302,45 @@ public class ClientProxy extends CommonProxy {
         });
         Sheets.addWoodType(ACBlockRegistry.PEWEN_WOOD_TYPE);
         Sheets.addWoodType(ACBlockRegistry.THORNWOOD_WOOD_TYPE);
-        ItemProperties.register(ACItemRegistry.HOLOCODER.get(), ResourceLocation.withDefaultNamespace("bound"),
+        ItemProperties.register(ACItemRegistry.HOLOCODER.get(), Identifier.withDefaultNamespace("bound"),
                 (stack, level, living, j) -> {
                     return HolocoderItem.isBound(stack) ? 1.0F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.DINOSAUR_NUGGET.get(), ResourceLocation.withDefaultNamespace("nugget"),
+        ItemProperties.register(ACItemRegistry.DINOSAUR_NUGGET.get(), Identifier.withDefaultNamespace("nugget"),
                 (stack, level, living, j) -> {
                     return (stack.getCount() % 4) / 4F;
                 });
-        ItemProperties.register(ACItemRegistry.LIMESTONE_SPEAR.get(), ResourceLocation.withDefaultNamespace("throwing"),
+        ItemProperties.register(ACItemRegistry.LIMESTONE_SPEAR.get(), Identifier.withDefaultNamespace("throwing"),
                 (stack, level, living, j) -> {
                     return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
                 });
         ItemProperties.register(ACItemRegistry.EXTINCTION_SPEAR.get(),
-                ResourceLocation.withDefaultNamespace("throwing"), (stack, level, living, j) -> {
+                Identifier.withDefaultNamespace("throwing"), (stack, level, living, j) -> {
                     return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.REMOTE_DETONATOR.get(), ResourceLocation.withDefaultNamespace("active"),
+        ItemProperties.register(ACItemRegistry.REMOTE_DETONATOR.get(), Identifier.withDefaultNamespace("active"),
                 (stack, level, living, j) -> {
                     return RemoteDetonatorItem.isActive(stack) ? 1.0F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.MAGIC_CONCH.get(), ResourceLocation.withDefaultNamespace("tooting"),
+        ItemProperties.register(ACItemRegistry.MAGIC_CONCH.get(), Identifier.withDefaultNamespace("tooting"),
                 (stack, level, living, j) -> {
                     return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.ORTHOLANCE.get(), ResourceLocation.withDefaultNamespace("charging"),
+        ItemProperties.register(ACItemRegistry.ORTHOLANCE.get(), Identifier.withDefaultNamespace("charging"),
                 (stack, level, living, j) -> {
                     return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
                 });
         ItemProperties.register(ACItemRegistry.TOTEM_OF_POSSESSION.get(),
-                ResourceLocation.withDefaultNamespace("totem"), (stack, level, living, j) -> {
+                Identifier.withDefaultNamespace("totem"), (stack, level, living, j) -> {
                     return TotemOfPossessionItem.isBound(stack)
                             ? living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.5F
                             : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.CANDY_CANE_HOOK.get(), ResourceLocation.withDefaultNamespace("cast"),
+        ItemProperties.register(ACItemRegistry.CANDY_CANE_HOOK.get(), Identifier.withDefaultNamespace("cast"),
                 (stack, level, holder, i) -> {
                     return holder != null && CandyCaneHookItem.isActive(stack) ? 1.0F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.SACK_OF_SATING.get(), ResourceLocation.withDefaultNamespace("open"),
+        ItemProperties.register(ACItemRegistry.SACK_OF_SATING.get(), Identifier.withDefaultNamespace("open"),
                 (stack, level, living, j) -> {
                     return level != null && SackOfSatingItem.isChewing(stack, level.getGameTime()) ? 1.0F
                             : stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).isEmpty()
@@ -348,7 +348,7 @@ public class ClientProxy extends CommonProxy {
                                             && SackOfSatingItem.calculateWholeStackHungerValue(
                                                     player.containerMenu.getCarried(), player) > 0 ? 0.5F : 0.0F;
                 });
-        ItemProperties.register(ACItemRegistry.FROSTMINT_SPEAR.get(), ResourceLocation.withDefaultNamespace("throwing"),
+        ItemProperties.register(ACItemRegistry.FROSTMINT_SPEAR.get(), Identifier.withDefaultNamespace("throwing"),
                 (stack, level, living, j) -> {
                     return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
                 });
@@ -547,32 +547,32 @@ public class ClientProxy extends CommonProxy {
     private void registerShaders(final RegisterShadersEvent e) {
         try {
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_ferrouslime_gel"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_ferrouslime_gel"),
                     DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeFerrouslimeGelShader);
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_hologram"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_hologram"),
                     DefaultVertexFormat.POSITION_COLOR), ACInternalShaders::setRenderTypeHologramShader);
             e.registerShader(
                     new ShaderInstance(e.getResourceProvider(),
-                            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_irradiated"),
+                            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_irradiated"),
                             DefaultVertexFormat.NEW_ENTITY),
                     ACInternalShaders::setRenderTypeIrradiatedShader);
             e.registerShader(
                     new ShaderInstance(e.getResourceProvider(),
-                            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_blue_irradiated"),
+                            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_blue_irradiated"),
                             DefaultVertexFormat.NEW_ENTITY),
                     ACInternalShaders::setRenderTypeBlueIrradiatedShader);
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_bubbled"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_bubbled"),
                     DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeBubbledShader);
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_sepia"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_sepia"),
                     DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeSepiaShader);
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_red_ghost"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_red_ghost"),
                     DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeRedGhostShader);
             e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_purple_witch"),
+                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_purple_witch"),
                     DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypePurpleWitchShader);
             AlexsCaves.LOGGER.info("registered internal shaders");
         } catch (IOException exception) {

@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -49,7 +49,7 @@ public class CrushedBlockRenderer extends EntityRenderer<CrushedBlockEntity> {
         super.render(entity, f1, f2, stack, source, i);
     }
 
-    public ResourceLocation getTextureLocation(CrushedBlockEntity entity) {
+    public Identifier getTextureLocation(CrushedBlockEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

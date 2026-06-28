@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -154,7 +154,7 @@ public class HologramProjectorBlockRenderer<T extends HologramProjectorBlockEnti
     }
 
 
-    private static ResourceLocation getPlayerSkinTextureLocation(PlayerInfo playerInfo, UUID uuid) {
+    private static Identifier getPlayerSkinTextureLocation(PlayerInfo playerInfo, UUID uuid) {
         return playerInfo == null ? DefaultPlayerSkin.get(uuid).texture() : playerInfo.getSkin().texture();
     }
 
@@ -172,7 +172,7 @@ public class HologramProjectorBlockRenderer<T extends HologramProjectorBlockEnti
         PlayerModel model = skinModel == PlayerSkin.Model.SLIM ? slimPlayerModel : playerModel;
         model.young = false;
         if (renderer instanceof LivingEntityRenderer livingEntityRenderer) {
-            ResourceLocation skinTexture = getPlayerSkinTextureLocation(playerInfo, lastPlayerUUID);
+            Identifier skinTexture = getPlayerSkinTextureLocation(playerInfo, lastPlayerUUID);
             VertexConsumer ivertexbuilder = bufferIn.getBuffer(ACRenderTypes.getHologram(skinTexture));
             poseStack.pushPose();
             poseStack.scale(-1F, -1F, 1F);

@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.block;
 
 import com.google.common.collect.Maps;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;

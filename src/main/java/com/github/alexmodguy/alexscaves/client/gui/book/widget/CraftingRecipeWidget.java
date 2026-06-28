@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
 import org.joml.Matrix3f;
@@ -34,8 +34,8 @@ public class CraftingRecipeWidget extends BookWidget {
     @Expose(serialize = false, deserialize = false)
     private boolean smelting = false;
 
-    private static final ResourceLocation CRAFTING_GRID_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/crafting_grid.png");
-    private static final ResourceLocation SMELTING_GRID_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/smelting_grid.png");
+    private static final Identifier CRAFTING_GRID_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/crafting_grid.png");
+    private static final Identifier SMELTING_GRID_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/gui/book/smelting_grid.png");
 
     public CraftingRecipeWidget(int displayPage, String recipeId, boolean sepia, int x, int y, float scale) {
         super(displayPage, Type.CRAFTING_RECIPE, x, y, scale);
@@ -148,7 +148,7 @@ public class CraftingRecipeWidget extends BookWidget {
     private Recipe getRecipeByName(String registryName) {
         try {
             RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-            var holder = manager.byKey(ResourceLocation.parse(registryName));
+            var holder = manager.byKey(Identifier.parse(registryName));
             if (holder.isPresent()) {
                 return holder.get().value();
             }

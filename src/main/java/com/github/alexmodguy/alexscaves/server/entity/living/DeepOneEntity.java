@@ -8,7 +8,7 @@ import com.github.alexthe666.citadel.animation.Animation;
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.InteractionHand;
@@ -33,7 +33,7 @@ public class DeepOneEntity extends DeepOneBaseEntity {
     public static final Animation ANIMATION_TRADE = Animation.create(55);
 
     private static final EntityDimensions SWIMMING_SIZE = EntityDimensions.scalable(0.99F, 0.99F);
-    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_barter"));
+    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_barter"));
 
     public DeepOneEntity(EntityType entityType, Level level) {
         super(entityType, level);

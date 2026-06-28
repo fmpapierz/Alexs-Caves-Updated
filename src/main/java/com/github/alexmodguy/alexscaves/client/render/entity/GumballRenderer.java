@@ -6,12 +6,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.projectile.DragonFireball;
 import org.joml.Matrix3f;
@@ -19,18 +19,18 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class GumballRenderer extends EntityRenderer<GumballEntity> {
-    private static final ResourceLocation TEXTURE_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_0.png");
-    private static final ResourceLocation TEXTURE_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_1.png");
-    private static final ResourceLocation TEXTURE_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_2.png");
-    private static final ResourceLocation TEXTURE_3 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_3.png");
-    private static final ResourceLocation TEXTURE_4 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_4.png");
-    private static final ResourceLocation TEXTURE_5 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_5.png");
-    private static final ResourceLocation TEXTURE_6 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_6.png");
-    private static final ResourceLocation TEXTURE_7 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_7.png");
-    private static final ResourceLocation TEXTURE_8 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_8.png");
-    private static final ResourceLocation TEXTURE_9 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_9.png");
-    private static final ResourceLocation TEXTURE_10 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_10.png");
-    private static final ResourceLocation TEXTURE_EXPLODING = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_exploding.png");
+    private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_0.png");
+    private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_1.png");
+    private static final Identifier TEXTURE_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_2.png");
+    private static final Identifier TEXTURE_3 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_3.png");
+    private static final Identifier TEXTURE_4 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_4.png");
+    private static final Identifier TEXTURE_5 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_5.png");
+    private static final Identifier TEXTURE_6 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_6.png");
+    private static final Identifier TEXTURE_7 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_7.png");
+    private static final Identifier TEXTURE_8 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_8.png");
+    private static final Identifier TEXTURE_9 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_9.png");
+    private static final Identifier TEXTURE_10 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_10.png");
+    private static final Identifier TEXTURE_EXPLODING = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_exploding.png");
 
     public GumballRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -69,7 +69,7 @@ public class GumballRenderer extends EntityRenderer<GumballEntity> {
         vertexConsumer.addVertex(matrix4f, x - 0.5F, (float)y - 0.25F, 0.0F).setColor(1F, 1F, 1F, alpha).setUv((float)u, (float)v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(p_253829_).setNormal(vector3f.x, vector3f.y, vector3f.z);
     }
 
-    public ResourceLocation getTextureLocation(GumballEntity gumballEntity) {
+    public Identifier getTextureLocation(GumballEntity gumballEntity) {
         switch (gumballEntity.getColor()){
             case 0:
                 return TEXTURE_0;

@@ -7,16 +7,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public class ExtinctionSpearRenderer extends EntityRenderer<ExtinctionSpearEntity> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/extinction_spear.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/extinction_spear.png");
     private static final ExtinctionSpearModel MODEL = new ExtinctionSpearModel();
 
     public ExtinctionSpearRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -36,7 +36,7 @@ public class ExtinctionSpearRenderer extends EntityRenderer<ExtinctionSpearEntit
         super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
     }
 
-    public ResourceLocation getTextureLocation(ExtinctionSpearEntity entity) {
+    public Identifier getTextureLocation(ExtinctionSpearEntity entity) {
         return TEXTURE;
     }
 }

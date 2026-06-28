@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.mixin;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
@@ -19,7 +19,7 @@ import java.util.Optional;
 @Mixin(JigsawStructure.class)
 public class JigsawStructureMixin {
 
-    @Shadow @Final private Optional<ResourceLocation> startJigsawName;
+    @Shadow @Final private Optional<Identifier> startJigsawName;
 
     @Inject(
             method = {"Lnet/minecraft/world/level/levelgen/structure/structures/JigsawStructure;findGenerationPoint(Lnet/minecraft/world/level/levelgen/structure/Structure$GenerationContext;)Ljava/util/Optional;"},

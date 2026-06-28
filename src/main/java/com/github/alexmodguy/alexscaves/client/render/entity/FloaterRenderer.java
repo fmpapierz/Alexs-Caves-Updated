@@ -11,12 +11,12 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class FloaterRenderer extends EntityRenderer<FloaterEntity> {
 
     private static final FloaterModel FLOATER_MODEL = new FloaterModel();
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/floater.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/floater.png");
 
     public FloaterRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn);
@@ -37,7 +37,7 @@ public class FloaterRenderer extends EntityRenderer<FloaterEntity> {
         super.render(entity, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
     }
 
-    public ResourceLocation getTextureLocation(FloaterEntity entity) {
+    public Identifier getTextureLocation(FloaterEntity entity) {
         return TEXTURE;
     }
 }

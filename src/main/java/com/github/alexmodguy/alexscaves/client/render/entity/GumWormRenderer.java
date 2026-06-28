@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class GumWormRenderer extends MobRenderer<GumWormEntity, GumWormModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm.png");
 
     public GumWormRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new GumWormModel(), 1.2F);
@@ -48,7 +48,7 @@ public class GumWormRenderer extends MobRenderer<GumWormEntity, GumWormModel> {
         }
     }
 
-    public ResourceLocation getTextureLocation(GumWormEntity entity) {
+    public Identifier getTextureLocation(GumWormEntity entity) {
         return TEXTURE;
     }
 }

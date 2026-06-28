@@ -14,24 +14,24 @@ import com.github.alexmodguy.alexscaves.server.entity.living.SweetishFishEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.VallumraptorEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
 public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearModel> implements CustomBookEntityRenderer {
     public static final GummyBearModel OUTSIDE_MODEL = new GummyBearModel(0.0F);
-    private static final ResourceLocation TEXTURE_RED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_red.png");
-    private static final ResourceLocation TEXTURE_GREEN = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_green.png");
-    private static final ResourceLocation TEXTURE_YELLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_yellow.png");
-    private static final ResourceLocation TEXTURE_BLUE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_blue.png");
-    private static final ResourceLocation TEXTURE_PINK = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_pink.png");
-    private static final ResourceLocation TEXTURE_INNARDS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_innards.png");
+    private static final Identifier TEXTURE_RED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_red.png");
+    private static final Identifier TEXTURE_GREEN = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_green.png");
+    private static final Identifier TEXTURE_YELLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_yellow.png");
+    private static final Identifier TEXTURE_BLUE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_blue.png");
+    private static final Identifier TEXTURE_PINK = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_pink.png");
+    private static final Identifier TEXTURE_INNARDS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_innards.png");
     private boolean sepia = false;
 
     public GummyBearRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -51,14 +51,14 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearMod
         this.model.setColor(r, g, b, alpha);
     }
 
-    public ResourceLocation getTextureLocation(GummyBearEntity entity) {
+    public Identifier getTextureLocation(GummyBearEntity entity) {
         return TEXTURE_INNARDS;
     }
 
 
     @Nullable
     protected RenderType getRenderType(GummyBearEntity gummyBearEntity, boolean notInvisible, boolean renderAsItemCull, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(gummyBearEntity);
+        Identifier resourcelocation = this.getTextureLocation(gummyBearEntity);
         if (renderAsItemCull) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (notInvisible) {
@@ -68,7 +68,7 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearMod
         }
     }
 
-    public ResourceLocation getOutsideTextureLocation(GummyBearEntity entity) {
+    public Identifier getOutsideTextureLocation(GummyBearEntity entity) {
         switch (entity.getGummyColor()){
             case RED:
                 return TEXTURE_RED;

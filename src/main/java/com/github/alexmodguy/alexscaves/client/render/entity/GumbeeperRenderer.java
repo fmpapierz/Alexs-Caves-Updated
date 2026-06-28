@@ -13,12 +13,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
@@ -29,10 +29,10 @@ import javax.annotation.Nullable;
 import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper.png");
-    private static final ResourceLocation TEXTURE_GLASS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_glass.png");
-    private static final ResourceLocation TEXTURE_EXPLODE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_explode.png");
-    private static final ResourceLocation TEXTURE_POSSESSED = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_possessed.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper.png");
+    private static final Identifier TEXTURE_GLASS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_glass.png");
+    private static final Identifier TEXTURE_EXPLODE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_explode.png");
+    private static final Identifier TEXTURE_POSSESSED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_possessed.png");
     private boolean sepia = false;
 
     public GumbeeperRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -45,7 +45,7 @@ public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperMod
     protected void scale(GumbeeperEntity mob, PoseStack poseStack, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(GumbeeperEntity entity) {
+    public Identifier getTextureLocation(GumbeeperEntity entity) {
         return TEXTURE;
     }
 
@@ -57,7 +57,7 @@ public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperMod
     @Nullable
     @Override
     protected RenderType getRenderType(GumbeeperEntity deepOneMageEntity, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(deepOneMageEntity);
+        Identifier resourcelocation = this.getTextureLocation(deepOneMageEntity);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {

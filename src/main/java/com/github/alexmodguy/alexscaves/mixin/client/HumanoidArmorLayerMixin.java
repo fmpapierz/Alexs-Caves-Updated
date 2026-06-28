@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
@@ -30,7 +30,7 @@ import java.util.Map;
 @Mixin(HumanoidArmorLayer.class)
 public abstract class HumanoidArmorLayerMixin extends RenderLayer {
 
-    private static final Map<String, ResourceLocation> AC_ARMOR_LOCATION_CACHE = Maps.newHashMap();
+    private static final Map<String, Identifier> AC_ARMOR_LOCATION_CACHE = Maps.newHashMap();
     private ItemStack lastArmorItemStackRendered = ItemStack.EMPTY;
 
     @Shadow
@@ -59,7 +59,7 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
                     HumanoidModel model = this.getParentModel() instanceof HumanoidModel humanoidModel1 ? humanoidModel1 : humanoidModel;
                     Model armorModel = ClientHooks.getArmorModel(livingEntity, itemstack, equipmentSlot, model);
                     setPartVisibility((HumanoidModel) armorModel, equipmentSlot);
-                    ResourceLocation texture = getACArmorResource(livingEntity, itemstack, equipmentSlot, null);
+                    Identifier texture = getACArmorResource(livingEntity, itemstack, equipmentSlot, null);
                     ACArmorRenderProperties.renderCustomArmor(poseStack, multiBufferSource, light, lastArmorItemStackRendered, armorItem, armorModel, legs, texture);
                 }
             }
@@ -68,7 +68,7 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
 
 
     /* Updated for 1.21 ArmorMaterial.Layer system */
-    private ResourceLocation getACArmorResource(LivingEntity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
+    private Identifier getACArmorResource(LivingEntity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
         ArmorItem item = (ArmorItem) stack.getItem();
         // In 1.21, armor textures are handled via the ArmorMaterial.Layer system
         net.minecraft.world.item.ArmorMaterial material = item.getMaterial().value();
@@ -82,14 +82,14 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
         }
         
         // Fallback: construct texture path manually if no layers defined
-        ResourceLocation materialName = item.getMaterial().unwrapKey().get().location();
+        Identifier materialName = item.getMaterial().unwrapKey().get().location();
         String domain = materialName.getNamespace();
         String texture = materialName.getPath();
         String s1 = String.format(java.util.Locale.ROOT, "%s:textures/models/armor/%s_layer_%d%s.png", domain, texture, (innerModel ? 2 : 1), type == null ? "" : String.format(java.util.Locale.ROOT, "_%s", type));
         
-        ResourceLocation resourcelocation = AC_ARMOR_LOCATION_CACHE.get(s1);
+        Identifier resourcelocation = AC_ARMOR_LOCATION_CACHE.get(s1);
         if (resourcelocation == null) {
-            resourcelocation = ResourceLocation.parse(s1);
+            resourcelocation = Identifier.parse(s1);
             AC_ARMOR_LOCATION_CACHE.put(s1, resourcelocation);
         }
         return resourcelocation;

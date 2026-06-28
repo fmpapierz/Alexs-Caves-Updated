@@ -29,7 +29,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 
@@ -38,7 +38,7 @@ import java.util.Stack;
 
 public class NuclearExplosionEntity extends Entity {
 
-    public static final TicketController TICKET_CONTROLLER = new TicketController(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "nuclear_explosion"));
+    public static final TicketController TICKET_CONTROLLER = new TicketController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "nuclear_explosion"));
 
     private static final int TREMORZILLA_EGG_HATCH_RADIUS = 36;
 

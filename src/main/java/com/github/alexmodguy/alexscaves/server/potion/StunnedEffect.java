@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.potion;
 
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,7 +14,7 @@ public class StunnedEffect extends MobEffect {
 
     protected StunnedEffect() {
         super(MobEffectCategory.HARMFUL, 0XFFFBC5);
-        this.addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.parse("alexscaves:stunned_speed"), (double) -1.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        this.addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.parse("alexscaves:stunned_speed"), (double) -1.0F, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
     }
 
     @Override

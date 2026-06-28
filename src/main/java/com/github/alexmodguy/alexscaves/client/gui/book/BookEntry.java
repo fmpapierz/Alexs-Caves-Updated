@@ -7,7 +7,7 @@ import com.google.gson.*;
 import com.google.gson.annotations.Expose;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import org.apache.commons.io.IOUtils;
 
@@ -84,15 +84,15 @@ public class BookEntry {
 
     private List<String> getRawTextFromFile(String fileName, CaveBookScreen screen, int maxLineSize) {
         String lang = Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase();
-        ResourceLocation fileRes;
+        Identifier fileRes;
         try {
-            fileRes = ResourceLocation.parse(CaveBookScreen.getBookFileDirectory() + lang + "/" + fileName);
+            fileRes = Identifier.parse(CaveBookScreen.getBookFileDirectory() + lang + "/" + fileName);
             //test if it exists. if no exception, then the language is supported
             InputStream is = Minecraft.getInstance().getResourceManager().open(fileRes);
             is.close();
         } catch (Exception e) {
             AlexsCaves.LOGGER.warn("Could not find language file for translation, defaulting to en_us");
-            fileRes = ResourceLocation.parse(CaveBookScreen.getBookFileDirectory() + "en_us/" + fileName);
+            fileRes = Identifier.parse(CaveBookScreen.getBookFileDirectory() + "en_us/" + fileName);
         }
         List<String> strings = new ArrayList<>();
         Font font = Minecraft.getInstance().font;
@@ -186,7 +186,7 @@ public class BookEntry {
         for(BookLink link : bookLinks) {
             int minLine = screen.getEntryPageNumber() * CaveBookScreen.PAGE_SIZE_IN_LINES;
             if(link.isEnabled() && link.isHovered() && link.getLineNumber() >= minLine && link.getLineNumber() <= minLine + CaveBookScreen.PAGE_SIZE_IN_LINES * 2) {
-                return screen.attemptChangePage(ResourceLocation.parse(CaveBookScreen.getBookFileDirectory() + link.getLinksTo()), true);
+                return screen.attemptChangePage(Identifier.parse(CaveBookScreen.getBookFileDirectory() + link.getLinksTo()), true);
             }
         }
         return false;

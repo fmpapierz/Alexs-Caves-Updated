@@ -8,11 +8,11 @@ import com.github.alexmodguy.alexscaves.server.level.structure.processor.Lollipo
 import com.github.alexmodguy.alexscaves.server.level.structure.processor.WhalefallProcessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.mojang.serialization.Codec;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
@@ -52,7 +52,7 @@ public class LollipopFeature extends Feature<LollipopFeatureConfiguration> {
             }
             BlockPos structurePos = genAt.above(poleHeight);
             Rotation rotation = Rotation.getRandom(randomsource);
-            ResourceLocation structureLocation = big ? context.config().bigLollipopTopStructures.get(randomsource.nextInt(context.config().bigLollipopTopStructures.size())) : context.config().smallLollipopTopStructures.get(randomsource.nextInt(context.config().smallLollipopTopStructures.size()));
+            Identifier structureLocation = big ? context.config().bigLollipopTopStructures.get(randomsource.nextInt(context.config().bigLollipopTopStructures.size())) : context.config().smallLollipopTopStructures.get(randomsource.nextInt(context.config().smallLollipopTopStructures.size()));
             StructureTemplateManager structuretemplatemanager = level.getLevel().getServer().getStructureManager();
 
             StructureTemplate structuretemplate = structuretemplatemanager.getOrCreate(structureLocation);

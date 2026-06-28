@@ -24,7 +24,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -108,7 +108,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     public float stomachAlpha;
     public BlockPos jukeboxPosition;
     public boolean lookForTheGummyBearAlbumInStoresOnNovember13th = checkNovember13th();
-    private ResourceLocation digestingEffect;
+    private Identifier digestingEffect;
     private int standFor = 0;
     private int sitFor = 0;
     private int sleepFor = 0;
@@ -198,7 +198,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         super.readAdditionalSaveData(compound);
         this.setGummyColor(GummyColors.fromOrdinal(compound.getInt("GummyColor")));
         if (compound.contains("DigestingEffect")) {
-            this.digestEffect(BuiltInRegistries.POTION.get(ResourceLocation.parse(compound.getString("DigestingEffect"))));
+            this.digestEffect(BuiltInRegistries.POTION.get(Identifier.parse(compound.getString("DigestingEffect"))));
             this.setDigesting(digestingEffect != null);
             this.jellybeansToMake = compound.getInt("JellyBeansToMake");
         }

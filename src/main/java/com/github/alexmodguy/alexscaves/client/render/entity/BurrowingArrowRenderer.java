@@ -7,16 +7,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public class BurrowingArrowRenderer extends EntityRenderer<BurrowingArrowEntity> {
 
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/burrowing_arrow.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/burrowing_arrow.png");
     private static final BurrowingArrowModel MODEL = new BurrowingArrowModel();
 
     public BurrowingArrowRenderer(EntityRendererProvider.Context context) {
@@ -42,7 +42,7 @@ public class BurrowingArrowRenderer extends EntityRenderer<BurrowingArrowEntity>
     }
 
     @Override
-    public ResourceLocation getTextureLocation(BurrowingArrowEntity entity) {
+    public Identifier getTextureLocation(BurrowingArrowEntity entity) {
         return TEXTURE;
     }
 

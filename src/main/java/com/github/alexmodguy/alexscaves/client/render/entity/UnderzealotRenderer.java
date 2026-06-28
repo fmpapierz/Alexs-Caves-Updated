@@ -6,15 +6,15 @@ import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.UnderzealotEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
 public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, UnderzealotModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/underzealot.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/underzealot.png");
 
     private boolean sepia = false;
     public UnderzealotRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -40,7 +40,7 @@ public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, Underzea
         this.sepia = sepiaFlag;
     }
 
-    public ResourceLocation getTextureLocation(UnderzealotEntity entity) {
+    public Identifier getTextureLocation(UnderzealotEntity entity) {
         return TEXTURE;
     }
 }

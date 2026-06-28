@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -44,7 +44,7 @@ public class MovingMetalBlockRenderer extends EntityRenderer<MovingMetalBlockEnt
     }
 
 
-    public ResourceLocation getTextureLocation(MovingMetalBlockEntity entity) {
+    public Identifier getTextureLocation(MovingMetalBlockEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

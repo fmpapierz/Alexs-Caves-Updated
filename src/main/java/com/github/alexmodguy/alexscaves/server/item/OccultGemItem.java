@@ -29,7 +29,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -39,7 +39,7 @@ import java.util.UUID;
 public class OccultGemItem extends Item {
 
     public static final TicketController TICKET_CONTROLLER = new TicketController(
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "occult_gem"));
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "occult_gem"));
 
     public OccultGemItem() {
         super(new Properties());

@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -25,7 +25,7 @@ public class DivingArmorItem extends ArmorItem {
     }
 
     private static ItemAttributeModifiers createDivingAttributes(ACArmorMaterial armorMaterial, Type slot) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "armor_diving_" + slot.getName());
+        Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "armor_diving_" + slot.getName());
         EquipmentSlotGroup slotGroup = EquipmentSlotGroup.bySlot(slot.getSlot());
         ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
         builder.add(Attributes.ARMOR, new AttributeModifier(id, armorMaterial.getDefenseForType(slot), AttributeModifier.Operation.ADD_VALUE), slotGroup);
@@ -48,11 +48,11 @@ public class DivingArmorItem extends ArmorItem {
 
     @Override
     @Nullable
-    public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
+    public Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
         if (slot == EquipmentSlot.LEGS) {
-            return ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_1.png");
+            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_1.png");
         } else {
-            return ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_0.png");
+            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_0.png");
         }
     }
 }

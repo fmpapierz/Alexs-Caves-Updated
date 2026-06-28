@@ -12,7 +12,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACDummyBiomeSource;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexthe666.citadel.server.generation.SurfaceRulesManager;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.*;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +20,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
@@ -432,7 +432,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
             this.displayStack = ItemStack.parseOptional(registries, compound.getCompound("DisplayStack"));
         }
         if (compound.contains("ConvertingToBiome")) {
-            convertingToBiome = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(compound.getString("ConvertingToBiome")));
+            convertingToBiome = ResourceKey.create(Registries.BIOME, Identifier.parse(compound.getString("ConvertingToBiome")));
         }
         filledLevel = compound.getInt("FilledLevel");
         biomeColor = compound.getInt("BiomeColor");

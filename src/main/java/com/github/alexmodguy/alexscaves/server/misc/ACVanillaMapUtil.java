@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 
@@ -17,8 +17,8 @@ import java.util.Optional;
  */
 public class ACVanillaMapUtil {
 
-    // ResourceLocation for the custom AC underground cabin map decoration
-    public static final ResourceLocation UNDERGROUND_CABIN_MAP_DECORATION_ID = ResourceLocation
+    // Identifier for the custom AC underground cabin map decoration
+    public static final Identifier UNDERGROUND_CABIN_MAP_DECORATION_ID = Identifier
             .fromNamespaceAndPath(AlexsCaves.MODID, "underground_cabin");
 
     // ResourceKey for registry lookup

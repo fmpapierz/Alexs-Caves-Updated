@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -128,7 +128,7 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity>
     }
 
 
-    public ResourceLocation getTextureLocation(MagneticWeaponEntity entity) {
+    public Identifier getTextureLocation(MagneticWeaponEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

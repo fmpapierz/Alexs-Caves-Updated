@@ -8,12 +8,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -22,10 +22,10 @@ import org.joml.Matrix4f;
 
 public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity> {
 
-    private static final ResourceLocation TEXTURE_0 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_0.png");
-    private static final ResourceLocation TEXTURE_1 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_1.png");
-    private static final ResourceLocation TEXTURE_2 = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_2.png");
-    private static final ResourceLocation TEXTURE_CONNECTOR = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_connection.png");
+    private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_0.png");
+    private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_1.png");
+    private static final Identifier TEXTURE_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_2.png");
+    private static final Identifier TEXTURE_CONNECTOR = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_connection.png");
     private static final GumWormSegmentModel MODEL = new GumWormSegmentModel();
 
     public GumWormSegmentRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -106,7 +106,7 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity>
         return OverlayTexture.pack(OverlayTexture.u(f), OverlayTexture.v(segmentEntity.renderHurtFlag));
     }
 
-    public ResourceLocation getTextureLocation(GumWormSegmentEntity entity) {
+    public Identifier getTextureLocation(GumWormSegmentEntity entity) {
         switch (entity.getIndex() % 3){
             case 1:
                 return TEXTURE_1;

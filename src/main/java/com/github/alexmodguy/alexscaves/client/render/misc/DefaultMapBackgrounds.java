@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
@@ -44,11 +44,11 @@ public enum DefaultMapBackgrounds {
     FORLORN_HOLLOWS,
     CANDY_CAVITY;
 
-    private ResourceLocation texture;
+    private Identifier texture;
 
     private static final HashMap<Integer, MapBackgroundTexture> TEXTURE_HASH_MAP = new HashMap<>();
 
-    private static MapBackgroundTexture getBackgroundTexture(int id, ResourceLocation resourceLocation) {
+    private static MapBackgroundTexture getBackgroundTexture(int id, Identifier resourceLocation) {
         if (TEXTURE_HASH_MAP.containsKey(id)) {
             return TEXTURE_HASH_MAP.get(id);
         } else {
@@ -61,7 +61,7 @@ public enum DefaultMapBackgrounds {
 
     public int getMapColor(int u, int v) {
         if(texture == null){
-            texture = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/" + this.name().toLowerCase(Locale.ROOT) + "_background.png");
+            texture = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/" + this.name().toLowerCase(Locale.ROOT) + "_background.png");
         }
         MapBackgroundTexture backgroundTexture = getBackgroundTexture(this.ordinal(), texture);
         return backgroundTexture.getNativeImage() == null ? 0 : clampNativeImg(backgroundTexture.getNativeImage(), u, v);
@@ -75,7 +75,7 @@ public enum DefaultMapBackgrounds {
 
         private NativeImage nativeImage;
 
-        public MapBackgroundTexture(ResourceLocation resourceLocation) {
+        public MapBackgroundTexture(Identifier resourceLocation) {
             super(resourceLocation);
         }
 

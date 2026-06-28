@@ -5,12 +5,12 @@ import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.structure.processor.UndergroundCabinProcessor;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.biome.Biome;
@@ -36,7 +36,7 @@ public class UndergroundCabinStructurePiece extends UndergroundTemplateStructure
 
     private ResourceKey<Biome> pickedBiome = null;
 
-    public UndergroundCabinStructurePiece(StructureTemplateManager manager, ResourceLocation resourceLocation, BlockPos pos, Rotation rotation) {
+    public UndergroundCabinStructurePiece(StructureTemplateManager manager, Identifier resourceLocation, BlockPos pos, Rotation rotation) {
         super(ACStructurePieceRegistry.UNDERGROUND_CABIN.get(), 0, manager, resourceLocation, resourceLocation.toString(), makeSettings(rotation), pos);
     }
 
@@ -75,7 +75,7 @@ public class UndergroundCabinStructurePiece extends UndergroundTemplateStructure
         accessor.setBlock(pos, Blocks.CAVE_AIR.defaultBlockState(), 0);
         switch (string) {
             case "loot_chest":
-                ResourceKey<LootTable> chestLoot = pickedBiome == null ? BuiltInLootTables.SIMPLE_DUNGEON : ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "chests/underground_cabin_" + pickedBiome.location().getPath()));
+                ResourceKey<LootTable> chestLoot = pickedBiome == null ? BuiltInLootTables.SIMPLE_DUNGEON : ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "chests/underground_cabin_" + pickedBiome.location().getPath()));
                 if (accessor.getBlockEntity(pos.below()) instanceof RandomizableContainerBlockEntity container) {
                     container.setLootTable(chestLoot, random.nextLong());
                 }

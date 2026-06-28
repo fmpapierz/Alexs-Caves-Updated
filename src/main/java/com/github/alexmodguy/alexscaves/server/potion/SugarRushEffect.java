@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexthe666.citadel.server.tick.ServerTickRateTracker;
 import com.github.alexthe666.citadel.server.tick.modifier.LocalEntityTickRateModifier;
 import com.github.alexthe666.citadel.server.tick.modifier.TickRateModifier;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -19,7 +19,7 @@ public class SugarRushEffect extends MobEffect {
 
     protected SugarRushEffect() {
         super(MobEffectCategory.BENEFICIAL, 0XFFA4EB);
-        this.addAttributeModifier(Attributes.MOVEMENT_SPEED, ResourceLocation.parse("alexscaves:sugar_rush_speed"), 0.7F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        this.addAttributeModifier(Attributes.MOVEMENT_SPEED, Identifier.parse("alexscaves:sugar_rush_speed"), 0.7F, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
     @Override

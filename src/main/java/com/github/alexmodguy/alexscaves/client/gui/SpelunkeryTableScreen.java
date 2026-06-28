@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -38,15 +38,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTableMenu> {
 
     protected static final Style GLYPH_FONT = Style.EMPTY
-            .withFont(ResourceLocation.fromNamespaceAndPath("minecraft", "alt"));
+            .withFont(Identifier.fromNamespaceAndPath("minecraft", "alt"));
 
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/gui/spelunkery_table.png");
-    public static final ResourceLocation TABLET_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier TABLET_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/gui/spelunkery_table_tablet.png");
-    public static final ResourceLocation WIDGETS_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier WIDGETS_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/gui/spelunkery_table_widgets.png");
-    public static final ResourceLocation DEFAULT_WORDS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier DEFAULT_WORDS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "minigame/en_us/magnetic_caves.txt");
     private int tickCount = 0;
 
@@ -63,7 +63,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
     private int lastMouseX;
     private int lastMouseY;
 
-    private ResourceLocation prevWordsFile = null;
+    private Identifier prevWordsFile = null;
     private List<SpelunkeryTableWordButton> wordButtons = new ArrayList<>();
     private SpelunkeryTableWordButton targetWordButton = null;
     private int highlightColor = 0XFFFFFF;
@@ -432,20 +432,20 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                 false);
     }
 
-    private ResourceLocation getWordsForItem(ItemStack stack) {
+    private Identifier getWordsForItem(ItemStack stack) {
         if (stack.isEmpty() || stack.getItem() != ACItemRegistry.CAVE_TABLET.get()) {
             return null;
         }
         String s1 = getMinigameStr(stack) + ".txt";
         String lang = Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase();
-        ResourceLocation resourceLocation = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+        Identifier resourceLocation = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
                 "minigame/" + lang + "/" + s1);
         try {
             InputStream is = Minecraft.getInstance().getResourceManager().open(resourceLocation);
             is.close();
         } catch (Exception var4) {
             AlexsCaves.LOGGER.warn("Could not find language file for translation, defaulting to english");
-            resourceLocation = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "minigame/en_us/" + s1);
+            resourceLocation = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "minigame/en_us/" + s1);
         }
         return resourceLocation;
     }
@@ -467,7 +467,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         this.addRenderableWidget(button);
     }
 
-    private void generateWords(ResourceLocation file) {
+    private void generateWords(Identifier file) {
         clearWordWidgets();
         List<String> allWords;
         try {

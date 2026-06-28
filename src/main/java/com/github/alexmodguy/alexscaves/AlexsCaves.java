@@ -35,7 +35,7 @@ import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.server.recipe.ACRecipeRegistry;
 import com.github.alexmodguy.alexscaves.server.message.UpdateMagneticDataMessage;
 import com.mojang.logging.LogUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -74,7 +74,7 @@ public class AlexsCaves {
     private IEventBus modEventBus; // Store for client setup
 
     public static final TicketController TICKET_CONTROLLER = new TicketController(
-            ResourceLocation.fromNamespaceAndPath(MODID, "default"),
+            Identifier.fromNamespaceAndPath(MODID, "default"),
             ACWorldData::clearLoadedChunksCallback);
 
     public static final ACServerConfig COMMON_CONFIG;

@@ -6,17 +6,17 @@ import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.GossamerWormEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
 public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, GossamerWormModel> implements CustomBookEntityRenderer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gossamer_worm.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gossamer_worm.png");
 
     private boolean sepia;
 
@@ -44,7 +44,7 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Gossam
 
     @Nullable
     protected RenderType getRenderType(GossamerWormEntity gossamerWorm, boolean normal, boolean translucent, boolean outline) {
-        ResourceLocation resourcelocation = this.getTextureLocation(gossamerWorm);
+        Identifier resourcelocation = this.getTextureLocation(gossamerWorm);
         if (translucent) {
             return RenderType.itemEntityTranslucentCull(resourcelocation);
         } else if (normal) {
@@ -59,7 +59,7 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Gossam
         this.sepia = sepiaFlag;
     }
 
-    public ResourceLocation getTextureLocation(GossamerWormEntity entity) {
+    public Identifier getTextureLocation(GossamerWormEntity entity) {
         return TEXTURE;
     }
 }

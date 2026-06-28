@@ -11,7 +11,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.random.WeightedRandomList;
@@ -254,7 +254,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
         if (packet != null && packet.getTag() != null) {
             if (packet.getTag().contains("EntityType")) {
                 String str = packet.getTag().getString("EntityType");
-                this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(str));
+                this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
             }
             this.spawnCount = packet.getTag().getInt("SpawnCount");
             this.spawnsMobIn = packet.getTag().getInt("SpawnMobsIn");
@@ -267,7 +267,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("EntityType")) {
             String str = tag.getString("EntityType");
-            this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(str));
+            this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
         }
         this.spawnCount = tag.getInt("SpawnCount");
         this.spawnsMobIn = tag.getInt("SpawnMobsIn");

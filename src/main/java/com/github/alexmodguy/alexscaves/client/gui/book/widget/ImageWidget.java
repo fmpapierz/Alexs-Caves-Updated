@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -34,7 +34,7 @@ public class ImageWidget extends BookWidget {
     private int height;
 
     @Expose(serialize = false, deserialize = false)
-    private ResourceLocation actualTexture;
+    private Identifier actualTexture;
 
 
     public ImageWidget(int displayPage, String image, boolean sepia, int u0, int v0, int u1, int v1, int width, int height, int x, int y, float scale) {
@@ -52,7 +52,7 @@ public class ImageWidget extends BookWidget {
 
     public void render(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, float partialTicks, boolean onFlippingPage) {
         if(this.actualTexture == null){
-            this.actualTexture = ResourceLocation.parse(image);
+            this.actualTexture = Identifier.parse(image);
         }
         VertexConsumer vertexconsumer = bufferSource.getBuffer(ACRenderTypes.getBookWidget(this.actualTexture, sepia));
         float scale = getScale();

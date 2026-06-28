@@ -10,11 +10,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.Boat;
 import org.joml.Quaternionf;
@@ -23,10 +23,10 @@ import java.util.HashMap;
 
 public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends EntityRenderer<T> {
 
-    private final HashMap<AlexsCavesBoat.Type, ResourceLocation> textureMap = new HashMap<>();
+    private final HashMap<AlexsCavesBoat.Type, Identifier> textureMap = new HashMap<>();
     private final HashMap<AlexsCavesBoat.Type, ACBoatModel> modelMap = new HashMap<>();
 
-    private static final ResourceLocation CHEST_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boat/chest.png");
+    private static final Identifier CHEST_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boat/chest.png");
     private static final ACBoatChestModel CHEST_MODEL = new ACBoatChestModel();
 
     private final boolean isChest;
@@ -34,7 +34,7 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
     public AlexsCavesBoatRenderer(EntityRendererProvider.Context context, boolean isChest) {
         super(context);
         for (AlexsCavesBoat.Type type : AlexsCavesBoat.Type.values()) {
-            textureMap.put(type, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boat/" + type.getName() + "_boat.png"));
+            textureMap.put(type, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boat/" + type.getName() + "_boat.png"));
         }
         modelMap.put(AlexsCavesBoat.Type.PEWEN, new PewenBoatModel());
         modelMap.put(AlexsCavesBoat.Type.THORNWOOD, new ThornwoodBoatModel());
@@ -81,7 +81,7 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
     }
 
     @Override
-    public ResourceLocation getTextureLocation(T entity) {
+    public Identifier getTextureLocation(T entity) {
         return textureMap.get(entity.getACBoatType());
     }
 }

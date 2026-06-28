@@ -10,7 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.sounds.SoundEvent;
@@ -45,7 +45,7 @@ public class DeepOneKnightEntity extends DeepOneBaseEntity {
     private boolean melee = random.nextBoolean();
     private static final EntityDimensions SWIMMING_SIZE = EntityDimensions.scalable(1.2F, 1.3F);
 
-    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_knight_barter"));
+    public static final ResourceKey<LootTable> BARTER_LOOT = ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "gameplay/deep_one_knight_barter"));
 
     public DeepOneKnightEntity(EntityType entityType, Level level) {
         super(entityType, level);

@@ -13,12 +13,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
@@ -32,10 +32,10 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity> {
 
     private static final QuarrySmasherModel QUARRY_SMASHER_MODEL = new QuarrySmasherModel();
     private static final BoundroidModel BOUNDROID_MODEL = new BoundroidModel();
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/quarry_smasher.png");
-    private static final ResourceLocation TEXTURE_GLOW = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/quarry_smasher_glow.png");
-    private static final ResourceLocation TEXTURE_BOUNDROID = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_quarry.png");
-    private static final ResourceLocation TEXTURE_CHAIN = ResourceLocation.withDefaultNamespace("textures/block/chain.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/quarry_smasher.png");
+    private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/quarry_smasher_glow.png");
+    private static final Identifier TEXTURE_BOUNDROID = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_quarry.png");
+    private static final Identifier TEXTURE_CHAIN = Identifier.withDefaultNamespace("textures/block/chain.png");
     private static final Map<UUID, LightningRender> lightningRenderMap = new HashMap<>();
     private static final LightningBoltData.BoltRenderInfo LIGHTNING_BOLT_INFO = new LightningBoltData.BoltRenderInfo(0.0F, 0.01F, 0.3F, 0.6F, new Vector4f(0.71F, 0.76F, 0.95F, 0.3F), 0);
 
@@ -153,7 +153,7 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity> {
         return lightningRenderMap.get(uuid);
     }
 
-    public ResourceLocation getTextureLocation(QuarrySmasherEntity entity) {
+    public Identifier getTextureLocation(QuarrySmasherEntity entity) {
         return TEXTURE;
     }
 }

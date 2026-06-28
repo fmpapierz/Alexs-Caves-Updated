@@ -4,14 +4,14 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class UpdateBossEruptionStatus implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<UpdateBossEruptionStatus> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "update_boss_eruption_status"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "update_boss_eruption_status"));
 
     public static final StreamCodec<FriendlyByteBuf, UpdateBossEruptionStatus> CODEC =
         StreamCodec.ofMember(UpdateBossEruptionStatus::write, UpdateBossEruptionStatus::read);

@@ -13,16 +13,16 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public class DinosaurSpiritRenderer  extends EntityRenderer<DinosaurSpiritEntity> {
 
-    private static final ResourceLocation SUBTERRANODON_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon.png");
-    private static final ResourceLocation TREMORSAURUS_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorsaurus.png");
-    private static final ResourceLocation GROTTOCERATOPS_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops.png");
+    private static final Identifier SUBTERRANODON_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon.png");
+    private static final Identifier TREMORSAURUS_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorsaurus.png");
+    private static final Identifier GROTTOCERATOPS_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops.png");
     private static final SubterranodonModel SUBTERRANODON_MODEL = new SubterranodonModel();
     private static final TremorsaurusModel TREMORSAURUS_MODEL = new TremorsaurusModel();
     private static final GrottoceratopsModel  GROTTOCERATOPS_MODEL = new GrottoceratopsModel();
@@ -82,7 +82,7 @@ public class DinosaurSpiritRenderer  extends EntityRenderer<DinosaurSpiritEntity
         super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
     }
 
-    public ResourceLocation getTextureLocation(DinosaurSpiritEntity entity) {
+    public Identifier getTextureLocation(DinosaurSpiritEntity entity) {
         return SUBTERRANODON_TEXTURE;
     }
 }

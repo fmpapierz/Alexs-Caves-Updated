@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.KeybindUsingMount;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public class MountedEntityKeyMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<MountedEntityKeyMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "mounted_entity_key"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "mounted_entity_key"));
 
     public static final StreamCodec<FriendlyByteBuf, MountedEntityKeyMessage> CODEC =
         StreamCodec.ofMember(MountedEntityKeyMessage::write, MountedEntityKeyMessage::read);

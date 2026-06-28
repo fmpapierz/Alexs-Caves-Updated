@@ -9,7 +9,7 @@ import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 
@@ -123,29 +123,29 @@ public class ACAdvancementTabs {
     }
 
     public enum Type {
-        DEFAULT(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/root"), 0,
-                ResourceLocation.withDefaultNamespace("textures/block/stone.png")),
-        MAGNETIC(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_magnetic_caves"),
-                0X060607, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/galena.png")),
-        PRIMORDIAL(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_primordial_caves"),
-                0XF2D860, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/limestone.png")),
-        TOXIC(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_toxic_caves"), 0X7EFF00,
-                ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/radrock.png")),
-        ABYSSAL(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_abyssal_chasm"), 0X011437,
-                ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/abyssmarine.png")),
-        FORLORN(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_forlorn_hollows"),
-                0X15110E, ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/guanostone.png")),
-        CANDY(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_candy_cavity"), 0XF795CA,
-                ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/block_of_chocolate.png"));
+        DEFAULT(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/root"), 0,
+                Identifier.withDefaultNamespace("textures/block/stone.png")),
+        MAGNETIC(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_magnetic_caves"),
+                0X060607, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/galena.png")),
+        PRIMORDIAL(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_primordial_caves"),
+                0XF2D860, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/limestone.png")),
+        TOXIC(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_toxic_caves"), 0X7EFF00,
+                Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/radrock.png")),
+        ABYSSAL(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_abyssal_chasm"), 0X011437,
+                Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/abyssmarine.png")),
+        FORLORN(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_forlorn_hollows"),
+                0X15110E, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/guanostone.png")),
+        CANDY(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alexscaves/discover_candy_cavity"), 0XF795CA,
+                Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/block/block_of_chocolate.png"));
 
-        ResourceLocation root;
+        Identifier root;
 
         private final int backgroundColor;
-        private final ResourceLocation baseStone;
-        private final ResourceLocation midground;
-        private final ResourceLocation background;
+        private final Identifier baseStone;
+        private final Identifier midground;
+        private final Identifier background;
 
-        Type(ResourceLocation root, int backgroundColor, ResourceLocation baseStone) {
+        Type(Identifier root, int backgroundColor, Identifier baseStone) {
             this.root = root;
             this.backgroundColor = backgroundColor;
             this.baseStone = baseStone;
@@ -153,9 +153,9 @@ public class ACAdvancementTabs {
             this.background = generateTexture("background");
         }
 
-        private ResourceLocation generateTexture(String type) {
+        private Identifier generateTexture(String type) {
             return this == DEFAULT ? null
-                    : ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+                    : Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
                             "textures/misc/advancement/" + this.name().toLowerCase(Locale.ROOT) + "_" + type + ".png");
         }
 
@@ -174,7 +174,7 @@ public class ACAdvancementTabs {
             if (holder == null)
                 return DEFAULT;
             Type direct = getDirectType(holder);
-            // In 1.21, Advancement.parent() returns Optional<ResourceLocation>, not
+            // In 1.21, Advancement.parent() returns Optional<Identifier>, not
             // Optional<Advancement>
             // We would need to look up the parent from the advancement manager, which is
             // complex

@@ -24,7 +24,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -83,7 +83,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
     protected NonNullList<ItemStack> items = NonNullList.withSize(5, ItemStack.EMPTY);
     @SuppressWarnings("unchecked")
     private final RecipeManager.CachedCheck<SingleRecipeInput, AbstractCookingRecipe> quickCheck = (RecipeManager.CachedCheck<SingleRecipeInput, AbstractCookingRecipe>) (RecipeManager.CachedCheck<?, ?>) RecipeManager.createCheck(getRecipeType());
-    private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
+    private final Object2IntOpenHashMap<Identifier> recipesUsed = new Object2IntOpenHashMap<>();
 
     private RecipeHolder<? extends AbstractCookingRecipe> currentRecipe;
 
@@ -367,7 +367,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
         barrelTime = compoundTag.getInt("BarrelTime");
         CompoundTag compoundtag = compoundTag.getCompound("RecipesUsed");
         for(String s : compoundtag.getAllKeys()) {
-            this.recipesUsed.put(ResourceLocation.parse(s), compoundtag.getInt(s));
+            this.recipesUsed.put(Identifier.parse(s), compoundtag.getInt(s));
         }
     }
 
@@ -501,7 +501,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
 
     public void setRecipeUsed(@javax.annotation.Nullable RecipeHolder<?> recipeHolder) {
         if (recipeHolder != null) {
-            ResourceLocation resourcelocation = recipeHolder.id();
+            Identifier resourcelocation = recipeHolder.id();
             this.recipesUsed.addTo(resourcelocation, 1);
         }
 
@@ -523,7 +523,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
     public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(ServerLevel serverLevel, Vec3 vec3) {
         List<RecipeHolder<?>> list = Lists.newArrayList();
 
-        for(Object2IntMap.Entry<ResourceLocation> entry : this.recipesUsed.object2IntEntrySet()) {
+        for(Object2IntMap.Entry<Identifier> entry : this.recipesUsed.object2IntEntrySet()) {
             serverLevel.getRecipeManager().byKey(entry.getKey()).ifPresent((p_155023_) -> {
                 list.add(p_155023_);
                 createExperience(serverLevel, vec3, entry.getIntValue(), ((AbstractCookingRecipe)p_155023_.value()).getExperience());

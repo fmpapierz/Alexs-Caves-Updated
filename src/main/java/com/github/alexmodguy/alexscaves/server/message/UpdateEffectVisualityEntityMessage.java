@@ -8,7 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public class UpdateEffectVisualityEntityMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<UpdateEffectVisualityEntityMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "update_effect_visuality_entity"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "update_effect_visuality_entity"));
 
     public static final StreamCodec<FriendlyByteBuf, UpdateEffectVisualityEntityMessage> CODEC =
         StreamCodec.ofMember(UpdateEffectVisualityEntityMessage::write, UpdateEffectVisualityEntityMessage::read);

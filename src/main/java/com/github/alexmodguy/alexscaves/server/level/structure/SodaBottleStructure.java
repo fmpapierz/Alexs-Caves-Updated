@@ -5,10 +5,10 @@ import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.structure.piece.SodaBottleStructurePiece;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.mojang.serialization.MapCodec;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Rotation;
@@ -24,9 +24,9 @@ public class SodaBottleStructure extends Structure {
 
     public static final MapCodec<SodaBottleStructure> CODEC = simpleCodec((settings) -> new SodaBottleStructure(settings));
 
-    private static final ResourceLocation[] SODA_NBT = new ResourceLocation[]{
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "soda_bottle"),
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "soda_bottle_side")
+    private static final Identifier[] SODA_NBT = new Identifier[]{
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "soda_bottle"),
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "soda_bottle_side")
     };
 
     private static final int Y = 19;
@@ -45,7 +45,7 @@ public class SodaBottleStructure extends Structure {
         }
         Rotation rotation = Rotation.getRandom(context.random());
         BlockPos blockpos = new BlockPos(context.chunkPos().getMinBlockX(), Y, context.chunkPos().getMinBlockZ());
-        ResourceLocation res = Util.getRandom(SODA_NBT, context.random());
+        Identifier res = Util.getRandom(SODA_NBT, context.random());
         return atYCaveBiomePoint(context, piecesBuilder -> piecesBuilder.addPiece(new SodaBottleStructurePiece(context.structureTemplateManager(), res, blockpos, rotation)));
     }
 

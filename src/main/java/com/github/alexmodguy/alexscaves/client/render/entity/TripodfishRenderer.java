@@ -6,10 +6,10 @@ import com.github.alexmodguy.alexscaves.server.entity.living.TripodfishEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class TripodfishRenderer extends MobRenderer<TripodfishEntity, TripodfishModel> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tripodfish.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tripodfish.png");
 
     public TripodfishRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new TripodfishModel(), 0.45F);
@@ -18,7 +18,7 @@ public class TripodfishRenderer extends MobRenderer<TripodfishEntity, Tripodfish
     protected void scale(TripodfishEntity mob, PoseStack matrixStackIn, float partialTicks) {
     }
 
-    public ResourceLocation getTextureLocation(TripodfishEntity entity) {
+    public Identifier getTextureLocation(TripodfishEntity entity) {
         return TEXTURE;
     }
 }

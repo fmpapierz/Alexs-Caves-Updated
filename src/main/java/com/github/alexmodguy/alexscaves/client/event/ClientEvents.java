@@ -48,12 +48,12 @@ import com.github.alexmodguy.alexscaves.mixin.client.AdvancementsScreenAccessor;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -80,7 +80,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.common.util.TriState;
+import net.minecraft.util.TriState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -94,21 +94,21 @@ import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class ClientEvents {
 
-    private static final ResourceLocation POTION_EFFECT_HUD_OVERLAYS = ResourceLocation
+    private static final Identifier POTION_EFFECT_HUD_OVERLAYS = Identifier
             .fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/potion_effect_hud_overlays.png");
-    private static final ResourceLocation BOSS_BAR_HUD_OVERLAYS = ResourceLocation
+    private static final Identifier BOSS_BAR_HUD_OVERLAYS = Identifier
             .fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/boss_bar_hud_overlays.png");
-    private static final ResourceLocation DINOSAUR_HUD_OVERLAYS = ResourceLocation
+    private static final Identifier DINOSAUR_HUD_OVERLAYS = Identifier
             .fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/dinosaur_hud_overlays.png");
-    private static final ResourceLocation ARMOR_HUD_OVERLAYS = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier ARMOR_HUD_OVERLAYS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/misc/armor_hud_overlays.png");
-    private static final ResourceLocation SUBMARINE_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier SUBMARINE_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/submarine_light.json");
-    private static final ResourceLocation WATCHER_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier WATCHER_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/watcher_perspective.json");
-    private static final ResourceLocation SUGAR_RUSH_SHADER = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier SUGAR_RUSH_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "shaders/post/sugar_rush.json");
-    private static final ResourceLocation TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID,
+    private static final Identifier TRAIL_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/particle/teletor_trail.png");
 
     private static float lastSampledFogNearness = 0.0F;
@@ -120,7 +120,7 @@ public class ClientEvents {
     public static MultiBufferSource lastVanillaMapRenderBuffer;
     public static int lastVanillaMapRenderPackedLight;
     private static final RenderType UNDERGROUND_CABIN_MAP_ICONS = RenderType.text(
-            ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/underground_cabin_map_icons.png"));
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/underground_cabin_map_icons.png"));
 
     @SubscribeEvent
     public void setupEntityRotations(EventLivingRenderer.SetupRotations event) {
@@ -222,7 +222,7 @@ public class ClientEvents {
         }
     }
 
-    private static void attemptLoadShader(ResourceLocation resourceLocation) {
+    private static void attemptLoadShader(Identifier resourceLocation) {
         GameRenderer renderer = Minecraft.getInstance().gameRenderer;
         if (ClientProxy.shaderLoadAttemptCooldown <= 0) {
             renderer.loadEffect(resourceLocation);

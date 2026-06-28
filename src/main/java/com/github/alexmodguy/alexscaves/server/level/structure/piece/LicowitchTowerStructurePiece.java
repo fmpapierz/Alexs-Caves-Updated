@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACLootTableRegistry;
 import com.google.common.collect.Sets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -28,7 +28,7 @@ import java.util.Set;
 
 public class LicowitchTowerStructurePiece extends UndergroundTemplateStructurePiece {
 
-    public LicowitchTowerStructurePiece(StructureTemplateManager manager, ResourceLocation resourceLocation, BlockPos pos, Rotation rotation) {
+    public LicowitchTowerStructurePiece(StructureTemplateManager manager, Identifier resourceLocation, BlockPos pos, Rotation rotation) {
         super(ACStructurePieceRegistry.LICOWITCH_TOWER.get(), 0, manager, resourceLocation, resourceLocation.toString(), makeSettings(rotation), pos);
     }
 

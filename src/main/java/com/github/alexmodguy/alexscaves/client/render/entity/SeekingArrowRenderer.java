@@ -5,11 +5,11 @@ import com.github.alexmodguy.alexscaves.server.entity.item.SeekingArrowEntity;
 import net.minecraft.client.renderer.entity.ArrowRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class SeekingArrowRenderer extends ArrowRenderer<SeekingArrowEntity> {
 
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/seeking_arrow.png");
+    public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/seeking_arrow.png");
 
     public SeekingArrowRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -20,7 +20,7 @@ public class SeekingArrowRenderer extends ArrowRenderer<SeekingArrowEntity> {
     }
 
 
-    public ResourceLocation getTextureLocation(SeekingArrowEntity entity) {
+    public Identifier getTextureLocation(SeekingArrowEntity entity) {
         return TEXTURE;
     }
 }

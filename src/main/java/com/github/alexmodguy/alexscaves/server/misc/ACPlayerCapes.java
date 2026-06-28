@@ -2,7 +2,7 @@ package com.github.alexmodguy.alexscaves.server.misc;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexthe666.citadel.client.rewards.CitadelCapes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -10,8 +10,8 @@ import java.util.UUID;
 
 public class ACPlayerCapes {
 
-    private static final ResourceLocation DEVELOPER_CAPE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/cape/developer.png");
-    private static final ResourceLocation CONTRIBUTOR_CAPE_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/cape/contributor.png");
+    private static final Identifier DEVELOPER_CAPE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/cape/developer.png");
+    private static final Identifier CONTRIBUTOR_CAPE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/cape/contributor.png");
     private static final List<UUID> DEVS = List.of(
             UUID.fromString("380df991-f603-344c-a090-369bad2a924a"), /*Dev*/
             UUID.fromString("4a463319-625c-4b86-a4e7-8b700f023a60"), /*Noonyeyz*/

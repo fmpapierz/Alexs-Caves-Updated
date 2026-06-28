@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
@@ -12,7 +12,7 @@ import java.util.UUID;
 public class BeholderSyncMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<BeholderSyncMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_sync"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_sync"));
 
     public static final StreamCodec<FriendlyByteBuf, BeholderSyncMessage> CODEC =
         StreamCodec.ofMember(BeholderSyncMessage::write, BeholderSyncMessage::read);

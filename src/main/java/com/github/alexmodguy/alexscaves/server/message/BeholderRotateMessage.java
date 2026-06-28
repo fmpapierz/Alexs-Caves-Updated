@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -15,7 +15,7 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 public class BeholderRotateMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<BeholderRotateMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_rotate"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_rotate"));
 
     public static final StreamCodec<FriendlyByteBuf, BeholderRotateMessage> CODEC =
         StreamCodec.ofMember(BeholderRotateMessage::write, BeholderRotateMessage::read);

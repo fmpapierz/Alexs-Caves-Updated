@@ -5,14 +5,14 @@ import com.github.alexmodguy.alexscaves.server.inventory.SpelunkeryTableMenu;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public class SpelunkeryTableChangeMessage implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<SpelunkeryTableChangeMessage> TYPE =
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "spelunkery_table_change"));
+        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "spelunkery_table_change"));
 
     public static final StreamCodec<FriendlyByteBuf, SpelunkeryTableChangeMessage> CODEC =
         StreamCodec.ofMember(SpelunkeryTableChangeMessage::write, SpelunkeryTableChangeMessage::read);

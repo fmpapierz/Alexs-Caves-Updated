@@ -4,12 +4,12 @@ import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.google.common.collect.Lists;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -126,7 +126,7 @@ public class GingerbreadRoadPiece extends StructurePiece {
                 StructurePiece childPiece;
                 boolean isRoad = false;
                 if(randomSource.nextFloat() < 0.5F){
-                    ResourceLocation templateResLoc = Util.getRandom(GingerbreadHousePiece.HOUSE_TEMPLATES, randomSource);
+                    Identifier templateResLoc = Util.getRandom(GingerbreadHousePiece.HOUSE_TEMPLATES, randomSource);
                     StructureTemplate houseTemplate = structureTemplateManager.getOrCreate(templateResLoc);
                     Rotation rotation = getRotationFromDirectionDefaultNorth(childDir);
                     Vec3i centerSize = houseTemplate.getSize(rotation);

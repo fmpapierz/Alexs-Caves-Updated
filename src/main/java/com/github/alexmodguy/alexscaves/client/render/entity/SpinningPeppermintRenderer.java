@@ -10,7 +10,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -19,11 +19,11 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.model.data.ModelData;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -58,7 +58,7 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         poseStack.translate(-0.5D, -0.5D, -0.5D);
         BakedModel bakedmodel = Minecraft.getInstance().getItemRenderer().getModel(entity.peppermintRenderStack, entity.level(), null, 0);
         int redOverlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(true));
-        for (net.minecraft.client.renderer.RenderType rt : bakedmodel.getRenderTypes(entity.peppermintRenderStack, false)) {
+        for (net.minecraft.client.renderer.rendertype.RenderType rt : bakedmodel.getRenderTypes(entity.peppermintRenderStack, false)) {
             renderModel(poseStack.last(), source.getBuffer(Sheets.translucentItemSheet()), 1.0F, null, bakedmodel, 1.0F, minAge, 1.0F, lightIn, redOverlay, ModelData.EMPTY, rt);
         }
         RenderType purpleWitch = ACRenderTypes.getPurpleWitch(TextureAtlas.LOCATION_BLOCKS);
@@ -66,7 +66,7 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         poseStack.popPose();
     }
 
-    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, float alpha, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, ModelData modelData, net.minecraft.client.renderer.RenderType renderType) {
+    public static void renderModel(PoseStack.Pose p_111068_, VertexConsumer p_111069_, float alpha, @Nullable BlockState p_111070_, BakedModel p_111071_, float p_111072_, float p_111073_, float p_111074_, int p_111075_, int p_111076_, ModelData modelData, net.minecraft.client.renderer.rendertype.RenderType renderType) {
         RandomSource randomsource = RandomSource.create();
         long i = 42L;
 
@@ -92,7 +92,7 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
 
     }
 
-    public ResourceLocation getTextureLocation(SpinningPeppermintEntity entity) {
+    public Identifier getTextureLocation(SpinningPeppermintEntity entity) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

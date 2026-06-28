@@ -12,7 +12,7 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -25,8 +25,8 @@ import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class ProtonParticle extends MagneticOrbitParticle {
 
-    private static final ResourceLocation CENTER_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/proton_core.png");
-    private static final ResourceLocation PROTON_TRAIL_TEXTURE = ResourceLocation.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/teletor_trail.png");
+    private static final Identifier CENTER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/proton_core.png");
+    private static final Identifier PROTON_TRAIL_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/teletor_trail.png");
 
     protected ProtonParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
@@ -97,7 +97,7 @@ public class ProtonParticle extends MagneticOrbitParticle {
         return Mth.clamp( 1F - age / (float) this.lifetime, 0.0F, 1.0F);
     }
 
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return CENTER_TEXTURE;
     }
 
@@ -137,7 +137,7 @@ public class ProtonParticle extends MagneticOrbitParticle {
     }
 
     @Override
-    public ResourceLocation getTrailTexture() {
+    public Identifier getTrailTexture() {
         return PROTON_TRAIL_TEXTURE;
     }
 
