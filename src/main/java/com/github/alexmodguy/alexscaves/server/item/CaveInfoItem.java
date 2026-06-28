@@ -17,12 +17,14 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
@@ -42,7 +44,7 @@ public class CaveInfoItem extends Item {
 
     public static int getBiomeColorOf(Level level, ItemStack stack, boolean darken) {
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
-        if (customData != null && customData.copyTag().getBoolean("Rainbow")) {
+        if (customData != null && customData.copyTag().getBooleanOr("Rainbow", false)) {
             float hue = (System.currentTimeMillis() % 4000) / 4000f;
             int rainbow = Color.HSBtoRGB(hue, 1f, 0.8f);
             return rainbow;
@@ -78,7 +80,7 @@ public class CaveInfoItem extends Item {
         }
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         ResourceKey<Biome> biomeResourceKey = getCaveBiome(itemstack);
         if(itemstack.is(ACItemRegistry.CAVE_CODEX.get()) && biomeResourceKey != null){
@@ -104,12 +106,12 @@ public class CaveInfoItem extends Item {
                     itemstack.shrink(1);
                 }
                 player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP);
-                return InteractionResultHolder.consume(itemstack);
+                return InteractionResult.CONSUME;
             }else{
                 player.displayClientMessage(Component.translatable("item.alexscaves.cave_codex.end").withStyle(ChatFormatting.RED), true);
             }
         }
-        return InteractionResultHolder.pass(itemstack);
+        return InteractionResult.PASS;
     }
 
     public static ItemStack create(Item item, ResourceKey<Biome> biomeResourceKey) {
@@ -122,13 +124,13 @@ public class CaveInfoItem extends Item {
 
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         ResourceKey<Biome> biomeResourceKey = getCaveBiome(stack);
         if (biomeResourceKey != null && !this.hideCaveId) {
             String biomeName = "biome." + biomeResourceKey.location().toString().replace(":", ".");
-            tooltip.add(Component.translatable(biomeName).withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable(biomeName).withStyle(ChatFormatting.GRAY));
         }
-        super.appendHoverText(stack, context, tooltip, flagIn);
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
     }
 
     public static ResourceKey<Biome> getCaveBiome(ItemStack stack) {
@@ -140,8 +142,8 @@ public class CaveInfoItem extends Item {
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
-            String s = tag.getString("CaveBiome");
-            return s == null || s.isEmpty() ? null : ResourceKey.create(Registries.BIOME, Identifier.parse(s));
+            String s = tag.getStringOr("CaveBiome", "");
+            return s.isEmpty() ? null : ResourceKey.create(Registries.BIOME, Identifier.parse(s));
         }
         return null;
     }

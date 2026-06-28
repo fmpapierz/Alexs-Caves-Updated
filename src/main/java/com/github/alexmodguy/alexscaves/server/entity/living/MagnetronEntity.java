@@ -34,11 +34,14 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -53,8 +56,12 @@ import java.util.function.Predicate;
 
 public class MagnetronEntity extends Monster {
 
-    private static final EntityDataAccessor<CompoundTag> BLOCKSTATES = SynchedEntityData.defineId(MagnetronEntity.class, EntityDataSerializers.COMPOUND_TAG);
-    private static final EntityDataAccessor<CompoundTag> BLOCK_POSES = SynchedEntityData.defineId(MagnetronEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final net.minecraft.network.syncher.EntityDataSerializer<CompoundTag> COMPOUND_TAG_SERIALIZER =
+            net.minecraft.util.Util.make(
+                net.minecraft.network.syncher.EntityDataSerializer.forValueType(net.minecraft.network.codec.ByteBufCodecs.TRUSTED_COMPOUND_TAG),
+                EntityDataSerializers::registerSerializer);
+    private static final EntityDataAccessor<CompoundTag> BLOCKSTATES = SynchedEntityData.defineId(MagnetronEntity.class, COMPOUND_TAG_SERIALIZER);
+    private static final EntityDataAccessor<CompoundTag> BLOCK_POSES = SynchedEntityData.defineId(MagnetronEntity.class, COMPOUND_TAG_SERIALIZER);
     private static final EntityDataAccessor<Boolean> FORMED = SynchedEntityData.defineId(MagnetronEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> ATTACK_POSE = SynchedEntityData.defineId(MagnetronEntity.class, EntityDataSerializers.INT);
 
@@ -129,7 +136,7 @@ public class MagnetronEntity extends Monster {
         return Monster.createMonsterAttributes().add(Attributes.ATTACK_DAMAGE, 2.0D).add(Attributes.ARMOR, 6.0D).add(Attributes.MOVEMENT_SPEED, 0.2D).add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.MAX_HEALTH, 30.0D);
     }
 
-    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource);
     }
 
@@ -274,9 +281,9 @@ public class MagnetronEntity extends Monster {
         if (!this.isAlive() && shouldDropBlocks()) {
             if (this.isFormed()) {
                 for (MagnetronPartEntity part : allParts) {
-                    if (part.getBlockState() != null && level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+                    if (part.getBlockState() != null && level() instanceof ServerLevel sl && sl.getGameRules().get(GameRules.MOB_GRIEFING)) {
                         BlockPos placeAt = part.blockPosition();
-                        while (!level().getBlockState(placeAt).isAir() && placeAt.getY() < level().getMaxBuildHeight()) {
+                        while (!level().getBlockState(placeAt).isAir() && placeAt.getY() < level().getMaxY()) {
                             placeAt = placeAt.above();
                         }
                         FallingBlockEntity.fall(level(), placeAt, part.getBlockState());
@@ -330,26 +337,23 @@ public class MagnetronEntity extends Monster {
 
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        this.setFormed(compound.getBoolean("Formed"));
-        if (compound.contains("Blockstates", 10)) {
-            this.entityData.set(BLOCKSTATES, compound.getCompound("Blockstates"));
-        }
-        if (compound.contains("BlockPoses", 10)) {
-            this.entityData.set(BLOCK_POSES, compound.getCompound("BlockPoses"));
-        }
+    public void readAdditionalSaveData(ValueInput compound) {
+        this.setFormed(compound.getBooleanOr("Formed", false));
+        compound.read("Blockstates", CompoundTag.CODEC).ifPresent(tag -> this.entityData.set(BLOCKSTATES, tag));
+        compound.read("BlockPoses", CompoundTag.CODEC).ifPresent(tag -> this.entityData.set(BLOCK_POSES, tag));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         compound.putBoolean("Formed", this.isFormed());
-        compound.put("Blockstates", this.entityData.get(BLOCKSTATES));
-        compound.put("BlockPoses", this.entityData.get(BLOCK_POSES));
+        compound.store("Blockstates", CompoundTag.CODEC, this.entityData.get(BLOCKSTATES));
+        compound.store("BlockPoses", CompoundTag.CODEC, this.entityData.get(BLOCK_POSES));
 
     }
 
-    public boolean hurt(DamageSource damageSource, float f) {
-        boolean prev = super.hurt(damageSource, f);
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float f) {
+        boolean prev = super.hurtServer(level, damageSource, f);
         if (prev && damageSource.getEntity() instanceof Player player && !player.isCreative() && !isFormed() && !this.isNoAi()) {
             this.startForming();
         }
@@ -401,7 +405,7 @@ public class MagnetronEntity extends Monster {
             Vec3 aboveGround = ground.add(0, idealDistance, 0);
             Vec3 diff = aboveGround.subtract(bottom);
             this.gravityFlag = true;
-            if (this.isAlive() && bottom.distanceTo(ground) < 7 && ground.y > level().getMinBuildHeight()) {
+            if (this.isAlive() && bottom.distanceTo(ground) < 7 && ground.y > level().getMinY()) {
                 if (diff.length() > 1) {
                     diff = diff.normalize();
                 }
@@ -436,12 +440,10 @@ public class MagnetronEntity extends Monster {
     private List<BlockState> getAllBlockStates() {
         List<BlockState> list = new ArrayList<>();
         CompoundTag data = this.entityData.get(BLOCKSTATES);
-        if (data.contains("BlockData")) {
-            ListTag listTag = data.getList("BlockData", 10);
-            for (int i = 0; i < listTag.size(); ++i) {
-                CompoundTag innerTag = listTag.getCompound(i);
-                list.add(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), innerTag));
-            }
+        ListTag listTag = data.getListOrEmpty("BlockData");
+        for (int i = 0; i < listTag.size(); ++i) {
+            CompoundTag innerTag = listTag.getCompoundOrEmpty(i);
+            list.add(NbtUtils.readBlockState(this.level().holderLookup(Registries.BLOCK), innerTag));
         }
         return list;
     }
@@ -459,12 +461,10 @@ public class MagnetronEntity extends Monster {
     private List<BlockPos> getAllBlockPos() {
         List<BlockPos> list = new ArrayList<>();
         CompoundTag data = this.entityData.get(BLOCK_POSES);
-        if (data.contains("BlockPos")) {
-            ListTag listTag = data.getList("BlockPos", 10);
-            for (int i = 0; i < listTag.size(); ++i) {
-                CompoundTag innerTag = listTag.getCompound(i);
-                NbtUtils.readBlockPos(innerTag, "pos").ifPresent(list::add);
-            }
+        ListTag listTag = data.getListOrEmpty("BlockPos");
+        for (int i = 0; i < listTag.size(); ++i) {
+            CompoundTag innerTag = listTag.getCompoundOrEmpty(i);
+            innerTag.read("pos", BlockPos.CODEC).ifPresent(list::add);
         }
         return list;
     }
@@ -474,7 +474,7 @@ public class MagnetronEntity extends Monster {
         ListTag listTag = new ListTag();
         for (BlockPos pos : list) {
             CompoundTag posTag = new CompoundTag();
-            posTag.put("pos", NbtUtils.writeBlockPos(pos));
+            posTag.store("pos", BlockPos.CODEC, pos);
             listTag.add(posTag);
         }
         tag.put("BlockPos", listTag);
@@ -509,7 +509,6 @@ public class MagnetronEntity extends Monster {
         return (prevAttackPoseProgress + (this.attackPoseProgress - prevAttackPoseProgress) * partialTick) / 10F;
     }
 
-    @Override
     public AABB getBoundingBoxForCulling() {
         return isFormed() ? this.getBoundingBox().inflate(3.5F, 5, 3.5F) : this.getBoundingBox();
     }
@@ -545,7 +544,7 @@ public class MagnetronEntity extends Monster {
                 if (entity.getBlockState() == null && entity.getStartPosition() != null) {
                     BlockState state = level().getBlockState(entity.getStartPosition());
                     saved.add(state);
-                    if (level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && !level().isClientSide()) {
+                    if (level() instanceof ServerLevel sl && sl.getGameRules().get(GameRules.MOB_GRIEFING)) {
                         level().destroyBlock(entity.getStartPosition(), false);
                     }
                 }
@@ -631,7 +630,7 @@ public class MagnetronEntity extends Monster {
                 BlockState state = this.level().getBlockState(ground);
                 if (state.isSolid()) {
                     if (level().isClientSide()) {
-                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, center.x + extraX, ground.getY() + extraY, center.z + extraZ, motionX, motionY, motionZ);
+                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, false, center.x + extraX, ground.getY() + extraY, center.z + extraZ, motionX, motionY, motionZ);
                     }
                 }
             }
@@ -808,6 +807,9 @@ public class MagnetronEntity extends Monster {
         }
 
         private void dealDamage(LivingEntity target, AttackPose attackPose) {
+            if (!(MagnetronEntity.this.level() instanceof ServerLevel serverLevel)) {
+                return;
+            }
             int leftDmg = this.getHandDamageValueAdd(true);
             int rightDmg = this.getHandDamageValueAdd(true);
             if (attackPose == AttackPose.SLAM) {
@@ -816,19 +818,19 @@ public class MagnetronEntity extends Monster {
                 bashBox = bashBox.move(ground.add(new Vec3(0, 0, 2).yRot((float) Math.toRadians(-MagnetronEntity.this.yBodyRot))));
                 for (Entity entity : MagnetronEntity.this.level().getEntitiesOfClass(LivingEntity.class, bashBox)) {
                     if (!isAlliedTo(entity) && !(entity instanceof MagnetronEntity)) {
-                        entity.hurt(damageSources().mobAttack(MagnetronEntity.this), 2 + leftDmg + rightDmg);
+                        entity.hurtServer(serverLevel, damageSources().mobAttack(MagnetronEntity.this), 2 + leftDmg + rightDmg);
                         launch(entity, true);
                     }
                 }
             } else if (attackPose == AttackPose.LEFT_PUNCH) {
                 BlockState state = getStateForHand(true);
                 boolean magnet = state.is(ACBlockRegistry.AZURE_MAGNET.get()) || state.is(ACBlockRegistry.SCARLET_MAGNET.get());
-                target.hurt(damageSources().mobAttack(MagnetronEntity.this), 2 + leftDmg);
+                target.hurtServer(serverLevel, damageSources().mobAttack(MagnetronEntity.this), 2 + leftDmg);
                 launch(target, magnet);
             } else if (attackPose == AttackPose.RIGHT_PUNCH) {
                 BlockState state = getStateForHand(false);
                 boolean magnet = state.is(ACBlockRegistry.AZURE_MAGNET.get()) || state.is(ACBlockRegistry.SCARLET_MAGNET.get());
-                target.hurt(damageSources().mobAttack(MagnetronEntity.this), 2 + rightDmg);
+                target.hurtServer(serverLevel, damageSources().mobAttack(MagnetronEntity.this), 2 + rightDmg);
                 launch(target, magnet);
             }
         }

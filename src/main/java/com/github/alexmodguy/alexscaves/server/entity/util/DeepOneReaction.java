@@ -43,7 +43,7 @@ public enum DeepOneReaction {
             return false;
         }
         if (this != AGGRESSIVE && this != HELPFUL) {
-            return player.isInWaterOrBubble() || !deepOne.isInWaterOrBubble();
+            return player.isInWater() || !deepOne.isInWater();
         }
         return true;
     }

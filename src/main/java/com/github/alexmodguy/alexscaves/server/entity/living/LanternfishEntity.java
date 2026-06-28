@@ -28,8 +28,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +37,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
@@ -89,7 +94,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
     }
 
     public void travel(Vec3 travelVector) {
-        if (this.isEffectiveAi() && this.isInWaterOrBubble()) {
+        if (this.isEffectiveAi() && this.isInWater()) {
             this.moveRelative(this.getSpeed(), travelVector);
             Vec3 delta = this.getDeltaMovement();
             this.move(MoverType.SELF, delta);
@@ -126,14 +131,14 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         this.entityData.set(FROM_BUCKET, sit);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("FromBucket", this.fromBucket());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setFromBucket(compound.getBoolean("FromBucket"));
+        this.setFromBucket(compound.getBooleanOr("FromBucket", false));
     }
 
     @Override
@@ -141,7 +146,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         super.tick();
         prevLandProgress = landProgress;
         prevFishPitch = fishPitch;
-        boolean grounded = this.onGround() && !isInWaterOrBubble();
+        boolean grounded = this.onGround() && !isInWater();
         if (grounded && landProgress < 5F) {
             landProgress++;
         }
@@ -149,7 +154,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
             landProgress--;
         }
         fishPitch = Mth.clamp((float) this.getDeltaMovement().y * 3F, -1.4F, 1.4F) * -(float) (180F / (float) Math.PI);
-        if (!isInWaterOrBubble() && this.isAlive()) {
+        if (!isInWater() && this.isAlive()) {
             if (this.onGround()) {
                 this.setDeltaMovement(this.getDeltaMovement().add((this.random.nextFloat() * 2.0F - 1.0F) * 0.2F, 0.5D, (this.random.nextFloat() * 2.0F - 1.0F) * 0.2F));
                 this.setYRot(this.random.nextFloat() * 360.0F);
@@ -165,12 +170,12 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         return (prevFishPitch + (fishPitch - prevFishPitch) * partialTick);
     }
 
-    protected void handleAirSupply(int prevAir) {
-        if (this.isAlive() && !isInWaterOrBubble()) {
+    protected void handleAirSupply(net.minecraft.server.level.ServerLevel level, int prevAir) {
+        if (this.isAlive() && !isInWater()) {
             this.setAirSupply(prevAir - 1);
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
-                this.hurt(damageSources().dryOut(), 2.0F);
+                this.hurtServer(level, damageSources().dryOut(), 2.0F);
             }
         } else {
             this.setAirSupply(200);
@@ -180,7 +185,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 10.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     public float getLandProgress(float partialTicks) {
@@ -196,8 +201,9 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         if (this.hasCustomName()) {
             bucket.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
-        CompoundTag platTag = new CompoundTag();
-        this.addAdditionalSaveData(platTag);
+        TagValueOutput platOutput = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        this.addAdditionalSaveData(platOutput);
+        CompoundTag platTag = platOutput.buildResult();
         CompoundTag compound = bucket.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).copyTag();
         compound.put("FishBucketTag", platTag);
         bucket.set(DataComponents.BUCKET_ENTITY_DATA, CustomData.of(compound));
@@ -205,9 +211,10 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
 
     @Override
     public void loadFromBucketTag(@Nonnull CompoundTag compound) {
-        if (compound.contains("FishBucketTag")) {
-            this.readAdditionalSaveData(compound.getCompound("FishBucketTag"));
-        }
+        compound.getCompound("FishBucketTag").ifPresent(fishTag -> {
+            ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, this.registryAccess(), fishTag);
+            this.readAdditionalSaveData(input);
+        });
         this.setAirSupply(2000);
     }
 
@@ -269,7 +276,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         return this.distanceToSqr(this.groupLeader) <= 121.0D;
     }
 
-    public static boolean checkLanternfishSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkLanternfishSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
         return level.getFluidState(pos).is(FluidTags.WATER) && pos.getY() < level.getSeaLevel() - 30;
     }
 
@@ -282,7 +289,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
 
     private void doInitialPosing(LevelAccessor world) {
         BlockPos down = this.blockPosition();
-        while (!world.getFluidState(down).isEmpty() && down.getY() > world.getMinBuildHeight()) {
+        while (!world.getFluidState(down).isEmpty() && down.getY() > world.getMinY()) {
             down = down.below();
         }
         this.setPos(down.getX() + 0.5F, down.getY() + 2, down.getZ() + 0.5F);
@@ -303,13 +310,13 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
     }
 
     @Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
         if (spawnDataIn == null) {
             spawnDataIn = new LanternfishEntity.GroupData(this);
         } else {
             this.createAndSetLeader(((LanternfishEntity.GroupData) spawnDataIn).groupLeader);
         }
-        if (reason == MobSpawnType.NATURAL) {
+        if (reason == EntitySpawnReason.NATURAL) {
             doInitialPosing(worldIn);
         }
         return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
@@ -394,17 +401,17 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
             BlockPos.MutableBlockPos move = new BlockPos.MutableBlockPos();
             BlockPos base;
             move.set(fish.getX(), fish.getY() + 1, fish.getZ());
-            while (move.getY() < level().getMaxBuildHeight() && level().getFluidState(move).is(FluidTags.WATER)) {
+            while (move.getY() < level().getMaxY() && level().getFluidState(move).is(FluidTags.WATER)) {
                 move.move(0, 5, 0);
             }
             surfaceY = move.getY();
             move.set(fish.getX(), fish.getY() - 1, fish.getZ());
-            while (move.getY() > level().getMinBuildHeight() && level().getFluidState(move).is(FluidTags.WATER)) {
+            while (move.getY() > level().getMinY() && level().getFluidState(move).is(FluidTags.WATER)) {
                 move.move(0, -5, 0);
             }
             floorY = move.getY();
             int oceanHeight = surfaceY - floorY;
-            if (level().isNight()) {
+            if (level().isDarkOutside()) {
                 base = fish.blockPosition().atY(Mth.clamp(fishY, floorY + (int) (oceanHeight * 0.85F), surfaceY));
             } else {
                 base = fish.blockPosition().atY(Mth.clamp(fishY, floorY + (int) (oceanHeight * 0.25F), surfaceY - (int) (oceanHeight * 0.85F)));
@@ -412,7 +419,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
 
             for (int i = 0; i < 15; i++) {
                 BlockPos blockPos = base.offset(random.nextInt(range) - range / 2, random.nextInt(range) - range / 2, random.nextInt(range) - range / 2);
-                if (fish.level().getFluidState(blockPos).is(FluidTags.WATER) && blockPos.getY() > level().getMinBuildHeight() + 1) {
+                if (fish.level().getFluidState(blockPos).is(FluidTags.WATER) && blockPos.getY() > level().getMinY() + 1) {
                     return blockPos;
                 }
             }
@@ -492,7 +499,7 @@ public class LanternfishEntity extends WaterAnimal implements Bucketable {
         }
 
         public void tick() {
-            if (this.operation == MoveControl.Operation.MOVE_TO && mob.isInWaterOrBubble()) {
+            if (this.operation == MoveControl.Operation.MOVE_TO && mob.isInWater()) {
                 final Vec3 vector3d = new Vec3(this.wantedX - mob.getX(), this.wantedY - mob.getY(), this.wantedZ - mob.getZ());
                 final double d5 = vector3d.length();
                 double maxDist = mob.getBoundingBox().getSize() > 1.0F ? 1.0F : mob.getBoundingBox().getSize();

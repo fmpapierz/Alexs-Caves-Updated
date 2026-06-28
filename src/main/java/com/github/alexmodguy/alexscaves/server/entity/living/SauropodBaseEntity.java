@@ -24,7 +24,9 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -104,8 +106,8 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     public SauropodBaseEntity(EntityType entityType, Level level) {
         super(entityType, level);
         this.setPathfindingMalus(PathType.LAVA, 0.0F);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE, 0.0F);
         this.moveControl = new SauropodMoveHelper();
         this.neckPart1 = new SauropodPartEntity(this, this, 3F, 3F);
         this.neckPart2 = new SauropodPartEntity(this, neckPart1, 2F, 2F);
@@ -320,7 +322,7 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
         }
         int feetY = this.blockPosition().getY() - (int)lowestFoot;
         BlockPos center = new BlockPos(ringStartX, feetY, ringStartZ);
-        if(net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || this.isVehicle() && this.getControllingPassenger() instanceof Player){
+        if((this.level() instanceof ServerLevel sl && net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)) || this.isVehicle() && this.getControllingPassenger() instanceof Player){
             for (int y = 0; y <= STOMP_CRUSH_HEIGHT; y++) {
                 List<MovingBlockData> dataPerYLevel = new ArrayList<>();
                 int currentBlocksInChunk = 0;
@@ -341,8 +343,8 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
                                 if (currentBlocksInChunk < 16) {
                                     currentBlocksInChunk++;
                                 } else {
-                                    CrushedBlockEntity crushed = ACEntityRegistry.CRUSHED_BLOCK.get().create(level());
-                                    crushed.moveTo(Vec3.atCenterOf(center.above(y)));
+                                    CrushedBlockEntity crushed = ACEntityRegistry.CRUSHED_BLOCK.get().create(level(), EntitySpawnReason.TRIGGERED);
+                                    crushed.snapTo(Vec3.atCenterOf(center.above(y)));
                                     crushed.setAllBlockData(FallingTreeBlockEntity.createTagFromData(dataPerYLevel));
                                     crushed.setPlacementCooldown(10);
                                     crushed.setDropChance(dropChance);
@@ -356,8 +358,8 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
                     }
                 }
                 if (!dataPerYLevel.isEmpty()) {
-                    CrushedBlockEntity crushed = ACEntityRegistry.CRUSHED_BLOCK.get().create(level());
-                    crushed.moveTo(Vec3.atCenterOf(center.above(y)));
+                    CrushedBlockEntity crushed = ACEntityRegistry.CRUSHED_BLOCK.get().create(level(), EntitySpawnReason.TRIGGERED);
+                    crushed.snapTo(Vec3.atCenterOf(center.above(y)));
                     crushed.setAllBlockData(FallingTreeBlockEntity.createTagFromData(dataPerYLevel));
                     crushed.setDropChance(dropChance);
                     crushed.setPlacementCooldown(1);
@@ -423,10 +425,10 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -541,20 +543,20 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     }
 
     public boolean hurtEntitiesAround(Vec3 center, float radius, float damageAmount, float knockbackAmount, boolean setsOnFire, boolean disablesShields){
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return false;
+        }
         AABB aabb = new AABB(center.subtract(radius, radius, radius), center.add(radius, radius, radius));
         boolean flag = false;
         DamageSource damageSource = this.damageSources().mobAttack(this);
         for(LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, aabb, EntitySelector.NO_CREATIVE_OR_SPECTATOR)){
             if(!living.is(this) && !living.isAlliedTo(this) && living.getType() != this.getType() && living.distanceToSqr(center.x, center.y, center.z) <= radius * radius){
-                if(living.isDamageSourceBlocked(damageSource) && disablesShields && living instanceof Player player){
-                    player.disableShield();
-                }
-                if(living.hurt(damageSource, damageAmount)){
+                if(living.hurtServer(serverLevel, damageSource, damageAmount)){
                     flag = true;
                     if(setsOnFire){
                         living.igniteForSeconds(10);
                     }
-                    living.knockback(knockbackAmount, center.x - living.getX(), center.z - living.getZ());
+                    living.knockback(knockbackAmount, center.x - living.getX(), center.z - living.getZ(), damageSource, damageAmount);
                 }
             }
         }
@@ -614,15 +616,16 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_PROJECTILE)) {
             amount *= getProjectileDamageReduction();
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
-        return super.isInvulnerableTo(damageSource) || damageSource.is(DamageTypes.IN_WALL);
+    @Override
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+        return super.isInvulnerableTo(level, damageSource) || damageSource.is(DamageTypes.IN_WALL);
     }
 
     public boolean shouldRenderAtSqrDistance(double distance) {

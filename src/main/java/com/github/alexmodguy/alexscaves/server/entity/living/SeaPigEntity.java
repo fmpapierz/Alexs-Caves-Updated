@@ -33,8 +33,8 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
-import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +42,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -63,7 +68,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
     public static final ResourceKey<LootTable> DIGESTION_LOOT_TABLE = ResourceKey.create(Registries.LOOT_TABLE, 
         Identifier.fromNamespaceAndPath("alexscaves", "gameplay/sea_pig_digestion"));
 
-    public SeaPigEntity(EntityType entityType, Level level) {
+    public SeaPigEntity(EntityType<? extends WaterAnimal> entityType, Level level) {
         super(entityType, level);
         this.moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.75F, 0.5F, false);
         this.setAirSupply(40);
@@ -97,7 +102,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
         return false;
     }
 
-    public static boolean checkSeaPigSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkSeaPigSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
         return level.getFluidState(pos).is(FluidTags.WATER) && pos.getY() < level.getSeaLevel() - 25;
     }
 
@@ -121,7 +126,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
                 this.digestItem();
             }
         }
-        boolean grounded = this.onGround() && !isInWaterOrBubble();
+        boolean grounded = this.onGround() && !isInWater();
         if (grounded && squishProgress < 5F) {
             squishProgress++;
         }
@@ -140,11 +145,13 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
     }
 
     protected void handleAirSupply(int prevAir) {
-        if (this.isAlive() && !isInWaterOrBubble()) {
+        if (this.isAlive() && !isInWater()) {
             this.setAirSupply(prevAir - 1);
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
-                this.hurt(damageSources().dryOut(), 2.0F);
+                if (level() instanceof ServerLevel serverLevel) {
+                    this.hurtServer(serverLevel, damageSources().dryOut(), 2.0F);
+                }
             }
         } else {
             this.setAirSupply(40);
@@ -152,7 +159,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
     }
 
     public void travel(Vec3 travelVector) {
-        if (this.isEffectiveAi() && this.isInWaterOrBubble()) {
+        if (this.isEffectiveAi() && this.isInWater()) {
             this.moveRelative(this.getSpeed(), travelVector);
             Vec3 delta = this.getDeltaMovement();
             this.move(MoverType.SELF, delta);
@@ -170,15 +177,15 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
 
     private void doInitialPosing(LevelAccessor world) {
         BlockPos down = this.blockPosition();
-        while (!world.getFluidState(down).isEmpty() && down.getY() > world.getMinBuildHeight()) {
+        while (!world.getFluidState(down).isEmpty() && down.getY() > world.getMinY()) {
             down = down.below();
         }
         this.setPos(down.getX() + 0.5F, down.getY() + 1, down.getZ() + 0.5F);
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
-        if (reason == MobSpawnType.NATURAL) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+        if (reason == EntitySpawnReason.NATURAL) {
             doInitialPosing(worldIn);
         }
         return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
@@ -186,10 +193,10 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
 
 
     private void digestItem() {
-        if (!level().isClientSide()) {
-            LootTable loottable = level().getServer().reloadableRegistries().getLootTable(DIGESTION_LOOT_TABLE);
-            List<ItemStack> items = loottable.getRandomItems((new LootParams.Builder((ServerLevel) this.level())).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.PIGLIN_BARTER));
-            items.forEach(this::spawnAtLocation);
+        if (level() instanceof ServerLevel serverLevel) {
+            LootTable loottable = serverLevel.getServer().reloadableRegistries().getLootTable(DIGESTION_LOOT_TABLE);
+            List<ItemStack> items = loottable.getRandomItems((new LootParams.Builder(serverLevel)).withParameter(LootContextParams.THIS_ENTITY, this).create(LootContextParamSets.PIGLIN_BARTER), this.getRandom());
+            items.forEach(stack -> this.spawnAtLocation(serverLevel, stack));
         }
         this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
@@ -228,14 +235,14 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
 
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("FromBucket", this.fromBucket());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setFromBucket(compound.getBoolean("FromBucket"));
+        this.setFromBucket(compound.getBooleanOr("FromBucket", false));
     }
 
     @Override
@@ -243,8 +250,9 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
         if (this.hasCustomName()) {
             bucket.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
-        CompoundTag platTag = new CompoundTag();
-        this.addAdditionalSaveData(platTag);
+        TagValueOutput platOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, this.registryAccess());
+        this.addAdditionalSaveData(platOutput);
+        CompoundTag platTag = platOutput.buildResult();
         CompoundTag compound = bucket.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).copyTag();
         compound.put("FishBucketTag", platTag);
         bucket.set(DataComponents.BUCKET_ENTITY_DATA, CustomData.of(compound));
@@ -272,8 +280,9 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
 
     @Override
     public void loadFromBucketTag(@Nonnull CompoundTag compound) {
-        if (compound.contains("FishBucketTag")) {
-            this.readAdditionalSaveData(compound.getCompound("FishBucketTag"));
+        if (compound.getCompound("FishBucketTag").isPresent()) {
+            ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, this.registryAccess(), compound.getCompoundOrEmpty("FishBucketTag"));
+            this.readAdditionalSaveData(input);
         }
         this.setAirSupply(2000);
     }
@@ -342,7 +351,7 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
             int range = 10;
             for (int i = 0; i < 15; i++) {
                 BlockPos blockPos = SeaPigEntity.this.blockPosition().offset(random.nextInt(range) - range / 2, random.nextInt(range) - range / 2, random.nextInt(range) - range / 2);
-                if (SeaPigEntity.this.level().getFluidState(blockPos).is(FluidTags.WATER) && blockPos.getY() > level().getMinBuildHeight() + 1) {
+                if (SeaPigEntity.this.level().getFluidState(blockPos).is(FluidTags.WATER) && blockPos.getY() > level().getMinY() + 1) {
                     result = blockPos;
                 }
             }
@@ -352,11 +361,11 @@ public class SeaPigEntity extends WaterAnimal implements Bucketable {
         @javax.annotation.Nullable
         protected Vec3 getPosition() {
             BlockPos water = findWaterBlock();
-            if (SeaPigEntity.this.isInWaterOrBubble()) {
+            if (SeaPigEntity.this.isInWater()) {
                 if (water == null) {
                     return null;
                 }
-                while (SeaPigEntity.this.level().getFluidState(water.below()).is(FluidTags.WATER) && water.getY() > level().getMinBuildHeight() + 1) {
+                while (SeaPigEntity.this.level().getFluidState(water.below()).is(FluidTags.WATER) && water.getY() > level().getMinY() + 1) {
                     water = water.below();
                 }
                 water = water.above();

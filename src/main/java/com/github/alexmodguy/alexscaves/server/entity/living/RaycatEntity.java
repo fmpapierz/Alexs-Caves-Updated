@@ -15,6 +15,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -73,7 +74,7 @@ public class RaycatEntity extends TamableAnimal implements IComandableMob {
         this.goalSelector.addGoal(10, new RandomLookAroundGoal(this));
     }
 
-    public static boolean checkRaycatSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, MobSpawnType mobType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkRaycatSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, EntitySpawnReason mobType, BlockPos pos, RandomSource randomSource) {
         return levelAccessor.getBlockState(pos.below()).is(ACBlockRegistry.RADROCK.get()) && levelAccessor.getFluidState(pos).isEmpty() && levelAccessor.getFluidState(pos.below()).isEmpty();
     }
 
@@ -229,16 +230,16 @@ public class RaycatEntity extends TamableAnimal implements IComandableMob {
         this.entityData.set(LAY_TIME, layTime);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Command", this.getCommand());
         compound.putInt("LayTime", this.getLayTime());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setCommand(compound.getInt("Command"));
-        this.setLayTime(compound.getInt("LayTime"));
+        this.setCommand(compound.getIntOr("Command", 0));
+        this.setLayTime(compound.getIntOr("LayTime", 0));
     }
 
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -262,7 +263,9 @@ public class RaycatEntity extends TamableAnimal implements IComandableMob {
             if (this.getCommand() == 3) {
                 this.setCommand(0);
             }
-            player.displayClientMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.sendSystemMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+            }
             boolean sit = this.getCommand() == 1;
             if (sit) {
                 this.setOrderedToSit(true);
@@ -286,7 +289,7 @@ public class RaycatEntity extends TamableAnimal implements IComandableMob {
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob mob) {
-        return ACEntityRegistry.RAYCAT.get().create(serverLevel);
+        return ACEntityRegistry.RAYCAT.get().create(serverLevel, EntitySpawnReason.BREEDING);
     }
 
     protected SoundEvent getAmbientSound() {

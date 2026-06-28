@@ -14,7 +14,9 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.Weighted;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -23,6 +25,8 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -112,13 +116,13 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                 if (spawnType.canSummon() && SpawnPlacements.getPlacementType(spawnType).isSpawnPositionOk(level, blockpos, spawnType)) {
                     double d0 = blockpos.getX() + 0.5F;
                     double d1 = blockpos.getZ() + 0.5F;
-                    if (!level.noCollision(spawnType.getDimensions().makeBoundingBox(d0, (double) blockpos.getY(), d1)) || !SpawnPlacements.checkSpawnRules(spawnType, (ServerLevelAccessor) level, MobSpawnType.SPAWNER, BlockPos.containing(d0, (double) blockpos.getY(), d1), level.getRandom())) {
+                    if (!level.noCollision(spawnType.getDimensions().makeBoundingBox(d0, (double) blockpos.getY(), d1)) || !SpawnPlacements.checkSpawnRules(spawnType, (ServerLevelAccessor) level, EntitySpawnReason.SPAWNER, BlockPos.containing(d0, (double) blockpos.getY(), d1), level.getRandom())) {
                         continue;
                     }
 
                     Entity entity;
                     try {
-                        entity = spawnType.create(level);
+                        entity = spawnType.create(level, EntitySpawnReason.CHUNK_GENERATION);
                     } catch (Exception exception) {
                         AlexsCaves.LOGGER.warn("Failed to create mob", (Throwable) exception);
                         continue;
@@ -131,8 +135,8 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                     entity.moveTo(d0, (double) blockpos.getY(), d1, level.getRandom().nextFloat() * 360.0F, 0.0F);
                     if (entity instanceof Mob) {
                         Mob mob = (Mob) entity;
-                        if (net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(mob, (ServerLevelAccessor) level, MobSpawnType.CHUNK_GENERATION)) {
-                            spawngroupdata = mob.finalizeSpawn((ServerLevelAccessor) level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, spawngroupdata);
+                        if (net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(mob, (ServerLevelAccessor) level, EntitySpawnReason.CHUNK_GENERATION)) {
+                            spawngroupdata = mob.finalizeSpawn((ServerLevelAccessor) level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, spawngroupdata);
                             ((ServerLevel) level).addFreshEntityWithPassengers(mob);
                             spawned = true;
                             flag = true;
@@ -184,9 +188,9 @@ public class AmberMonolithBlockEntity extends BlockEntity {
         }
         MobSpawnSettings.SpawnerData spawnerData = getDepopulatedEntitySpawnData(level, this.getBlockPos(), 4 + level.getRandom().nextInt(8), 64, forcedEntityList);
         if (spawnerData != null) {
-            spawnType = spawnerData.type;
-            int j = Math.max(spawnerData.maxCount - spawnerData.minCount, 0);
-            spawnCount = j <= 0 ? spawnerData.minCount : level.getRandom().nextInt(j) + spawnerData.minCount;
+            spawnType = spawnerData.type();
+            int j = Math.max(spawnerData.maxCount() - spawnerData.minCount(), 0);
+            spawnCount = j <= 0 ? spawnerData.minCount() : level.getRandom().nextInt(j) + spawnerData.minCount();
         }
         int i = Math.max(1000, AlexsCaves.COMMON_CONFIG.amberMonolithMeanTime.get());
         spawnsMobIn = i / 2 + level.getRandom().nextInt(i);
@@ -194,34 +198,34 @@ public class AmberMonolithBlockEntity extends BlockEntity {
     }
 
     private static boolean isEntitySpawnBlocked(MobSpawnSettings.SpawnerData settings, Level level, BlockPos pos, int range) {
-        if(settings.type.is(ACTagRegistry.AMBER_MONOLITH_SKIPS)){
+        if(settings.type().is(ACTagRegistry.AMBER_MONOLITH_SKIPS)){
             return true;
         }
-        if(settings.type == ACEntityRegistry.ATLATITAN.get()){
+        if(settings.type() == ACEntityRegistry.ATLATITAN.get()){
             ACWorldData worldData = ACWorldData.get(level);
             if(worldData != null && !worldData.isPrimordialBossDefeatedOnce()){
                 return true;
             }
         }
-        return !level.getEntities(settings.type, (new AABB(pos)).inflate(range), Entity::isAlive).isEmpty();
+        return !level.getEntities(settings.type(), (new AABB(pos)).inflate(range), Entity::isAlive).isEmpty();
     }
 
     private static MobSpawnSettings.SpawnerData getEntitySpawnSettingsForBiome(Level level, BlockPos pos, List<EntityType<?>> forcedEntityTypes) {
         Biome biome = level.getBiome(pos).value();
         if (biome != null) {
-            WeightedRandomList<MobSpawnSettings.SpawnerData> spawnList = biome.getMobSettings().getMobs(ACEntityRegistry.CAVE_CREATURE);
+            WeightedList<MobSpawnSettings.SpawnerData> spawnList = biome.getMobSettings().getMobs(ACEntityRegistry.CAVE_CREATURE);
             if (spawnList.isEmpty()) {
                 spawnList = biome.getMobSettings().getMobs(MobCategory.CREATURE);
             }
             if(!forcedEntityTypes.isEmpty()){
-                List<MobSpawnSettings.SpawnerData> matching = new ArrayList<>();
-                for(MobSpawnSettings.SpawnerData unwrapped : spawnList.unwrap()){
-                    if(forcedEntityTypes.contains(unwrapped.type)){
+                List<Weighted<MobSpawnSettings.SpawnerData>> matching = new ArrayList<>();
+                for(Weighted<MobSpawnSettings.SpawnerData> unwrapped : spawnList.unwrap()){
+                    if(forcedEntityTypes.contains(unwrapped.value().type())){
                         matching.add(unwrapped);
                     }
                 }
                 if(!matching.isEmpty()){
-                    spawnList = WeightedRandomList.create(matching);
+                    spawnList = WeightedList.of(matching);
                 }
             }
             if (!spawnList.isEmpty()) {
@@ -252,37 +256,32 @@ public class AmberMonolithBlockEntity extends BlockEntity {
     @Override
     public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
         if (packet != null && packet.getTag() != null) {
-            if (packet.getTag().contains("EntityType")) {
-                String str = packet.getTag().getString("EntityType");
-                this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
-            }
-            this.spawnCount = packet.getTag().getInt("SpawnCount");
-            this.spawnsMobIn = packet.getTag().getInt("SpawnMobsIn");
-            this.hasDonePostBossSpawn = packet.getTag().getBoolean("PostBossSpawn");
+            CompoundTag tag = packet.getTag();
+            tag.getString("EntityType").ifPresent(str -> this.spawnType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
+            this.spawnCount = tag.getIntOr("SpawnCount", 0);
+            this.spawnsMobIn = tag.getIntOr("SpawnMobsIn", 0);
+            this.hasDonePostBossSpawn = tag.getBooleanOr("PostBossSpawn", false);
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("EntityType")) {
-            String str = tag.getString("EntityType");
-            this.spawnType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
-        }
-        this.spawnCount = tag.getInt("SpawnCount");
-        this.spawnsMobIn = tag.getInt("SpawnMobsIn");
-        this.hasDonePostBossSpawn = tag.getBoolean("PostBossSpawn");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        input.getString("EntityType").ifPresent(str -> this.spawnType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
+        this.spawnCount = input.getIntOr("SpawnCount", 0);
+        this.spawnsMobIn = input.getIntOr("SpawnMobsIn", 0);
+        this.hasDonePostBossSpawn = input.getBooleanOr("PostBossSpawn", false);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.spawnType != null) {
-            tag.putString("EntityType", BuiltInRegistries.ENTITY_TYPE.getKey(this.spawnType).toString());
+            output.putString("EntityType", BuiltInRegistries.ENTITY_TYPE.getKey(this.spawnType).toString());
         }
-        tag.putInt("SpawnCount", this.spawnCount);
-        tag.putInt("SpawnMobsIn", this.spawnsMobIn);
-        tag.putBoolean("PostBossSpawn", this.hasDonePostBossSpawn);
+        output.putInt("SpawnCount", this.spawnCount);
+        output.putInt("SpawnMobsIn", this.spawnsMobIn);
+        output.putBoolean("PostBossSpawn", this.hasDonePostBossSpawn);
     }
 
     @Override
@@ -296,7 +295,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
 
     public Entity getDisplayEntity(Level level) {
         if (displayEntity == null && spawnType != null || displayEntity != null && displayEntity.getType() != spawnType) {
-            displayEntity = spawnType.create(level);
+            displayEntity = spawnType.create(level, EntitySpawnReason.MOB_SUMMONED);
         }
         return displayEntity;
     }

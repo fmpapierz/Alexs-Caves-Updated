@@ -10,20 +10,22 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class ResistorShieldItem extends ShieldItem {
 
@@ -31,34 +33,19 @@ public class ResistorShieldItem extends ShieldItem {
         super(new Item.Properties().stacksTo(1).durability(1000).rarity(Rarity.UNCOMMON));
     }
 
-    @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
-    }
-
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemstack = player.getItemInHand(interactionHand);
         player.startUsingItem(interactionHand);
         if (player.isShiftKeyDown()) {
             setPolarity(itemstack, !isScarlet(itemstack));
         }
         player.playSound(ACSoundRegistry.RESITOR_SHIELD_SPIN.get());
-        return InteractionResultHolder.consume(itemstack);
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        tooltip.add(Component.translatable("item.alexscaves.resistor_shield.desc").withStyle(ChatFormatting.GRAY));
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        tooltip.accept(Component.translatable("item.alexscaves.resistor_shield.desc").withStyle(ChatFormatting.GRAY));
     }
 
     public void onUseTick(Level level, LivingEntity living, ItemStack stack, int timeUsing) {
@@ -91,11 +78,12 @@ public class ResistorShieldItem extends ShieldItem {
             AABB bashBox = living.getBoundingBox().inflate(5, 1, 5);
             for (LivingEntity entity : living.level().getEntitiesOfClass(LivingEntity.class, bashBox)) {
                 if (!living.isAlliedTo(entity) && !entity.equals(living) && entity.distanceTo(living) <= range) {
-                    entity.hurt(living.damageSources().mobAttack(living), firstHit ? 6 + (slamEnchantAmount * 3) : 2);
+                    net.minecraft.world.damagesource.DamageSource bashSource = living.damageSources().mobAttack(living);
+                    entity.hurt(bashSource, firstHit ? 6 + (slamEnchantAmount * 3) : 2);
                     if (scarlet) {
-                        entity.knockback(firstHit ? 0.5D : 0.2D, entity.getX() - living.getX(), entity.getZ() - living.getZ());
+                        entity.knockback(firstHit ? 0.5D : 0.2D, entity.getX() - living.getX(), entity.getZ() - living.getZ(), bashSource, 0F);
                     } else {
-                        entity.knockback(firstHit ? 0.5D : 0.2D, living.getX() - living.getX(), living.getZ() - entity.getZ());
+                        entity.knockback(firstHit ? 0.5D : 0.2D, living.getX() - living.getX(), living.getZ() - entity.getZ(), bashSource, 0F);
                     }
                 }
             }
@@ -105,17 +93,14 @@ public class ResistorShieldItem extends ShieldItem {
         }
     }
 
-    public boolean isValidRepairItem(ItemStack item, ItemStack repairItem) {
-        return repairItem.is(ACItemRegistry.SCARLET_NEODYMIUM_INGOT.get()) || repairItem.is(ACItemRegistry.AZURE_NEODYMIUM_INGOT.get()) || super.isValidRepairItem(item, repairItem);
-    }
-
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity player, int useTimeLeft) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity player, int useTimeLeft) {
         super.releaseUsing(stack, level, player, useTimeLeft);
         AlexsCaves.PROXY.clearSoundCacheFor(player);
+        return true;
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
         if (getUseTime(stack) != 0 && entity instanceof LivingEntity living && !living.getUseItem().equals(stack)) {
             setUseTime(stack, 0);
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -126,7 +111,7 @@ public class ResistorShieldItem extends ShieldItem {
             boolean scarlet = isScarlet(stack);
             int switchTime = getSwitchTime(stack);
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            if (tag.getInt("PrevSwitchTime") != tag.getInt("SwitchTime")) {
+            if (tag.getIntOr("PrevSwitchTime", 0) != tag.getIntOr("SwitchTime", 0)) {
                 tag.putInt("PrevSwitchTime", getSwitchTime(stack));
                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             }
@@ -162,31 +147,31 @@ public class ResistorShieldItem extends ShieldItem {
 
     public static int getUseTime(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("UseTime");
+        return compoundtag.getIntOr("UseTime", 0);
     }
 
     public static float getLerpedUseTime(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        float prev = (float) compoundtag.getInt("PrevUseTime");
-        float current = (float) compoundtag.getInt("UseTime");
+        float prev = (float) compoundtag.getIntOr("PrevUseTime", 0);
+        float current = (float) compoundtag.getIntOr("UseTime", 0);
         return prev + f * (current - prev);
     }
 
     public static int getSwitchTime(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("SwitchTime");
+        return compoundtag.getIntOr("SwitchTime", 0);
     }
 
     public static float getLerpedSwitchTime(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        float prev = (float) compoundtag.getInt("PrevSwitchTime");
-        float current = (float) compoundtag.getInt("SwitchTime");
+        float prev = (float) compoundtag.getIntOr("PrevSwitchTime", 0);
+        float current = (float) compoundtag.getIntOr("SwitchTime", 0);
         return prev + f * (current - prev);
     }
 
     public static boolean isScarlet(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getBoolean("Polarity");
+        return compoundtag.getBooleanOr("Polarity", false);
     }
 
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {

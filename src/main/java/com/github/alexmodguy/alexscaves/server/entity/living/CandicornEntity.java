@@ -22,6 +22,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -55,13 +56,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
-public class CandicornEntity extends TamableAnimal implements KeybindUsingMount, IAnimatedEntity, PlayerRideableJumping, Saddleable, RidingMeterMount, PossessedByLicowitch {
+public class CandicornEntity extends TamableAnimal implements KeybindUsingMount, IAnimatedEntity, PlayerRideableJumping, RidingMeterMount, PossessedByLicowitch {
 
     public static final Animation ANIMATION_BUCK = Animation.create(25);
     public static final Animation ANIMATION_TAIL_FLICK_1 = Animation.create(12);
@@ -112,7 +115,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.MAX_HEALTH, 30.0D).add(Attributes.ATTACK_DAMAGE, 6.0D).add(Attributes.FOLLOW_RANGE, 64.0D);
     }
 
-    public static boolean checkCandicornSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, MobSpawnType mobType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkCandicornSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, EntitySpawnReason mobType, BlockPos pos, RandomSource randomSource) {
         return levelAccessor.getBlockState(pos.below()).is(ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get()) && levelAccessor.getFluidState(pos).isEmpty() && levelAccessor.getFluidState(pos.below()).isEmpty();
     }
 
@@ -185,7 +188,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-        CandicornEntity candicornEntity = ACEntityRegistry.CANDICORN.get().create(serverLevel);
+        CandicornEntity candicornEntity = ACEntityRegistry.CANDICORN.get().create(serverLevel, EntitySpawnReason.BREEDING);
         candicornEntity.setVariant(this.getVariant());
         return candicornEntity;
     }
@@ -234,16 +237,14 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         this.entityData.set(CHARGING, bool);
     }
 
-    @Override
     public boolean isSaddleable() {
         return this.isAlive() && !this.isBaby() && this.isTame() ;
     }
 
-    @Override
     public void equipSaddle(ItemStack saddle, @Nullable SoundSource soundSource) {
         this.setSaddled(true);
         if (soundSource != null) {
-            this.level().playSound((Player)null, this, SoundEvents.PIG_SADDLE, soundSource, 0.5F, 1.0F);
+            this.level().playSound((Player)null, this, SoundEvents.PIG_SADDLE.value(), soundSource, 0.5F, 1.0F);
         }
     }
 
@@ -278,18 +279,18 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         this.entityData.set(CHARGE_YAW, chargeYaw);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Command", this.getCommand());
         compound.putBoolean("Saddled", this.isSaddled());
         compound.putInt("Variant", this.getVariant());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setCommand(compound.getInt("Command"));
-        this.setSaddled(compound.getBoolean("Saddled"));
-        this.setVariant(compound.getInt("Variant"));
+        this.setCommand(compound.getIntOr("Command", 0));
+        this.setSaddled(compound.getBooleanOr("Saddled", false));
+        this.setVariant(compound.getIntOr("Variant", 0));
     }
 
     @Override
@@ -344,10 +345,10 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
             Vec3 chargeFocalPoint = this.position().add(new Vec3(0F, 0F, 1F).yRot((float) Math.toRadians(-this.getChargeYaw())));
             for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(3.5D))) {
                 float dist = (float) entity.distanceToSqr(chargeFocalPoint);
-                if (!(this.isTame() && isAlliedTo(entity)) && !entity.isPassengerOfSameVehicle(this) && !(entity instanceof CandicornEntity) && entity != this && dist < 7.0F) {
+                if (!(this.isTame() && isAlliedTo(entity)) && !entity.isPassengerOfSameVehicle(this) && !(entity instanceof CandicornEntity) && entity != this && dist < 7.0F && this.level() instanceof ServerLevel serverLevel) {
                     float dmgExtra = 7.0F - dist;
-                    entity.hurt(this.damageSources().mobAttack(this), 7.0F + dmgExtra);
-                    entity.knockback(2.0F, chargeFocalPoint.x - entity.getX(), chargeFocalPoint.z - entity.getZ());
+                    entity.hurtServer(serverLevel, this.damageSources().mobAttack(this), 7.0F + dmgExtra);
+                    entity.knockback(2.0F, chargeFocalPoint.x - entity.getX(), chargeFocalPoint.z - entity.getZ(), this.damageSources().mobAttack(this), 0.0F);
                 }
             }
             if(!this.isVehicle()){
@@ -553,7 +554,9 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
                 itemstack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
                 this.level().playSound((Player) null, this, SoundEvents.SHEEP_SHEAR, SoundSource.PLAYERS, 1.0F, 1.0F);
                 this.setSaddled(false);
-                this.spawnAtLocation(Items.SADDLE);
+                if (this.level() instanceof ServerLevel serverLevel) {
+                    this.spawnAtLocation(serverLevel, Items.SADDLE);
+                }
                 return InteractionResult.SUCCESS;
             } else if (isTame() && isOwnedBy(player) && !isFood(itemstack)) {
                 if (player.isShiftKeyDown()) {
@@ -561,7 +564,9 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
                     if (this.getCommand() == 3) {
                         this.setCommand(0);
                     }
-                    player.displayClientMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+                    if (player instanceof ServerPlayer serverPlayer) {
+                        serverPlayer.sendSystemMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+                    }
                     boolean sit = this.getCommand() == 1;
                     if (sit) {
                         this.setOrderedToSit(true);
@@ -632,16 +637,16 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         return new Vec3(player.xxa * 0.35F, 0.0D, player.zza * 0.8F * f);
     }
 
-    protected int calculateFallDamage(float f1, float f2) {
+    protected int calculateFallDamage(double f1, float f2) {
         return Mth.ceil((f1 * 0.33F - 5.0F) * f2);
     }
 
     @Override
-    public boolean causeFallDamage(float f1, float f2, DamageSource damageSource) {
-        float[] ret = net.neoforged.neoforge.common.CommonHooks.onLivingFall(this, f1, f2);
-        if (ret == null) return false;
-        f1 = ret[0];
-        f2 = ret[1];
+    public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
+        net.neoforged.neoforge.event.entity.living.LivingFallEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingFall(this, f1, f2);
+        if (event.isCanceled()) return false;
+        f1 = event.getDistance();
+        f2 = event.getDamageMultiplier();
 
         boolean flag = causeInternalFallDamage(f1, f2, damageSource);
         int i = this.calculateFallDamage(f1, f2);
@@ -655,12 +660,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         }
     }
 
-    private boolean causeInternalFallDamage(float f1, float f2, DamageSource damageSource) {
-        float[] ret = net.neoforged.neoforge.common.CommonHooks.onLivingFall(this, f1, f2);
-        if (ret == null) return false;
-        f1 = ret[0];
-        f2 = ret[1];
-
+    private boolean causeInternalFallDamage(double f1, float f2, DamageSource damageSource) {
         int i = this.calculateFallDamage(f1, f2);
         if (i > 0) {
             this.playBlockFallSound();
@@ -718,10 +718,10 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
     }
 
     @Override
-    protected void dropEquipment() {
-        super.dropEquipment();
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
         if (this.isSaddled()) {
-            this.spawnAtLocation(Items.SADDLE);
+            this.spawnAtLocation(level, Items.SADDLE);
         }
     }
 
@@ -779,7 +779,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         if (spawnDataIn == null) {
             spawnDataIn = new AgeableMob.AgeableMobGroupData(0.2F);
         }
@@ -798,8 +798,8 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && getPossessedByLicowitchId() == -1;
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && getPossessedByLicowitchId() == -1;
     }
 
     @Override

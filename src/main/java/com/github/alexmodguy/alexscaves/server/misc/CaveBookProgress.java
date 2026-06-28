@@ -25,18 +25,16 @@ public class CaveBookProgress {
     private Map<String, Subcategory> unlockedPages = new HashMap<>();
 
     private CaveBookProgress(CompoundTag tag) {
-        if (tag.contains("Pages")) {
-            ListTag listTag = tag.getList("Pages", 10);
-            for (int i = 0; i < listTag.size(); ++i) {
-                CompoundTag compoundtag = listTag.getCompound(i);
-                unlockedPages.put(compoundtag.getString("Category"), Subcategory.getByOrdinal(compoundtag.getInt("SubCategory")));
-            }
+        ListTag listTag = tag.getListOrEmpty("Pages");
+        for (int i = 0; i < listTag.size(); ++i) {
+            CompoundTag compoundtag = listTag.getCompoundOrEmpty(i);
+            unlockedPages.put(compoundtag.getStringOr("Category", ""), Subcategory.getByOrdinal(compoundtag.getIntOr("SubCategory", 0)));
         }
     }
 
     public static CaveBookProgress getCaveBookProgress(Player player) {
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(player);
-        CompoundTag tag1 = tag.contains(PLAYER_CAVE_BOOK_PROGRESS_TAG) ? tag.getCompound(PLAYER_CAVE_BOOK_PROGRESS_TAG) : new CompoundTag();
+        CompoundTag tag1 = tag.getCompoundOrEmpty(PLAYER_CAVE_BOOK_PROGRESS_TAG);
         return new CaveBookProgress(tag1);
     }
 
@@ -48,7 +46,8 @@ public class CaveBookProgress {
         if (!player.level().isClientSide()) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
         } else {
-            PacketDistributor.sendToServer(new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
+            // 26.2: PacketDistributor.sendToServer was removed; serverbound payloads use ClientPacketDistributor.
+            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
         }
     }
 
@@ -134,12 +133,12 @@ public class CaveBookProgress {
 
         public static boolean canUnlockNext(String category, int currentLevel){
             Subcategory next = getByOrdinal(currentLevel + 1);
-            return next.limitedTo.length == 0 || Arrays.stream(next.limitedTo).anyMatch(biomeResourceKey -> biomeResourceKey.location().toString().equals(category));
+            return next.limitedTo.length == 0 || Arrays.stream(next.limitedTo).anyMatch(biomeResourceKey -> biomeResourceKey.identifier().toString().equals(category));
         }
 
         public static Subcategory getLastUnlockableFor(String category){
             Subcategory subcategory = SECRETS;
-            if(subcategory.limitedTo.length > 0 && Arrays.stream(subcategory.limitedTo).anyMatch(biomeResourceKey -> biomeResourceKey.location().toString().equals(category))){
+            if(subcategory.limitedTo.length > 0 && Arrays.stream(subcategory.limitedTo).anyMatch(biomeResourceKey -> biomeResourceKey.identifier().toString().equals(category))){
                 return subcategory;
             }else{
                 return getByOrdinal(subcategory.ordinal() - 1);

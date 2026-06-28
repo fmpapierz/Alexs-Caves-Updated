@@ -7,7 +7,7 @@ import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ai.NotLavaSwimNodeEvaluator;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -25,7 +25,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
@@ -35,8 +35,8 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.Bucketable;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +46,12 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathFinder;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nonnull;
@@ -123,22 +129,22 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
         this.entityData.set(FROM_BUCKET, sit);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("FromBucket", this.fromBucket());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setFromBucket(compound.getBoolean("FromBucket"));
+        this.setFromBucket(compound.getBooleanOr("FromBucket", false));
     }
 
-    protected int calculateFallDamage(float f, float f1) {
+    protected int calculateFallDamage(double f, float f1) {
         return super.calculateFallDamage(f, f1) - 5;
     }
 
-    public static boolean checkRadgillSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource randomSource) {
-        return spawnType == MobSpawnType.SPAWNER || !level.getFluidState(pos).isEmpty() && level.getFluidState(pos).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+    public static boolean checkRadgillSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
+        return spawnType == EntitySpawnReason.SPAWNER || !level.getFluidState(pos).isEmpty() && level.getFluidState(pos).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
     }
 
     @Override
@@ -175,15 +181,15 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
     }
 
     private boolean checkInLiquid() {
-        return this.isInWaterOrBubble() || this.isInAcid();
+        return this.isInWater() || this.isInAcid();
     }
 
-    protected void handleAirSupply(int prevAir) {
+    protected void handleAirSupply(ServerLevel level, int prevAir) {
         if (this.isAlive() && !checkInLiquid()) {
             this.setAirSupply(prevAir - 1);
             if (this.getAirSupply() == -20) {
                 this.setAirSupply(0);
-                this.hurt(damageSources().dryOut(), 2.0F);
+                this.hurtServer(level, damageSources().dryOut(), 2.0F);
             }
         } else {
             this.setAirSupply(500);
@@ -197,7 +203,7 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 10.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
 
     }
 
@@ -219,7 +225,7 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
                     CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayer) player, itemstack1);
                 }
                 this.discard();
-                return InteractionResult.sidedSuccess(this.level().isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
         return type;
@@ -230,8 +236,9 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
         if (this.hasCustomName()) {
             bucket.set(DataComponents.CUSTOM_NAME, this.getCustomName());
         }
-        CompoundTag platTag = new CompoundTag();
-        this.addAdditionalSaveData(platTag);
+        TagValueOutput platOutput = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+        this.addAdditionalSaveData(platOutput);
+        CompoundTag platTag = platOutput.buildResult();
         CompoundTag compound = bucket.getOrDefault(DataComponents.BUCKET_ENTITY_DATA, CustomData.EMPTY).copyTag();
         compound.put("FishBucketTag", platTag);
         bucket.set(DataComponents.BUCKET_ENTITY_DATA, CustomData.of(compound));
@@ -239,9 +246,10 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
 
     @Override
     public void loadFromBucketTag(@Nonnull CompoundTag compound) {
-        if (compound.contains("FishBucketTag")) {
-            this.readAdditionalSaveData(compound.getCompound("FishBucketTag"));
-        }
+        compound.getCompound("FishBucketTag").ifPresent(fishTag -> {
+            ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, this.registryAccess(), fishTag);
+            this.readAdditionalSaveData(input);
+        });
         this.setAirSupply(2000);
     }
 
@@ -288,7 +296,7 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
             BlockPos fishPos = RadgillEntity.this.blockPosition();
             for (int i = 0; i < 15; i++) {
                 BlockPos offset = fishPos.offset(RadgillEntity.this.random.nextInt(16) - 8, 0, RadgillEntity.this.random.nextInt(16) - 8);
-                while (isLiquidAt(offset) && offset.getY() < level().getMaxBuildHeight()) {
+                while (isLiquidAt(offset) && offset.getY() < level().getMaxY()) {
                     offset = offset.above();
                 }
                 if (!isLiquidAt(offset) && isLiquidAt(offset.below())) {

@@ -15,7 +15,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Explosion;
@@ -89,7 +89,7 @@ public class FrostmintSpearEntity extends AbstractArrow {
         DamageSource damagesource = this.damageSources().trident(this, (Entity) (entity1 == null ? this : entity1));
         this.dealtDamage = true;
         SoundEvent soundevent = ACSoundRegistry.FROSTMINT_SPEAR_HIT.get();
-        if (entity.hurt(damagesource, f)) {
+        if (entity.level() instanceof ServerLevel serverLevel && entity.hurtServer(serverLevel, damagesource, f)) {
             if (entity.getType() == EntityType.ENDERMAN) {
                 return;
             }

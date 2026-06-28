@@ -7,7 +7,6 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,15 +22,18 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
 
-import java.util.Optional;
 import java.util.UUID;
 
 public class WaterBoltEntity extends Projectile {
 
-    private static final EntityDataAccessor<Optional<UUID>> ARC_TOWARDS_ENTITY_UUID = SynchedEntityData.defineId(WaterBoltEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> BUBBLING = SynchedEntityData.defineId(WaterBoltEntity.class, EntityDataSerializers.BOOLEAN);
+
+    @javax.annotation.Nullable
+    private UUID arcTowardsUUID;
     private int lSteps;
     private double lx;
     private double ly;
@@ -66,7 +68,6 @@ public class WaterBoltEntity extends Projectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(BUBBLING, false);
-        builder.define(ARC_TOWARDS_ENTITY_UUID, Optional.empty());
     }
 
     public void tick() {
@@ -80,7 +81,7 @@ public class WaterBoltEntity extends Projectile {
             }
         } else {
             for (int j = 0; j < 3 + random.nextInt(2); ++j) {
-                this.level().addParticle(this.isInWaterOrBubble() || isBubbling() ? ParticleTypes.BUBBLE_COLUMN_UP : ParticleTypes.FALLING_WATER, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), 0, -0.1F, 0);
+                this.level().addParticle(this.isInWater() || isBubbling() ? ParticleTypes.BUBBLE_COLUMN_UP : ParticleTypes.FALLING_WATER, this.getRandomX(0.5D), this.getRandomY(), this.getRandomZ(0.5D), 0, -0.1F, 0);
             }
         }
         if(wooshSoundTime <= 0){
@@ -94,7 +95,7 @@ public class WaterBoltEntity extends Projectile {
         this.updateRotation();
         float f = 0.99F;
         float f1 = 0.06F;
-        if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir) && !this.isInWaterOrBubble()) {
+        if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir) && !this.isInWater()) {
             this.discard();
         } else {
             this.setDeltaMovement(vec3.scale((double) 0.9F));
@@ -146,7 +147,7 @@ public class WaterBoltEntity extends Projectile {
         if (!spawnedSplash && level() instanceof ServerLevel serverLevel) {
             spawnedSplash = true;
             BlockPos pos = this.blockPosition().above();
-            while (level().isEmptyBlock(pos) && pos.getY() > level().getMinBuildHeight()) {
+            while (level().isEmptyBlock(pos) && pos.getY() > level().getMinY()) {
                 pos = pos.below();
             }
             serverLevel.sendParticles(ACParticleRegistry.BIG_SPLASH.get(), this.getX(), pos.getY() + 1.5F, this.getZ(), 0, 1.3F, 1, 0, 1.0D);
@@ -175,10 +176,10 @@ public class WaterBoltEntity extends Projectile {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -262,21 +263,21 @@ public class WaterBoltEntity extends Projectile {
     }
 
     public Entity getArcingTowards() {
-        UUID id = this.entityData.get(ARC_TOWARDS_ENTITY_UUID).orElse(null);
-        return id == null ? null : ((ServerLevel) level()).getEntity(id);
+        UUID id = this.arcTowardsUUID;
+        return id == null || !(level() instanceof ServerLevel serverLevel) ? null : serverLevel.getEntity(id);
     }
 
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setBubbling(tag.getBoolean("Bubbling"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setBubbling(input.getBooleanOr("Bubbling", false));
 
     }
 
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putBoolean("Bubbling", this.isBubbling());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putBoolean("Bubbling", this.isBubbling());
     }
 
     public void setArcingTowards(@javax.annotation.Nullable UUID arcingTowards) {
-        this.entityData.set(ARC_TOWARDS_ENTITY_UUID, Optional.ofNullable(arcingTowards));
+        this.arcTowardsUUID = arcingTowards;
     }
 
     public boolean hasTrail() {

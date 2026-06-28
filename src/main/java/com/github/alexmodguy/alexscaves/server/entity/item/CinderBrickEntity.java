@@ -7,8 +7,9 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -22,11 +23,11 @@ public class CinderBrickEntity extends ThrowableItemProjectile {
     }
 
     public CinderBrickEntity(Level level, LivingEntity thrower) {
-        super(ACEntityRegistry.CINDER_BRICK.get(), thrower, level);
+        super(ACEntityRegistry.CINDER_BRICK.get(), thrower, level, new ItemStack(ACItemRegistry.CINDER_BRICK.get()));
     }
 
     public CinderBrickEntity(Level level, double x, double y, double z) {
-        super(ACEntityRegistry.CINDER_BRICK.get(), x, y, z, level);
+        super(ACEntityRegistry.CINDER_BRICK.get(), x, y, z, level, new ItemStack(ACItemRegistry.CINDER_BRICK.get()));
     }
 
     public void handleEntityEvent(byte message) {

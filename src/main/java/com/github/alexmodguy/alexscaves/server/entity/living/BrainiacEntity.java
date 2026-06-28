@@ -12,6 +12,9 @@ import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -28,7 +31,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -120,8 +123,8 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
             if (this.getAnimation() == ANIMATION_DRINK_BARREL && this.getAnimationTick() >= 60) {
                 this.setHasBarrel(false);
                 this.heal(10);
-                this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 400, 0));
-                this.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 400, 0));
+                this.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 400, 0));
+                this.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 400, 0));
                 this.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 400, 4));
             }
             if (this.getAnimation() == ANIMATION_THROW_BARREL && this.getAnimationTick() >= 15) {
@@ -130,7 +133,7 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
                     this.setHasBarrel(false);
                     Vec3 hand = new Vec3(0.65F, -0.3F, 0.9F).xRot(-this.getXRot() * ((float) Math.PI / 180F)).yRot(-this.getYHeadRot() * ((float) Math.PI / 180F));
                     Vec3 handOnBody = this.getEyePosition().add(hand);
-                    ThrownWasteDrumEntity wasteDrumEntity = ACEntityRegistry.THROWN_WASTE_DRUM.get().create(level());
+                    ThrownWasteDrumEntity wasteDrumEntity = ACEntityRegistry.THROWN_WASTE_DRUM.get().create(level(), EntitySpawnReason.MOB_SUMMONED);
                     wasteDrumEntity.setPos(handOnBody);
                     Vec3 toss = attackTarget.getEyePosition().subtract(handOnBody).multiply(0.35F, 0, 0.35F).add(0, 0.4, 0);
                     wasteDrumEntity.setYRot(-((float) Mth.atan2(toss.x, toss.z)) * 180.0F / (float) Math.PI);
@@ -159,10 +162,10 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
             }
         }
         if (tongueTarget instanceof LivingEntity living) {
-            if (this.shootTongueAmount >= 5F) {
+            if (this.shootTongueAmount >= 5F && this.level() instanceof ServerLevel serverLevel) {
                 postAttackEffect(living);
-                tongueTarget.hurt(damageSources().mobAttack(this), 4);
-                living.knockback(0.3D, living.getX() - this.getX(), tongueTarget.getZ() - this.getZ());
+                tongueTarget.hurtServer(serverLevel, damageSources().mobAttack(this), 4);
+                living.knockback(0.3D, living.getX() - this.getX(), tongueTarget.getZ() - this.getZ(), damageSources().mobAttack(this), 0.0F);
                 this.setLickTicks(0);
             }
         }
@@ -214,12 +217,12 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
         return (prevShootTongueAmount + (shootTongueAmount - prevShootTongueAmount) * partialTick) * 0.1F;
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setHasBarrel(compound.getBoolean("HasBarrel"));
+        this.setHasBarrel(compound.getBooleanOr("HasBarrel", false));
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("HasBarrel", this.hasBarrel());
     }
@@ -229,10 +232,10 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
         return id == -1 ? null : level().getEntity(id);
     }
 
-    protected void dropEquipment() {
-        super.dropEquipment();
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
         if (this.hasBarrel() && shouldDropBlocks()) {
-            this.spawnAtLocation(new ItemStack(ACBlockRegistry.WASTE_DRUM.get()));
+            this.spawnAtLocation(level, new ItemStack(ACBlockRegistry.WASTE_DRUM.get()));
         }
     }
 
@@ -351,10 +354,10 @@ public class BrainiacEntity extends Monster implements IAnimatedEntity {
         }
 
         private void checkAndDealDamage(LivingEntity target, float damageMultiplier) {
-            if (BrainiacEntity.this.hasLineOfSight(target) && BrainiacEntity.this.distanceTo(target) < BrainiacEntity.this.getBbWidth() + target.getBbWidth() + 2.0D) {
-                target.hurt(damageSources().mobAttack(BrainiacEntity.this), (float) BrainiacEntity.this.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * damageMultiplier);
+            if (BrainiacEntity.this.hasLineOfSight(target) && BrainiacEntity.this.distanceTo(target) < BrainiacEntity.this.getBbWidth() + target.getBbWidth() + 2.0D && BrainiacEntity.this.level() instanceof ServerLevel serverLevel) {
+                target.hurtServer(serverLevel, damageSources().mobAttack(BrainiacEntity.this), (float) BrainiacEntity.this.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * damageMultiplier);
                 BrainiacEntity.this.postAttackEffect(target);
-                target.knockback(0.3D, BrainiacEntity.this.getX() - target.getX(), BrainiacEntity.this.getZ() - target.getZ());
+                target.knockback(0.3D, BrainiacEntity.this.getX() - target.getX(), BrainiacEntity.this.getZ() - target.getZ(), damageSources().mobAttack(BrainiacEntity.this), 0.0F);
             }
         }
 

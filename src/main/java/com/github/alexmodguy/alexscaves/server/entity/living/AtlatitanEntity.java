@@ -38,6 +38,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -196,13 +198,13 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
         return stack.is(ACBlockRegistry.TREE_STAR.get().asItem());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setRideableFor(compound.getInt("RideableTime"));
+        this.setRideableFor(compound.getIntOr("RideableTime", 0));
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("RideableTime", this.getRideableFor());
     }
@@ -226,8 +228,8 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
         InteractionResult prev = super.mobInteract(player, hand);
         ItemStack itemstack = player.getItemInHand(hand);
         if (!prev.consumesAction() && itemstack.is(ACItemRegistry.SERENE_SALAD.get()) && !this.isBaby()) {
-            if (!itemstack.getCraftingRemainingItem().isEmpty()) {
-                this.spawnAtLocation(itemstack.getCraftingRemainingItem().copy());
+            if (!itemstack.getCraftingRemainingItem().isEmpty() && this.level() instanceof ServerLevel serverLevel) {
+                this.spawnAtLocation(serverLevel, itemstack.getCraftingRemainingItem().copy());
             }
             this.usePlayerItem(player, hand, itemstack);
             return InteractionResult.SUCCESS;
@@ -373,10 +375,10 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mob) {
-        return ACEntityRegistry.ATLATITAN.get().create(level);
+        return ACEntityRegistry.ATLATITAN.get().create(level, EntitySpawnReason.BREEDING);
     }
 
-    public float getScale() {
+    public float getAgeScale() {
         return this.isBaby() ? 0.15F : 1.0F;
     }
 

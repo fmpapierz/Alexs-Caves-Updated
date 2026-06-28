@@ -45,7 +45,7 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
@@ -119,7 +119,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.325D).add(Attributes.MAX_HEALTH, 600.0D).add(Attributes.ARMOR, 20.0D).add(Attributes.KNOCKBACK_RESISTANCE, 1.0D).add(Attributes.ATTACK_DAMAGE, 12).add(Attributes.FOLLOW_RANGE, 256D);
     }
 
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compoundTag) {
         super.readAdditionalSaveData(compoundTag);
         if (this.hasCustomName()) {
             this.bossEvent.setName(this.getDisplayName());
@@ -211,7 +211,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
             }
             if (this.getAnimation() == ANIMATION_ROAR && this.getAnimationTick() >= 10 && this.getAnimationTick() < 55 && this.getAnimationTick() % 5 == 0 && this.isAlive()) {
                 BlockPos tephraSpawnAt = this.blockPosition().offset(random.nextInt(20) - 10, 2, random.nextInt(20) - 10);
-                while (tephraSpawnAt.getY() < Math.min(level().getMaxBuildHeight(), this.getBlockY() + 100) && !level().getBlockState(tephraSpawnAt).isSolid()) {
+                while (tephraSpawnAt.getY() < Math.min(level().getMaxY(), this.getBlockY() + 100) && !level().getBlockState(tephraSpawnAt).isSolid()) {
                     tephraSpawnAt = tephraSpawnAt.above();
                 }
                 tephraSpawnAt = tephraSpawnAt.below();
@@ -343,10 +343,11 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     private void populateDeathLootForLuxtructosaurus() {
         DamageSource damageSource = getLastDamageSource();
         if (damageSource != null) {
-            LootTable loottable = this.level().getServer().reloadableRegistries().getLootTable(this.getLootTable());
+            LootTable loottable = this.level().getServer().reloadableRegistries().getLootTable(this.getLootTable().orElseThrow());
             LootParams.Builder lootparams$builder = (new LootParams.Builder((ServerLevel) this.level())).withParameter(LootContextParams.THIS_ENTITY, this).withParameter(LootContextParams.ORIGIN, this.position()).withParameter(LootContextParams.DAMAGE_SOURCE, damageSource).withOptionalParameter(LootContextParams.ATTACKING_ENTITY, damageSource.getEntity()).withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, damageSource.getDirectEntity());
-            if (this.lastHurtByPlayer != null) {
-                lootparams$builder = lootparams$builder.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, this.lastHurtByPlayer).withLuck(this.lastHurtByPlayer.getLuck());
+            Player killerPlayer = this.getLastHurtByPlayer();
+            if (killerPlayer != null) {
+                lootparams$builder = lootparams$builder.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, killerPlayer).withLuck(killerPlayer.getLuck());
             }
             LootParams lootparams = lootparams$builder.create(LootContextParamSets.ENTITY);
             loottable.getRandomItems(lootparams, this.getLootTableSeed(), deathItems::add);
@@ -355,7 +356,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     }
 
     @Override
-    public ItemEntity spawnAtLocation(ItemStack stack) {
+    public ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack stack) {
         ItemEntity itementity = new ItemEntity(this.level(), this.getX(), this.getY() + (double) 1, this.getZ(), stack);
         if (itementity != null) {
             Vec3 centerOfMob = this.position().add(3.0F - 6.0F * random.nextFloat(), 4, 3.0F - 6.0F * random.nextFloat());
@@ -371,7 +372,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     }
 
     @Override
-    protected void dropFromLootTable(DamageSource damageSource, boolean b) {
+    protected void dropFromLootTable(ServerLevel level, DamageSource damageSource, boolean b) {
 
     }
 
@@ -391,7 +392,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                     this.setEnraged(false);
                 }
             }
-            if ((this.horizontalCollision || this.isInWater()) || net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this)) {
+            if ((this.horizontalCollision || this.isInWater()) || (this.level() instanceof ServerLevel sl && net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this))) {
                 AABB aabb = this.getBoundingBox().inflate(0.2D);
                 if (this.getAnimation() == ANIMATION_JUMP && this.getAnimationTick() > 24 && this.onGround()) {
                     return;
@@ -525,7 +526,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     }
 
     @Override
-    public boolean hurt(DamageSource damageSource, float damageAmount) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float damageAmount) {
         if (reducedDamageTicks > 0) {
             damageAmount *= 0.35F;
         }
@@ -538,15 +539,16 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         if (damageSource.getEntity() instanceof Warden) {
             damageAmount *= 0.25F;
         }
-        boolean prev = super.hurt(damageSource, damageAmount);
+        boolean prev = super.hurtServer(level, damageSource, damageAmount);
         if (prev && reducedDamageTicks == 0) {
             reducedDamageTicks = 10;
         }
         return prev;
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
-        return damageSource.is(DamageTypes.IN_WALL) | super.isInvulnerableTo(damageSource);
+    @Override
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+        return damageSource.is(DamageTypes.IN_WALL) | super.isInvulnerableTo(level, damageSource);
     }
 
     private void scareMobs() {
@@ -608,11 +610,11 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         VoronoiGenerator.VoronoiInfo info = VORONOI_GENERATOR.get2(blockPos.getX() * sampleScale, blockPos.getZ() * sampleScale);
         boolean flag = false;
         if (info.distance1() - sampleScale * 4 < info.distance()) {
-            if(net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this)){
+            if(this.level() instanceof ServerLevel sl && net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this)){
                 int y = blockPos.getY();
                 for (int i = 0; i <= depth; i++) {
                     BlockState state = level().getBlockState(blockPos);
-                    if (blockPos.getY() <= level().getMinBuildHeight() || state.is(ACTagRegistry.UNMOVEABLE) || state.is(ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get())) {
+                    if (blockPos.getY() <= level().getMinY() || state.is(ACTagRegistry.UNMOVEABLE) || state.is(ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get())) {
                         break;
                     } else {
                         if (i < depth && !state.is(ACTagRegistry.REGENERATES_AFTER_PRIMORDIAL_BOSS_FIGHT)) {
@@ -633,7 +635,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     }
 
     private boolean canFissureMoveThrough(BlockPos.MutableBlockPos blockPos) {
-        if (blockPos.getY() <= level().getMinBuildHeight()) {
+        if (blockPos.getY() <= level().getMinY()) {
             return false;
         } else {
             BlockState state = level().getBlockState(blockPos);
@@ -685,7 +687,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                 if (!prev) {
                     worldData.setFirstPrimordialBossDefeatTimestamp(level().getGameTime());
                     if (level() instanceof ServerLevel serverLevel) {
-                        serverLevel.getPlayers(EntitySelector.NO_SPECTATORS).forEach(serverPlayer -> serverPlayer.displayClientMessage(Component.translatable("entity.alexscaves.luxtructosaurus.slain_message").withStyle(ChatFormatting.GOLD), true));
+                        serverLevel.getPlayers(EntitySelector.NO_SPECTATORS).forEach(serverPlayer -> serverPlayer.sendSystemMessage(Component.translatable("entity.alexscaves.luxtructosaurus.slain_message").withStyle(ChatFormatting.GOLD), true));
                     }
                 }
             }

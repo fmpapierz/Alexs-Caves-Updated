@@ -21,22 +21,25 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.*;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import java.util.function.Consumer;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -54,31 +57,16 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
         super(new Item.Properties().stacksTo(1));
     }
 
-    @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
     public static boolean hasCharge(ItemStack stack) {
         return getCharge(stack) < MAX_CHARGE;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemstack = player.getItemInHand(interactionHand);
         if (hasCharge(itemstack)) {
             player.startUsingItem(interactionHand);
             player.playSound(ACSoundRegistry.RAYGUN_START.get());
-            return InteractionResultHolder.consume(itemstack);
+            return InteractionResult.CONSUME;
         } else {
             ItemStack ammo = findAmmo(player);
             boolean flag = player.isCreative();
@@ -92,7 +80,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
             } else {
                 player.level().playSound((Player) null, player.getX(), player.getY(), player.getZ(), ACSoundRegistry.RAYGUN_EMPTY.get(), player.getSoundSource(), 1.0F, 1.0F);
             }
-            return InteractionResultHolder.fail(itemstack);
+            return InteractionResult.FAIL;
         }
     }
 
@@ -109,8 +97,8 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
         return ItemStack.EMPTY;
     }
 
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.NONE;
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.NONE;
     }
 
     @Override
@@ -118,8 +106,8 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
         return 72000;
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @javax.annotation.Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
         boolean using = entity instanceof LivingEntity living && living.getUseItem().equals(stack);
         int useTime = getUseTime(stack);
         if(!level.isClientSide()){
@@ -136,7 +124,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
             }
         }else{
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            if (tag.getInt("PrevUseTime") != tag.getInt("UseTime")) {
+            if (tag.getIntOr("PrevUseTime", 0) != tag.getIntOr("UseTime", 0)) {
                 tag.putInt("PrevUseTime", getUseTime(stack));
                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             }
@@ -234,7 +222,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
             int radiationLevel = gamma ? IrradiatedEffect.BLUE_LEVEL : 0;
             for (Entity entity : level.getEntities(living, hitBox, Entity::canBeHitByProjectile)) {
                 if (!entity.is(living) && !entity.isAlliedTo(living) && !living.isAlliedTo(entity) && !living.isPassengerOfSameVehicle(entity)) {
-                    boolean flag = entity instanceof TremorzillaEntity || entity.hurt(ACDamageTypes.causeRaygunDamage(level.registryAccess(), living), gamma ? 2F : 1.5F);
+                    boolean flag = entity instanceof TremorzillaEntity || entity.hurtServer((ServerLevel) level, ACDamageTypes.causeRaygunDamage(level.registryAccess(), living), gamma ? 2F : 1.5F);
                     if (flag && entity instanceof LivingEntity livingEntity && !livingEntity.getType().is(ACTagRegistry.RESISTS_RADIATION)) {
                         if (livingEntity.addEffect(new MobEffectInstance(ACEffectRegistry.IRRADIATED, 800, radiationLevel))) {
                             AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), living.getId(), gamma ? 4 : 0, 800));
@@ -266,12 +254,12 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
 
     public static int getUseTime(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("UseTime");
+        return compoundtag.getIntOr("UseTime", 0);
     }
 
     public static int getCharge(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("ChargeUsed");
+        return compoundtag.getIntOr("ChargeUsed", 0);
     }
 
     public static void setCharge(ItemStack stack, int charge) {
@@ -283,7 +271,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
     public static Vec3 getRayPosition(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (compoundtag.contains("RayX")) {
-            return new Vec3(compoundtag.getDouble("RayX"), compoundtag.getDouble("RayY"), compoundtag.getDouble("RayZ"));
+            return new Vec3(compoundtag.getDoubleOr("RayX", 0D), compoundtag.getDoubleOr("RayY", 0D), compoundtag.getDoubleOr("RayZ", 0D));
         } else {
             return Vec3.ZERO;
         }
@@ -291,8 +279,8 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
 
     public static float getLerpedUseTime(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        float prev = (float) compoundtag.getInt("PrevUseTime");
-        float current = (float) compoundtag.getInt("UseTime");
+        float prev = (float) compoundtag.getIntOr("PrevUseTime", 0);
+        float current = (float) compoundtag.getIntOr("UseTime", 0);
         return prev + f * (current - prev);
     }
 
@@ -300,24 +288,25 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
     public static Vec3 getLerpedRayPosition(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (!compoundtag.isEmpty()) {
-            double prevX = (float) compoundtag.getDouble("PrevRayX");
-            double x = (float) compoundtag.getDouble("RayX");
-            double prevY = (float) compoundtag.getDouble("PrevRayY");
-            double y = (float) compoundtag.getDouble("RayY");
-            double prevZ = (float) compoundtag.getDouble("PrevRayZ");
-            double z = (float) compoundtag.getDouble("RayZ");
+            double prevX = (float) compoundtag.getDoubleOr("PrevRayX", 0D);
+            double x = (float) compoundtag.getDoubleOr("RayX", 0D);
+            double prevY = (float) compoundtag.getDoubleOr("PrevRayY", 0D);
+            double y = (float) compoundtag.getDoubleOr("RayY", 0D);
+            double prevZ = (float) compoundtag.getDoubleOr("PrevRayZ", 0D);
+            double z = (float) compoundtag.getDoubleOr("RayZ", 0D);
             return new Vec3(prevX + f * (x - prevX), prevY + f * (y - prevY), prevZ + f * (z - prevZ));
         } else {
             return null;
         }
     }
 
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity player, int useTimeLeft) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity player, int useTimeLeft) {
         super.releaseUsing(stack, level, player, useTimeLeft);
         if (level.isClientSide()) {
             AlexsCaves.sendMSGToServer(new UpdateItemTagMessage(player.getId(), stack));
         }
         AlexsCaves.PROXY.clearSoundCacheFor(player);
+        return true;
     }
 
     public boolean isBarVisible(ItemStack stack) {
@@ -336,10 +325,10 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         if (getCharge(stack) != 0) {
             String chargeLeft = "" + (int) (MAX_CHARGE - getCharge(stack));
-            tooltip.add(Component.translatable("item.alexscaves.raygun.charge", chargeLeft, MAX_CHARGE).withStyle(ChatFormatting.GREEN));
+            tooltip.accept(Component.translatable("item.alexscaves.raygun.charge", chargeLeft, MAX_CHARGE).withStyle(ChatFormatting.GREEN));
         }
     }
 

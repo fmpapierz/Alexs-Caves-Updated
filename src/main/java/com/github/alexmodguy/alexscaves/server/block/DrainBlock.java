@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Tuple;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -133,24 +133,24 @@ public class DrainBlock extends TransparentBlock {
 
     private BlockPos findHighestWater(Level level, BlockPos pos) {
         BlockPos highest = pos;
-        Queue<Tuple<BlockPos, Integer>> queue = Lists.newLinkedList();
-        queue.add(new Tuple<>(pos, 0));
+        Queue<Pair<BlockPos, Integer>> queue = Lists.newLinkedList();
+        queue.add(Pair.of(pos, 0));
         int i = 0;
         int maxDist = 5;
         while (!queue.isEmpty()) {
-            Tuple<BlockPos, Integer> tuple = queue.poll();
-            BlockPos blockpos = tuple.getA();
+            Pair<BlockPos, Integer> tuple = queue.poll();
+            BlockPos blockpos = tuple.getFirst();
             if (blockpos.getY() > highest.getY()) {
                 highest = blockpos;
             }
-            int j = tuple.getB();
+            int j = tuple.getSecond();
             for (Direction direction : FIND_WATER_DIRECTIONS) {
                 BlockPos blockpos1 = blockpos.relative(direction);
                 BlockState blockstate = level.getBlockState(blockpos1);
                 if (!blockstate.getFluidState().isEmpty() && !(blockstate.getBlock() instanceof SimpleWaterloggedBlock)) {
                     ++i;
                     if (j < maxDist) {
-                        queue.add(new Tuple<>(blockpos1, j + 1));
+                        queue.add(Pair.of(blockpos1, j + 1));
                     }
                 }
             }
@@ -188,16 +188,16 @@ public class DrainBlock extends TransparentBlock {
     }
 
     private int removeWaterBreadthFirstSearch(Level level, BlockPos pos) {
-        Queue<Tuple<BlockPos, Integer>> queue = Lists.newLinkedList();
-        queue.add(new Tuple<>(pos, 0));
+        Queue<Pair<BlockPos, Integer>> queue = Lists.newLinkedList();
+        queue.add(Pair.of(pos, 0));
         int i = 0;
         int fullBlocks = 0;
         FluidState lastFluidState = null;
         while (!queue.isEmpty()) {
-            Tuple<BlockPos, Integer> tuple = queue.poll();
-            BlockPos blockpos = tuple.getA();
+            Pair<BlockPos, Integer> tuple = queue.poll();
+            BlockPos blockpos = tuple.getFirst();
             BlockState state = level.getBlockState(blockpos);
-            int j = tuple.getB();
+            int j = tuple.getSecond();
             if (!state.getFluidState().isEmpty()) {
                 fullBlocks++;
                 if (state.getBlock() instanceof BucketPickup) {
@@ -221,7 +221,7 @@ public class DrainBlock extends TransparentBlock {
                     fullBlocks++;
                     level.setBlockAndUpdate(blockpos1, blockstate.setValue(BlockStateProperties.WATERLOGGED, false));
                     if (j < MAX_FLUID_SPREAD) {
-                        queue.add(new Tuple<>(blockpos1, j + 1));
+                        queue.add(Pair.of(blockpos1, j + 1));
                     }
                 } else if (blockstate.getBlock() instanceof BucketPickup) {
                     if (!fluidstate.isEmpty()) {
@@ -231,7 +231,7 @@ public class DrainBlock extends TransparentBlock {
                     fullBlocks++;
                     ((BucketPickup) blockstate.getBlock()).pickupBlock(null, level, blockpos1, blockstate);
                     if (j < MAX_FLUID_SPREAD) {
-                        queue.add(new Tuple<>(blockpos1, j + 1));
+                        queue.add(Pair.of(blockpos1, j + 1));
                     }
                 } else if (blockstate.getBlock() instanceof LiquidBlock) {
                     if (!fluidstate.isEmpty()) {
@@ -243,7 +243,7 @@ public class DrainBlock extends TransparentBlock {
                         fullBlocks++;
                     }
                     if (j < MAX_FLUID_SPREAD) {
-                        queue.add(new Tuple<>(blockpos1, j + 1));
+                        queue.add(Pair.of(blockpos1, j + 1));
                     }
                 } else if (blockstate.is(ACTagRegistry.DRAIN_BREAKS)) {
                     if (!fluidstate.isEmpty()) {
@@ -257,7 +257,7 @@ public class DrainBlock extends TransparentBlock {
                     level.setBlockAndUpdate(blockpos1, Blocks.AIR.defaultBlockState());
                     ++i;
                     if (j < MAX_FLUID_SPREAD) {
-                        queue.add(new Tuple<>(blockpos1, j + 1));
+                        queue.add(Pair.of(blockpos1, j + 1));
                     }
                 }
             }

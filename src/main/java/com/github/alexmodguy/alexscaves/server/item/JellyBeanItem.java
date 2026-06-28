@@ -8,10 +8,8 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.stats.Stats;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffectUtil;
@@ -35,7 +33,7 @@ public class JellyBeanItem extends PotionItem {
 
     public static int getBeanColor(ItemStack stack) {
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        if (customData.copyTag().getBoolean("Rainbow")) {
+        if (customData.copyTag().getBooleanOr("Rainbow", false)) {
             float hue = (System.currentTimeMillis() % 4000) / 4000f;
             int rainbow = Color.HSBtoRGB(hue, 1f, 0.8f);
             return rainbow;
@@ -50,20 +48,6 @@ public class JellyBeanItem extends PotionItem {
     @Override
     public int getUseDuration(ItemStack itemStack, LivingEntity entity) {
         return 16;
-    }
-
-    @Override
-    public String getDescriptionId() {
-        return this.getOrCreateDescriptionId();
-    }
-
-    @Override
-    public String getDescriptionId(ItemStack itemStack) {
-        return this.getDescriptionId();
-    }
-
-    public SoundEvent getDrinkingSound() {
-        return SoundEvents.GENERIC_EAT;
     }
 
     @Override
@@ -85,7 +69,7 @@ public class JellyBeanItem extends PotionItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack itemStack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flags) {
+    public void appendHoverText(ItemStack itemStack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flags) {
         PotionContents potionContents = itemStack.get(DataComponents.POTION_CONTENTS);
         if (potionContents == null) {
             return;
@@ -103,25 +87,25 @@ public class JellyBeanItem extends PotionItem {
                 mutablecomponent = Component.translatable("potion.withDuration", mutablecomponent, MobEffectUtil.formatDuration(mobeffectinstance, 1.0F, context.tickRate()));
             }
 
-            tooltip.add(Component.translatable("item.alexscaves.jelly_bean.desc", mutablecomponent.withStyle(mobeffect.getCategory().getTooltipFormatting())).withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("item.alexscaves.jelly_bean.desc", mutablecomponent.withStyle(mobeffect.getCategory().getTooltipFormatting())).withStyle(ChatFormatting.GRAY));
         }
     }
 
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity living) {
-        if (!level.isClientSide()) {
+        if (level instanceof ServerLevel serverLevel) {
             PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
             if (potionContents != null) {
                 for (MobEffectInstance mobeffectinstance : potionContents.getAllEffects()) {
                     MobEffect mobeffect = mobeffectinstance.getEffect().value();
                     Player player = living instanceof Player ? (Player)living : null;
-                    if (mobeffect.isInstantenous()) {
-                        mobeffect.applyInstantenousEffect(player, player, living, mobeffectinstance.getAmplifier(), 1.0D);
+                    if (mobeffect.isInstantaneous()) {
+                        mobeffect.applyInstantaneousEffect(serverLevel, player, player, living, mobeffectinstance.getAmplifier(), 1.0D);
                     } else {
                         living.addEffect(new MobEffectInstance(mobeffectinstance));
                     }
                 }
             }
         }
-        return living.eat(level, stack);
+        return super.finishUsingItem(stack, level, living);
     }
 }

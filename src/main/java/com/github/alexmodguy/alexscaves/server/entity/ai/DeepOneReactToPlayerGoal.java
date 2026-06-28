@@ -121,7 +121,7 @@ public class DeepOneReactToPlayerGoal extends Goal {
         }
         deepOne.setSoundsAngry(reaction == DeepOneReaction.AGGRESSIVE);
         if (!deepOne.getNavigation().isDone() && (moveTarget == null || moveTarget.y < deepOne.getY() + 2)) {
-            deepOne.setDeepOneSwimming(!deepOne.onGround() && deepOne.isInWaterOrBubble());
+            deepOne.setDeepOneSwimming(!deepOne.onGround() && deepOne.isInWater());
         }
     }
 
@@ -206,7 +206,7 @@ public class DeepOneReactToPlayerGoal extends Goal {
             }
             if (moveTarget != null && moveTarget.distanceTo(deepOne.position()) > 3 && (isBeingLookedAt || distance >= 12)) {
                 if (moveTarget.y > deepOne.getY() + 1) {
-                    deepOne.setDeepOneSwimming(deepOne.isInWaterOrBubble());
+                    deepOne.setDeepOneSwimming(deepOne.isInWater());
                 }
                 float mageUp = deepOne instanceof DeepOneMageEntity ? 2 : 0;
                 deepOne.getNavigation().moveTo(moveTarget.x, moveTarget.y + mageUp, moveTarget.z, isBeingLookedAt ? 2F : 1F);

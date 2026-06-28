@@ -30,10 +30,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -69,11 +71,11 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
         builder.define(ALT_SKIN, 0);
     }
 
-    public static boolean checkPrehistoricSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, MobSpawnType mobType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkPrehistoricSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, EntitySpawnReason mobType, BlockPos pos, RandomSource randomSource) {
         return levelAccessor.getBlockState(pos.below()).is(ACTagRegistry.DINOSAURS_SPAWNABLE_ON) && levelAccessor.getFluidState(pos).isEmpty() && levelAccessor.getFluidState(pos.below()).isEmpty();
     }
 
-    public static boolean checkPrehistoricPostBossSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, MobSpawnType mobType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkPrehistoricPostBossSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, EntitySpawnReason mobType, BlockPos pos, RandomSource randomSource) {
         if (checkPrehistoricSpawnRules(type, levelAccessor, mobType, pos, randomSource) && levelAccessor instanceof ServerLevel serverLevel) {
             ACWorldData data = ACWorldData.get(serverLevel);
             return data != null && data.isPrimordialBossDefeatedOnce();
@@ -178,20 +180,20 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
         super.travel(vec3d);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Command", this.getCommand());
         compound.putBoolean("Egg", this.hasEgg());
         compound.putInt("AltSkin", this.getAltSkin());
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setCommand(compound.getInt("Command"));
-        this.setHasEgg(compound.getBoolean("Egg"));
-        int altSkin = compound.getInt("AltSkin");
+        this.setCommand(compound.getIntOr("Command", 0));
+        this.setHasEgg(compound.getBooleanOr("Egg", false));
+        int altSkin = compound.getIntOr("AltSkin", 0);
         //compatibility with pre 1.1.0 saves
-        if (compound.contains("Retro") && compound.getBoolean("Retro")) {
+        if (compound.getBooleanOr("Retro", false)) {
             altSkin = 1;
         }
         this.setAltSkin(altSkin);
@@ -220,7 +222,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
     }
 
     public void onLayEggTick(BlockPos belowEgg, int time) {
-        this.walkAnimation.update(0.5F, 0.4F);
+        this.walkAnimation.update(0.5F, 0.4F, this.isBaby() ? 3.0F : 1.0F);
         this.level().broadcastEntityEvent(this, (byte) 77);
     }
 
@@ -241,7 +243,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                 BlockState groundState = this.level().getBlockState(ground.below());
                 if (groundState.isSolid()) {
                     if (level().isClientSide()) {
-                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, this.getX() + extraX, ground.getY(), this.getZ() + extraZ, motionX, motionY, motionZ);
+                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, false, this.getX() + extraX, ground.getY(), this.getZ() + extraZ, motionX, motionY, motionZ);
                     }
                 }
             }
@@ -308,7 +310,9 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                     if (this.getCommand() == 3) {
                         this.setCommand(0);
                     }
-                    player.displayClientMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+                    if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                        serverPlayer.sendSystemMessage(Component.translatable("entity.alexscaves.all.command_" + this.getCommand(), this.getName()), true);
+                    }
                     boolean sit = this.getCommand() == 1;
                     if (sit) {
                         this.setOrderedToSit(true);
@@ -318,7 +322,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                     return InteractionResult.SUCCESS;
                 } else if (canOwnerMount(player)) {
                     if (this.getType() == ACEntityRegistry.SUBTERRANODON.get() && this.canAddPassenger(player)) {
-                        this.moveTo(this.getX(), this.getY() + player.getBbHeight() + 0.5F, this.getZ());
+                        this.snapTo(this.getX(), this.getY() + player.getBbHeight() + 0.5F, this.getZ());
                     }
                     if (!level().isClientSide() && player.startRiding(this)) {
                         return InteractionResult.CONSUME;
@@ -330,8 +334,8 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
         return type;
     }
 
-    public boolean startRiding(Entity entity, boolean force) {
-        boolean flag = super.startRiding(entity, force);
+    public boolean startRiding(Entity entity, boolean force, boolean sendEvent) {
+        boolean flag = super.startRiding(entity, force, sendEvent);
         if (flag && entity instanceof AbstractMinecart) {
             List<EntityType> nearbyDinosaurEntityTypes = new ArrayList<>();
             double advancementRange = 30.0D;
@@ -353,7 +357,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
     }
 
     @Override
-    public boolean isAlliedTo(Entity entityIn) {
+    protected boolean considersEntityAsAlly(Entity entityIn) {
         if (this.isTame()) {
             LivingEntity livingentity = this.getOwner();
             if (entityIn == livingentity) {
@@ -366,7 +370,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                 return livingentity.isAlliedTo(entityIn);
             }
         }
-        return super.isAlliedTo(entityIn);
+        return super.considersEntityAsAlly(entityIn);
     }
 
     public boolean canOwnerMount(Player player) {

@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 import javax.annotation.Nullable;
 
-public class SodaBottleProcessor extends StructureProcessor {
+public class SodaBottleProcessor implements StructureProcessor {
 
     public static final SodaBottleProcessor INSTANCE = new SodaBottleProcessor();
 
@@ -28,7 +28,7 @@ public class SodaBottleProcessor extends StructureProcessor {
     }
 
     @Nullable
-    public StructureTemplate.StructureBlockInfo processBlock(LevelReader levelReader, BlockPos blockPosUnused, BlockPos pos, StructureTemplate.StructureBlockInfo relativeInfo, StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
+    public StructureTemplate.StructureBlockInfo processBlock(LevelReader levelReader, BlockPos blockPosUnused, BlockPos pos, BlockPos templateRelativePos, StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
         BlockState in = info.state();
         if(in.is(Blocks.PURPLE_CONCRETE)){
             return new StructureTemplate.StructureBlockInfo(info.pos(), ACBlockRegistry.PURPLE_SODA.get().defaultBlockState(), info.nbt());
@@ -39,7 +39,7 @@ public class SodaBottleProcessor extends StructureProcessor {
     }
 
     @Override
-    protected StructureProcessorType<?> getType() {
-        return ACStructureProcessorRegistry.UNDERGROUND_CABIN.get();
+    public MapCodec<? extends StructureProcessor> codec() {
+        return CODEC;
     }
 }

@@ -85,11 +85,11 @@ public class GrottoceratopsEntity extends DinosaurEntity implements IAnimatedEnt
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this, GrottoceratopsEntity.class)).setAlertOthers());
     }
 
-    public boolean hurt(DamageSource damageSource, float f) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float f) {
         if (damageSource.getDirectEntity() instanceof VallumraptorEntity) {
             f *= 0.75F;
         }
-        return super.hurt(damageSource, f);
+        return super.hurtServer(level, damageSource, f);
     }
 
     public void tick() {
@@ -155,7 +155,7 @@ public class GrottoceratopsEntity extends DinosaurEntity implements IAnimatedEnt
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mob) {
-        return ACEntityRegistry.GROTTOCERATOPS.get().create(level);
+        return ACEntityRegistry.GROTTOCERATOPS.get().create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
     }
 
     @Override
@@ -208,7 +208,7 @@ public class GrottoceratopsEntity extends DinosaurEntity implements IAnimatedEnt
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, flying ? this.getY() - this.yo : 0, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 8.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, this.isBaby() ? 3.0F : 1.0F);
     }
 
 

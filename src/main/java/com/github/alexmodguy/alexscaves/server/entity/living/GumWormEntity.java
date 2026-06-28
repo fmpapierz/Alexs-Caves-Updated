@@ -33,13 +33,14 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -67,7 +68,8 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     private static final EntityDataAccessor<Boolean> TEMP_SUMMON = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<BlockPos>> GOBTHUMPER_POS = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Integer> RIDING_SEGMENT_ID = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> RIDING_SEGMENT_UUID = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID ridingSegmentUUID;
     private static final EntityDataAccessor<Integer> LEFT_HOOK_ID = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> RIGHT_HOOK_ID = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> RIDER_LEAP_TIME = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.INT);
@@ -75,15 +77,6 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> VALID_RIDER = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> RETURNING_TO_GROUND = SynchedEntityData.defineId(GumWormEntity.class, EntityDataSerializers.BOOLEAN);
-    private int lSteps;
-    private double lx;
-    private double ly;
-    private double lz;
-    private double lyr;
-    private double lxr;
-    private double lxd;
-    private double lyd;
-    private double lzd;
     private double surfaceY;
     private float prevZRot;
     private float zRot;
@@ -136,7 +129,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.GRAVITY, 0.15D).add(Attributes.MAX_HEALTH, 150.0D).add(Attributes.ARMOR, 10.0D).add(Attributes.ATTACK_DAMAGE, 9.0D).add(Attributes.FOLLOW_RANGE, 128.0D);
     }
 
-    public static boolean checkGumWormSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkGumWormSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(6) == 0;
     }
 
@@ -150,7 +143,6 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         builder.define(TEMP_SUMMON, false);
         builder.define(GOBTHUMPER_POS, Optional.empty());
         builder.define(RIDING_SEGMENT_ID, -1);
-        builder.define(RIDING_SEGMENT_UUID, Optional.empty());
         builder.define(LEFT_HOOK_ID, -1);
         builder.define(RIGHT_HOOK_ID, -1);
         builder.define(RIDER_LEAP_TIME_MAX, 1);
@@ -235,17 +227,6 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             this.zRot = Mth.approachDegrees(this.zRot, 0, 2);
         }
         if (level().isClientSide()) {
-            if (this.lSteps > 0) {
-                double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
-                double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
-                double d7 = this.getZ() + (this.lz - this.getZ()) / (double) this.lSteps;
-                this.setYRot(Mth.wrapDegrees((float) this.lyr));
-                this.setXRot(this.getXRot() + (float) (this.lxr - (double) this.getXRot()) / (float) this.lSteps);
-                --this.lSteps;
-                this.setPos(d5, d6, d7);
-            } else {
-                this.reapplyPosition();
-            }
             if(this.isDigging() && isAlive()){
                 AlexsCaves.PROXY.playWorldSound(this, (byte) 17);
             }
@@ -483,7 +464,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
                 float upOrDown = 0.4F;
                 if(surfaceY < worldHeight + 1.0F){
                     upOrDown = 0.8F;
-                }else if(this.getY() > level().getMinBuildHeight() + 3.0F){
+                }else if(this.getY() > level().getMinY() + 3.0F){
                     upOrDown = -0.1F;
                 }
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.9).add(0, upOrDown, 0));
@@ -591,24 +572,24 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     protected void dropAllDeathLoot(ServerLevel serverLevel, DamageSource damageSource) {
         this.captureDrops(new java.util.ArrayList<>());
 
-        boolean flag = this.lastHurtByPlayerTime > 0;
-        if (this.shouldDropLoot() && serverLevel.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
-            this.dropFromLootTable(damageSource, flag);
+        boolean flag = this.lastHurtByPlayerMemoryTime > 0;
+        if (this.shouldDropLoot(serverLevel) && serverLevel.getGameRules().get(GameRules.MOB_DROPS)) {
+            this.dropFromLootTable(serverLevel, damageSource, flag);
             this.dropCustomDeathLoot(serverLevel, damageSource, flag);
         }
 
-        this.dropEquipment();
-        this.dropExperience(damageSource.getEntity());
+        this.dropEquipment(serverLevel);
+        this.dropExperience(serverLevel, damageSource.getEntity());
 
         Collection<ItemEntity> drops = captureDrops(null);
-        if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(this, damageSource, drops, lastHurtByPlayerTime > 0)){
+        if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(this, damageSource, drops, lastHurtByPlayerMemoryTime > 0)){
             drops.forEach(e -> dropItemAtSurface(e));
         }
     }
 
     private void dropItemAtSurface(ItemEntity itementity) {
         BlockPos pos = itementity.blockPosition();
-        while (level().getBlockState(pos).isSolid() && pos.getY() < level().getMaxBuildHeight()){
+        while (level().getBlockState(pos).isSolid() && pos.getY() < level().getMaxY()){
             pos = pos.above();
         }
         itementity.setPos(itementity.getX(), pos.getY() + 0.2F, itementity.getZ());
@@ -624,8 +605,8 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         DamageSource damageSource = this.damageSources().mobAttack(this);
         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, hurtBox, EntitySelector.NO_CREATIVE_OR_SPECTATOR)) {
             if (!living.is(this) && !living.isAlliedTo(this) && !isRidingPlayer(living) && living.getType() != this.getType()) {
-                if (living.hurt(damageSource, damageAmount)) {
-                    living.knockback(knockbackAmount, this.getX() - living.getX(), this.getZ() - living.getZ());
+                if (this.level() instanceof ServerLevel serverLevel && living.hurtServer(serverLevel, damageSource, damageAmount)) {
+                    living.knockback(knockbackAmount, this.getX() - living.getX(), this.getZ() - living.getZ(), damageSource, 0.0F);
                 }
                 if (target != null && living.is(target)) {
                     attackedMainTarget = true;
@@ -658,28 +639,14 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             BlockPos lightPos = BlockPos.containing(this.getX(), surfaceY - 1.0F, this.getZ());
             BlockState state = level().getBlockState(lightPos);
             if (!state.isAir()) {
-                level().addParticle(new BlockParticleOption(ACParticleRegistry.BIG_BLOCK_DUST.get(), state), true, this.getRandomX(0.8F), surfaceY + random.nextFloat(), this.getRandomZ(0.8F), (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F);
+                level().addParticle(new BlockParticleOption(ACParticleRegistry.BIG_BLOCK_DUST.get(), state), true, false, this.getRandomX(0.8F), surfaceY + random.nextFloat(), this.getRandomZ(0.8F), (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F);
             }
         }
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yr, float xr, int steps) {
-        this.lx = x;
-        this.ly = y;
-        this.lz = z;
-        this.lyr = yr;
-        this.lxr = xr;
-        this.lSteps = steps;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
-    }
-
-    @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
+    public void lerpMotion(Vec3 movement) {
+        this.setDeltaMovement(movement);
     }
     public boolean getZRotDirection() {
         return this.entityData.get(Z_ROT_DIRECTION);
@@ -779,11 +746,11 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     
     @Nullable
     public UUID getRidingSegmentUUID() {
-        return this.entityData.get(RIDING_SEGMENT_UUID).orElse(null);
+        return this.ridingSegmentUUID;
     }
 
     public void setRidingSegmentUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(RIDING_SEGMENT_UUID, Optional.ofNullable(uniqueId));
+        this.ridingSegmentUUID = uniqueId;
     }
 
     public void setHookId(boolean left, int id){
@@ -814,7 +781,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     private Vec3 calculateLightAbovePosition() {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         mutableBlockPos.set(this.getBlockX(), this.getBlockY() - 1, this.getBlockZ());
-        while (mutableBlockPos.getY() < level().getMaxBuildHeight() && level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
+        while (mutableBlockPos.getY() < level().getMaxY() && level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
             mutableBlockPos.move(0, 1, 0);
         }
         return new Vec3(this.getX(), mutableBlockPos.getY(), this.getZ());
@@ -823,7 +790,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     private double calculateSurfaceY() {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         mutableBlockPos.set(Math.round(surfacePosition.x), Math.max(surfacePosition.y, this.getY(1.0F)) + 2, Math.round(surfacePosition.z));
-        while (mutableBlockPos.getY() > level().getMinBuildHeight() && !level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
+        while (mutableBlockPos.getY() > level().getMinY() && !level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
             mutableBlockPos.move(0, -1, 0);
         }
         return 1D + mutableBlockPos.getY();
@@ -835,8 +802,8 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
 
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
-        if (reason == MobSpawnType.NATURAL) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+        if (reason == EntitySpawnReason.NATURAL) {
             doInitialPosing(level);
         }
         GumWormSegmentEntity.createWormSegmentsFor(this, 15 + random.nextInt(5));
@@ -846,7 +813,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     private void doInitialPosing(LevelAccessor world) {
         BlockPos down = this.blockPosition().below();
         int downCount = 0;
-        while (!world.getBlockState(down).isAir()  && downCount < 10 && down.getY() > world.getMinBuildHeight()) {
+        while (!world.getBlockState(down).isAir()  && downCount < 10 && down.getY() > world.getMinY()) {
             down = down.below();
             downCount++;
         }
@@ -854,7 +821,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         BlockPos gobthumperPos = getGobthumperPos();
         if (gobthumperPos != null) {
@@ -863,21 +830,19 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             compoundTag.putInt("GobthumperZ", gobthumperPos.getZ());
         }
         if (this.getRidingSegmentUUID() != null) {
-            compoundTag.putUUID("RidingSegmentUUID", this.getRidingSegmentUUID());
+            compoundTag.store("RidingSegmentUUID", net.minecraft.core.UUIDUtil.CODEC, this.getRidingSegmentUUID());
         }
         compoundTag.putBoolean("TempSummon", this.isTempSummon());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        if (compoundTag.contains("GobthumperX") && compoundTag.contains("GobthumperY") && compoundTag.contains("GobthumperZ")) {
-            this.setGobthumperPos(new BlockPos(compoundTag.getInt("GobthumperX"), compoundTag.getInt("GobthumperY"), compoundTag.getInt("GobthumperZ")));
+        if (compoundTag.getInt("GobthumperX").isPresent() && compoundTag.getInt("GobthumperY").isPresent() && compoundTag.getInt("GobthumperZ").isPresent()) {
+            this.setGobthumperPos(new BlockPos(compoundTag.getIntOr("GobthumperX", 0), compoundTag.getIntOr("GobthumperY", 0), compoundTag.getIntOr("GobthumperZ", 0)));
         }
-        if (compoundTag.hasUUID("RidingSegmentUUID")) {
-            this.setRidingSegmentUUID(compoundTag.getUUID("RidingSegmentUUID"));
-        }
-        this.setTempSummon(compoundTag.getBoolean("TempSummon"));
+        compoundTag.read("RidingSegmentUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setRidingSegmentUUID);
+        this.setTempSummon(compoundTag.getBooleanOr("TempSummon", false));
     }
 
     @Override
@@ -937,8 +902,8 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         return !state.is(ACTagRegistry.GUM_WORM_BLOCKS_DIGGING) && state.getFluidState().isEmpty() && state.canOcclude();
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
-        return super.isInvulnerableTo(damageSource) || damageSource.is(DamageTypes.IN_WALL) || damageSource.is(DamageTypes.CACTUS) || damageSource.is(DamageTypes.DROWN) || damageSource.is(DamageTypes.FALL) || damageSource.getEntity() != null && isRidingPlayer(damageSource.getEntity());
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
+        return super.isInvulnerableTo(level, damageSource) || damageSource.is(DamageTypes.IN_WALL) || damageSource.is(DamageTypes.CACTUS) || damageSource.is(DamageTypes.DROWN) || damageSource.is(DamageTypes.FALL) || damageSource.getEntity() != null && isRidingPlayer(damageSource.getEntity());
     }
 
     @Override

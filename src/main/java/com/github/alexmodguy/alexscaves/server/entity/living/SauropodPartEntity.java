@@ -5,7 +5,10 @@ import com.github.alexmodguy.alexscaves.server.message.MultipartEntityMessage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -45,28 +48,28 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         SauropodBaseEntity parent = this.getParent();
         if (parent == null) {
             return InteractionResult.PASS;
         } else {
-            this.playSound(SoundEvents.ITEM_BREAK);
+            this.playSound(SoundEvents.ITEM_BREAK.value());
             if (player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 0));
             }
-            return parent.interact(player, hand);
+            return parent.interact(player, hand, location);
         }
     }
 
     @Override
-    public boolean save(CompoundTag tag) {
+    public boolean save(ValueOutput tag) {
         return false;
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@javax.annotation.Nullable Entity other) {
         SauropodBaseEntity parent = this.getParent();
-        return parent != null && parent.canBeCollidedWith();
+        return parent != null && parent.canBeCollidedWith(other);
     }
 
 
@@ -76,9 +79,9 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
         return parent != null && parent.isPickable();
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    public boolean isInvulnerableTo(ServerLevel level, DamageSource damageSource) {
         SauropodBaseEntity parent = this.getParent();
-        return super.isInvulnerableTo(damageSource) || parent != null && parent.isInvulnerableTo(damageSource) || damageSource.getEntity() != null && parent != null && parent.isPassengerOfSameVehicle(damageSource.getEntity());
+        return super.isInvulnerableToBase(damageSource) || parent != null && parent.isInvulnerableTo(level, damageSource) || damageSource.getEntity() != null && parent != null && parent.isPassengerOfSameVehicle(damageSource.getEntity());
     }
 
     public boolean is(Entity entityIn) {
@@ -95,22 +98,22 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput compound) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput compound) {
 
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         SauropodBaseEntity parent = this.getParent();
         if(source.is(DamageTypeTags.IS_PROJECTILE)){
             amount *= 0.33F;
         }
-        if (!this.isInvulnerableTo(source) && parent != null) {
+        if (!this.isInvulnerableTo(level, source) && parent != null) {
             Entity player = source.getEntity();
             if (player != null && !parent.isAlliedTo(player) && player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));

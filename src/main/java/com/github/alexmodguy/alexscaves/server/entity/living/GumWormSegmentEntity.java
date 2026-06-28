@@ -25,7 +25,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -41,23 +41,18 @@ import java.util.UUID;
 
 public class GumWormSegmentEntity extends Entity implements ICustomCollisions, KeybindUsingMount, PlayerRideableJumping, FlyingMount {
 
-    private static final EntityDataAccessor<Optional<UUID>> HEAD_ENTITY_UUID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID headEntityUUID;
     private static final EntityDataAccessor<Integer> HEAD_ENTITY_ID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> FRONT_ENTITY_UUID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID frontEntityUUID;
     private static final EntityDataAccessor<Integer> FRONT_ENTITY_ID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> BACK_ENTITY_UUID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID backEntityUUID;
     private static final EntityDataAccessor<Integer> BACK_ENTITY_ID = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> INDEX = SynchedEntityData.defineId(GumWormSegmentEntity.class, EntityDataSerializers.INT);
     public boolean renderHurtFlag = false;
-    private int lSteps;
-    private double lx;
-    private double ly;
-    private double lz;
-    private double lyr;
-    private double lxr;
-    private double lxd;
-    private double lyd;
-    private double lzd;
+    private final net.minecraft.world.entity.InterpolationHandler interpolation = new net.minecraft.world.entity.InterpolationHandler(this);
 
     private float prevZRot;
     private float zRot;
@@ -78,40 +73,37 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(HEAD_ENTITY_UUID, Optional.empty());
         builder.define(HEAD_ENTITY_ID, -1);
-        builder.define(FRONT_ENTITY_UUID, Optional.empty());
         builder.define(FRONT_ENTITY_ID, -1);
-        builder.define(BACK_ENTITY_UUID, Optional.empty());
         builder.define(BACK_ENTITY_ID, -1);
         builder.define(INDEX, 0);
     }
 
     @Nullable
     public UUID getBackEntityUUID() {
-        return this.entityData.get(BACK_ENTITY_UUID).orElse(null);
+        return this.backEntityUUID;
     }
 
     public void setBackEntityUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(BACK_ENTITY_UUID, Optional.ofNullable(uniqueId));
+        this.backEntityUUID = uniqueId;
     }
 
     @Nullable
     public UUID getHeadUUID() {
-        return this.entityData.get(HEAD_ENTITY_UUID).orElse(null);
+        return this.headEntityUUID;
     }
 
     public void setHeadUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(HEAD_ENTITY_UUID, Optional.ofNullable(uniqueId));
+        this.headEntityUUID = uniqueId;
     }
 
     @Nullable
     public UUID getFrontEntityUUID() {
-        return this.entityData.get(FRONT_ENTITY_UUID).orElse(null);
+        return this.frontEntityUUID;
     }
 
     public void setFrontEntityUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(FRONT_ENTITY_UUID, Optional.ofNullable(uniqueId));
+        this.frontEntityUUID = uniqueId;
     }
 
     public Entity getHeadEntity() {
@@ -153,28 +145,22 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
 
-    public void readAdditionalSaveData(CompoundTag compound) {
-        if (compound.hasUUID("HeadUUID")) {
-            this.setHeadUUID(compound.getUUID("HeadUUID"));
-        }
-        if (compound.hasUUID("FrontUUID")) {
-            this.setFrontEntityUUID(compound.getUUID("FrontUUID"));
-        }
-        if (compound.hasUUID("BackUUID")) {
-            this.setBackEntityUUID(compound.getUUID("BackUUID"));
-        }
-        this.setIndex(compound.getInt("Index"));
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
+        compound.read("HeadUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setHeadUUID);
+        compound.read("FrontUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setFrontEntityUUID);
+        compound.read("BackUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setBackEntityUUID);
+        this.setIndex(compound.getIntOr("Index", 0));
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         if (this.getHeadUUID() != null) {
-            compound.putUUID("HeadUUID", this.getHeadUUID());
+            compound.store("HeadUUID", net.minecraft.core.UUIDUtil.CODEC, this.getHeadUUID());
         }
         if (this.getFrontEntityUUID() != null) {
-            compound.putUUID("FrontUUID", this.getFrontEntityUUID());
+            compound.store("FrontUUID", net.minecraft.core.UUIDUtil.CODEC, this.getFrontEntityUUID());
         }
         if (this.getBackEntityUUID() != null) {
-            compound.putUUID("BackUUID", this.getBackEntityUUID());
+            compound.store("BackUUID", net.minecraft.core.UUIDUtil.CODEC, this.getBackEntityUUID());
         }
         compound.putInt("Index", this.getIndex());
     }
@@ -233,7 +219,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         Entity head = this.getHeadEntity();
         if (!this.isInvulnerableTo(source) && head != null) {
             head.hurt(source, amount);
@@ -241,12 +227,11 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
         return false;
     }
 
-    @Override
     public boolean isInvulnerableTo(DamageSource damageSource) {
         if(damageSource.getEntity() != null && this.getHeadEntity() instanceof GumWormEntity gumWorm && gumWorm.isRidingPlayer(damageSource.getEntity())){
             return true;
         }
-        return super.isInvulnerableTo(damageSource) || damageSource.is(DamageTypes.IN_WALL) || damageSource.is(DamageTypes.FALL);
+        return this.isInvulnerableToBase(damageSource) || damageSource.is(DamageTypes.IN_WALL) || damageSource.is(DamageTypes.FALL);
     }
 
     @Override
@@ -264,18 +249,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
                 this.renderHurtFlag = gumWorm.hurtTime > 0 || gumWorm.deathTime > 0;
                 lastZRotDirection = gumWorm.getZRotDirection();
             }
-            if (this.lSteps > 0) {
-                double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
-                double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
-                double d7 = this.getZ() + (this.lz - this.getZ()) / (double) this.lSteps;
-                double lerpRot = Mth.wrapDegrees(this.lyr - (double) this.getYRot());
-                this.setYRot(this.getYRot() + (float) lerpRot / (float) this.lSteps);
-                this.setXRot(this.getXRot() + (float) (this.lxr - (double) this.getXRot()) / (float) this.lSteps);
-                --this.lSteps;
-                this.setPos(d5, d6, d7);
-            } else {
-                this.reapplyPosition();
-            }
+            this.interpolation.interpolate();
             spawnDustParticles(false);
             Player clientPlayer = AlexsCaves.PROXY.getClientSidePlayer();
             if (clientPlayer != null && clientPlayer.isPassengerOfSameVehicle(this)) {
@@ -356,7 +330,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
         } else {
             List<Entity> list = this.level().getEntities(this, this.getBoundingBox(), EntitySelector.pushableBy(this));
             if (!list.isEmpty()) {
-                int i = this.level().getGameRules().getInt(GameRules.RULE_MAX_ENTITY_CRAMMING);
+                int i = this.level().getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
                 if (i > 0 && list.size() > i - 1 && this.random.nextInt(4) == 0) {
                     int j = 0;
 
@@ -451,7 +425,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     private Vec3 calculateLightAbovePosition() {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         mutableBlockPos.set(this.getBlockX(), this.getBlockY() - 1, this.getBlockZ());
-        while (mutableBlockPos.getY() < level().getMaxBuildHeight() && level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
+        while (mutableBlockPos.getY() < level().getMaxY() && level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
             mutableBlockPos.move(0, 1, 0);
         }
         return new Vec3(this.getX(), mutableBlockPos.getY(), this.getZ());
@@ -460,7 +434,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     private double calculateSurfaceY() {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         mutableBlockPos.set(Math.round(surfacePosition.x), Math.max(surfacePosition.y, this.getY(1.0F)) + 2, Math.round(surfacePosition.z));
-        while (mutableBlockPos.getY() > level().getMinBuildHeight() && !level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
+        while (mutableBlockPos.getY() > level().getMinY() && !level().getBlockState(mutableBlockPos).isSuffocating(level(), mutableBlockPos)) {
             mutableBlockPos.move(0, -1, 0);
         }
         return 1D + mutableBlockPos.getY();
@@ -471,7 +445,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
             BlockPos lightPos = BlockPos.containing(this.getX(), surfaceY - 1.0F, this.getZ());
             BlockState state = level().getBlockState(lightPos);
             if(!state.isAir()){
-                level().addParticle(new BlockParticleOption(ACParticleRegistry.BIG_BLOCK_DUST.get(), state), true, this.getRandomX(0.8F), surfaceY + random.nextFloat(), this.getRandomZ(0.8F), (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F);
+                level().addParticle(new BlockParticleOption(ACParticleRegistry.BIG_BLOCK_DUST.get(), state), true, false, this.getRandomX(0.8F), surfaceY + random.nextFloat(), this.getRandomZ(0.8F), (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F, (random.nextFloat() - 0.5F) * 0.2F);
             }
         }
     }
@@ -482,22 +456,13 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yr, float xr, int steps) {
-        this.lx = x;
-        this.ly = y;
-        this.lz = z;
-        this.lyr = yr;
-        this.lxr = xr;
-        this.lSteps = steps;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
+    public net.minecraft.world.entity.InterpolationHandler getInterpolation() {
+        return this.interpolation;
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
+    public void lerpMotion(Vec3 movement) {
+        this.setDeltaMovement(movement);
     }
 
     public boolean shouldRenderAtSqrDistance(double distance) {
@@ -505,7 +470,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(8.0F);
+        return this.getBoundingBox().inflate(8.0F);
     }
 
     public float getBodyZRot(float partialTicks) {
@@ -539,7 +504,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
     
     @Override
-    public void positionRider(Entity passenger, MoveFunction moveFunction) {
+    public void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
         if (this.isPassengerOfSameVehicle(passenger) && passenger instanceof LivingEntity living && !this.touchingUnloadedChunk()) {
             clampRotation(living);
             if (passenger instanceof Player && this.getHeadEntity() instanceof GumWormEntity gumWorm) {

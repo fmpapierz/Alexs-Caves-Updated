@@ -6,8 +6,9 @@ import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -19,11 +20,11 @@ public class GuanoEntity extends ThrowableItemProjectile {
     }
 
     public GuanoEntity(Level level, LivingEntity thrower) {
-        super(ACEntityRegistry.GUANO.get(), thrower, level);
+        super(ACEntityRegistry.GUANO.get(), thrower, level, new ItemStack(ACItemRegistry.GUANO.get()));
     }
 
     public GuanoEntity(Level level, double x, double y, double z) {
-        super(ACEntityRegistry.GUANO.get(), x, y, z, level);
+        super(ACEntityRegistry.GUANO.get(), x, y, z, level, new ItemStack(ACItemRegistry.GUANO.get()));
     }
 
     public void handleEntityEvent(byte message) {

@@ -25,7 +25,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
-import net.neoforged.neoforge.common.WorldWorkerManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -36,7 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
+public class CaveBiomeMapWorldWorker {
     private final Stopwatch stopwatch;
     private ItemStack map;
     private BlockPos center;
@@ -66,7 +65,6 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
         this.nextPos.set(center);
     }
 
-    @Override
     public boolean hasWork() {
         boolean ret = !complete && samples < AlexsCaves.COMMON_CONFIG.caveMapSearchAttempts.get() && !this.serverLevel.getServer().isStopped();
         if(!ret){
@@ -75,7 +73,6 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
         return ret;
     }
 
-    @Override
     public boolean doWork() {
         if (hasWork()) {
             samples++;
@@ -89,7 +86,7 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
                 nextPos.move(sampleDirection, SAMPLE_INCREMENT);
             }
 
-            int[] searchedHeights = Mth.outFromOrigin(y, serverLevel.getMinBuildHeight() + 1, serverLevel.getMaxBuildHeight(), height).toArray();
+            int[] searchedHeights = Mth.outFromOrigin(y, serverLevel.getMinY() + 1, serverLevel.getMaxY(), height).toArray();
 
             int nextBlockX = nextPos.getX();
             int nextBlockZ = nextPos.getZ();
@@ -138,14 +135,14 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
                 tag.putInt("BiomeZ", centered.getZ());
                 tag.putLong("RandomSeed", serverLevel.getRandom().nextLong());
                 tag.putBoolean("Filled", true);
-                AlexsCaves.LOGGER.info("Found {} at {} {} {} in {}s", biomeResourceKey.location(), centered.getX(), centered.getY(), centered.getZ(), stopwatch.elapsed().toSeconds());
+                AlexsCaves.LOGGER.info("Found {} at {} {} {} in {}s", biomeResourceKey.identifier(), centered.getX(), centered.getY(), centered.getZ(), stopwatch.elapsed().toSeconds());
             } else {
                 int distance = 0;
                 if (lastSampledPos != null) {
                     distance = (int) Math.sqrt(center.distSqr(lastSampledPos));
                 }
                 player.sendSystemMessage(Component.translatable("item.alexscaves.cave_map.error", distance).withStyle(ChatFormatting.RED));
-                AlexsCaves.LOGGER.info("Could not find {} after {}s", biomeResourceKey.location(), stopwatch.elapsed().toSeconds());
+                AlexsCaves.LOGGER.info("Could not find {} after {}s", biomeResourceKey.identifier(), stopwatch.elapsed().toSeconds());
             }
             tag.putBoolean("Loading", false);
             tag.remove("MapUUID");
@@ -161,7 +158,7 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
     }
 
     private static boolean verifyBiomeRespectRegistry(Level level, Biome biome, ResourceKey<Biome> matches) {
-        Optional<Registry<Biome>> biomeRegistry = level.registryAccess().registry(Registries.BIOME);
+        Optional<Registry<Biome>> biomeRegistry = level.registryAccess().lookup(Registries.BIOME);
         if (biomeRegistry.isPresent()) {
             Optional<ResourceKey<Biome>> resourceKey = biomeRegistry.get().getResourceKey(biome);
             return resourceKey.isPresent() && resourceKey.get().equals(matches);
@@ -218,7 +215,7 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
     }
 
     private void fillOutMapColors(BlockPos first, CompoundTag tag) {
-        Registry<Biome> registry = serverLevel.registryAccess().registry(Registries.BIOME).orElse(null);
+        Registry<Biome> registry = serverLevel.registryAccess().lookup(Registries.BIOME).orElse(null);
         byte[] arr = new byte[128 * 128];
         Map<Integer, Byte> biomeMap = new HashMap<>();
         ServerChunkCache cache = serverLevel.getChunkSource();
@@ -240,7 +237,7 @@ public class CaveBiomeMapWorldWorker implements WorldWorkerManager.IWorker {
                         mutableBlockPos.setY(first.getY() - 5);
                         holder1 = source.getNoiseBiome(mutableBlockPos.getX() >> 2, mutableBlockPos.getY() >> 2, mutableBlockPos.getZ() >> 2, sampler);
                     } else {
-                        for (int yUpFromBottom = serverLevel.getMinBuildHeight() + 1; yUpFromBottom < serverLevel.getSeaLevel(); yUpFromBottom += 32) {
+                        for (int yUpFromBottom = serverLevel.getMinY() + 1; yUpFromBottom < serverLevel.getSeaLevel(); yUpFromBottom += 32) {
                             mutableBlockPos.setY(yUpFromBottom);
                             holder1 = source.getNoiseBiome(mutableBlockPos.getX() >> 2, mutableBlockPos.getY() >> 2, mutableBlockPos.getZ() >> 2, sampler);
                             if (holder1.is(biomeResourceKey)) {

@@ -8,7 +8,9 @@ import com.github.alexmodguy.alexscaves.server.entity.living.GumWormEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.GumWormSegmentEntity;
 import com.github.alexmodguy.alexscaves.server.item.CandyCaneHookItem;
 import com.github.alexmodguy.alexscaves.server.misc.ACDamageTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -44,7 +46,7 @@ public class CandyCaneHookEntity extends ThrowableProjectile {
     private static final EntityDataAccessor<Boolean> OFFHAND = SynchedEntityData.defineId(CandyCaneHookEntity.class, EntityDataSerializers.BOOLEAN);
     private static EntityDataAccessor<Optional<Vec3>> HOOKED_POSITION = SynchedEntityData.defineId(CandyCaneHookEntity.class, ACEntityDataRegistry.OPTIONAL_VEC_3.get());
     private static final EntityDataAccessor<Integer> HOOKED_ENTITY_ID = SynchedEntityData.defineId(CandyCaneHookEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> HOOKED_ENTITY_UUID = SynchedEntityData.defineId(CandyCaneHookEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> HOOKED_ENTITY_UUID = SynchedEntityData.defineId(CandyCaneHookEntity.class, ACEntityDataRegistry.OPTIONAL_UUID.get());
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(CandyCaneHookEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> RESISTS_GRAVITY = SynchedEntityData.defineId(CandyCaneHookEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -82,7 +84,7 @@ public class CandyCaneHookEntity extends ThrowableProjectile {
         double d0 = player.getX() - (double) f3 * 0.7D;
         double d1 = player.getEyeY();
         double d2 = player.getZ() - (double) f2 * 0.7D;
-        this.moveTo(d0 + armOffset.x, d1, d2 + armOffset.z, f1, f);
+        this.snapTo(d0 + armOffset.x, d1, d2 + armOffset.z, f1, f);
         Vec3 vec3 = new Vec3(-f3, Mth.clamp(-(f5 / f4), -5.0F, 5.0F), -f2);
         double d3 = vec3.length();
         double launchDist = 0.5D + ACEnchantmentRegistry.getEnchantmentLevel(level, itemstack, ACEnchantmentRegistry.FAR_FLUNG) * 0.2D;
@@ -110,10 +112,10 @@ public class CandyCaneHookEntity extends ThrowableProjectile {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -382,22 +384,20 @@ public class CandyCaneHookEntity extends ThrowableProjectile {
         this.entityData.set(OWNER_ID, owner == null ? -1 : owner.getId());
     }
 
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.setReeling(tag.getBoolean("Reeling"));
-        if(tag.contains("HookedEntityUUID")){
-            this.setHookedEntityUUID(tag.getUUID("HookedEntityUUID"));
-        }
-        this.setOffhand(tag.getBoolean("Offhand"));
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setReeling(input.getBooleanOr("Reeling", false));
+        input.read("HookedEntityUUID", UUIDUtil.CODEC).ifPresent(this::setHookedEntityUUID);
+        this.setOffhand(input.getBooleanOr("Offhand", false));
     }
 
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean("Reeling", this.isReeling());
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Reeling", this.isReeling());
         if(this.getHookedEntityUUID() != null){
-            tag.putUUID("HookedEntityUUID", this.getHookedEntityUUID());
+            output.store("HookedEntityUUID", UUIDUtil.CODEC, this.getHookedEntityUUID());
         }
-        tag.putBoolean("Offhand", this.isOffhand());
+        output.putBoolean("Offhand", this.isOffhand());
     }
 
     public Entity getHookedEntity() {

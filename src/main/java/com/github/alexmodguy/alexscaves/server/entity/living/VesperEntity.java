@@ -218,13 +218,12 @@ public class VesperEntity extends Monster implements IAnimatedEntity, Underzealo
                     underzealot.triggerIdleDigging();
                 }
                 this.stopRiding();
-                ForsakenEntity forsakenEntity = this.convertTo(ACEntityRegistry.FORSAKEN.get(), true);
-                if (forsakenEntity != null) {
+                ForsakenEntity forsakenEntity = this.convertTo(ACEntityRegistry.FORSAKEN.get(), ConversionParams.single(this, true, false), forsaken -> {
                     this.playSound(ACSoundRegistry.FORSAKEN_SPAWN.get(), 8.0F, 1.0F);
-                    forsakenEntity.setAnimation(ForsakenEntity.ANIMATION_SUMMON);
-                    net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, forsakenEntity);
-                    forsakenEntity.stopRiding();
-                }
+                    forsaken.setAnimation(ForsakenEntity.ANIMATION_SUMMON);
+                    net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, forsaken);
+                    forsaken.stopRiding();
+                });
             }
         }
     }
@@ -358,14 +357,14 @@ public class VesperEntity extends Monster implements IAnimatedEntity, Underzealo
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 4.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     private void doInitialPosing(LevelAccessor world) {
         BlockPos above = this.blockPosition();
         int upBy = 100;
         int k = 0;
-        while (world.isEmptyBlock(above) && above.getY() < level().getMaxBuildHeight() && k < upBy) {
+        while (world.isEmptyBlock(above) && above.getY() < level().getMaxY() && k < upBy) {
             above = above.above();
             k++;
         }
@@ -378,19 +377,19 @@ public class VesperEntity extends Monster implements IAnimatedEntity, Underzealo
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
-        if (reason == MobSpawnType.NATURAL) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+        if (reason == EntitySpawnReason.NATURAL) {
             doInitialPosing(worldIn);
         }
         return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
     }
 
-    public static boolean checkVesperSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkVesperSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         if (checkMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource)) {
             BlockPos.MutableBlockPos above = new BlockPos.MutableBlockPos();
             above.set(blockPos);
             int k = 0;
-            while (levelAccessor.isEmptyBlock(above) && above.getY() < levelAccessor.getMaxBuildHeight()) {
+            while (levelAccessor.isEmptyBlock(above) && above.getY() < levelAccessor.getMaxY()) {
                 above.move(0, 1, 0);
                 k++;
                 if (k > 5) {

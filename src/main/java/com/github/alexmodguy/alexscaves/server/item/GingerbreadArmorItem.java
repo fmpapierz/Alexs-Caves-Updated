@@ -1,37 +1,49 @@
 package com.github.alexmodguy.alexscaves.server.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
-public class GingerbreadArmorItem extends ArmorItem {
+public class GingerbreadArmorItem extends Item {
 
     private static final double MIN_SPEED_BOOST = 0.1D;
     private static final double MAX_SPEED_BOOST = 1.0D;
     private final Map<Integer, ItemAttributeModifiers> gingerbreadDurabilityDependentAttributes = new HashMap<>();
     private final ItemAttributeModifiers defaultItemAttributes;
     private final ACArmorMaterial acMaterial;
+    private final ArmorType armorType;
 
-    public GingerbreadArmorItem(ACArmorMaterial armorMaterial, Type slot) {
-        super(armorMaterial.getHolder(), slot, new Properties().durability(armorMaterial.getDurabilityForType(slot)));
+    public GingerbreadArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(buildProperties(armorMaterial, slot));
         this.acMaterial = armorMaterial;
+        this.armorType = slot;
         this.defaultItemAttributes = createGingerbreadAttributes(armorMaterial, slot, MIN_SPEED_BOOST);
     }
 
-    private static ItemAttributeModifiers createGingerbreadAttributes(ACArmorMaterial armorMaterial, Type slot, double speedBoost) {
+    private static Item.Properties buildProperties(ACArmorMaterial armorMaterial, ArmorType slot) {
+        ArmorMaterial material = armorMaterial.getHolder().value();
+        // Mirror Item.Properties#humanoidArmor but WITHOUT baking the attributes component,
+        // so that getDefaultAttributeModifiers(ItemStack) is consulted for durability-dependent speed.
+        return new Properties()
+                .durability(armorMaterial.getDurabilityForType(slot))
+                .enchantable(material.enchantmentValue())
+                .component(DataComponents.EQUIPPABLE, Equippable.builder(slot.getSlot()).setEquipSound(material.equipSound()).setAsset(material.assetId()).build())
+                .repairable(material.repairIngredient());
+    }
+
+    private static ItemAttributeModifiers createGingerbreadAttributes(ACArmorMaterial armorMaterial, ArmorType slot, double speedBoost) {
         Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "armor_gingerbread_" + slot.getName());
         EquipmentSlotGroup slotGroup = EquipmentSlotGroup.bySlot(slot.getSlot());
         return ItemAttributeModifiers.builder()
@@ -46,10 +58,10 @@ public class GingerbreadArmorItem extends ArmorItem {
         } else {
             float scaledDurability = durabilityIn / (float) maxDurability;
             double speed = MIN_SPEED_BOOST + (MAX_SPEED_BOOST - MIN_SPEED_BOOST) * scaledDurability;
-            Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "armor_gingerbread_" + type.getName() + "_durability_" + durabilityIn);
-            EquipmentSlotGroup slotGroup = EquipmentSlotGroup.bySlot(type.getSlot());
+            Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "armor_gingerbread_" + armorType.getName() + "_durability_" + durabilityIn);
+            EquipmentSlotGroup slotGroup = EquipmentSlotGroup.bySlot(armorType.getSlot());
             ItemAttributeModifiers attributes = ItemAttributeModifiers.builder()
-                    .add(Attributes.ARMOR, new AttributeModifier(id, this.getDefense(), AttributeModifier.Operation.ADD_VALUE), slotGroup)
+                    .add(Attributes.ARMOR, new AttributeModifier(id, acMaterial.getDefenseForType(armorType), AttributeModifier.Operation.ADD_VALUE), slotGroup)
                     .add(Attributes.MOVEMENT_SPEED, new AttributeModifier(id, speed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE), slotGroup)
                     .build();
             gingerbreadDurabilityDependentAttributes.put(durabilityIn, attributes);
@@ -58,25 +70,10 @@ public class GingerbreadArmorItem extends ArmorItem {
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getArmorProperties());
-    }
-
-    @Override
     public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         if (stack.getDamageValue() > 0) {
             return getOrCreateDurabilityAttributes(stack.getDamageValue(), stack.getMaxDamage());
         }
         return defaultItemAttributes;
-    }
-
-    @Override
-    @Nullable
-    public Identifier getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean innerModel) {
-        if (slot == EquipmentSlot.LEGS) {
-            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/gingerbread_armor_1.png");
-        } else {
-            return Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/gingerbread_armor_0.png");
-        }
     }
 }

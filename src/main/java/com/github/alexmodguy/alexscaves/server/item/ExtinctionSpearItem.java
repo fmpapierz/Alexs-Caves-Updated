@@ -11,8 +11,9 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -23,7 +24,7 @@ public class ExtinctionSpearItem extends SpearItem {
         super(properties, 8.0D);
     }
 
-    public void releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i1) {
+    public boolean releaseUsing(ItemStack itemStack, Level level, LivingEntity livingEntity, int i1) {
         if (livingEntity instanceof Player player) {
             int i = this.getUseDuration(itemStack, livingEntity) - i1;
             float f = getPowerForTime(i);
@@ -42,7 +43,9 @@ public class ExtinctionSpearItem extends SpearItem {
                 player.awardStat(Stats.ITEM_USED.get(this));
             }
             killGrottoGhostsFor(player, false);
+            return true;
         }
+        return false;
     }
 
     public void onUseTick(Level level, LivingEntity living, ItemStack stack, int timeUsing) {
@@ -51,7 +54,7 @@ public class ExtinctionSpearItem extends SpearItem {
             int grottoHeads = 3 + ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.HERD_PHALANX, stack);
             float grottoRotateBy = 360F / grottoHeads;
             for(int i = 0; i < grottoHeads; i++){
-                DinosaurSpiritEntity dinosaurSpirit = ACEntityRegistry.DINOSAUR_SPIRIT.get().create(level);
+                DinosaurSpiritEntity dinosaurSpirit = ACEntityRegistry.DINOSAUR_SPIRIT.get().create(level, EntitySpawnReason.MOB_SUMMONED);
                 dinosaurSpirit.copyPosition(living);
                 dinosaurSpirit.setDinosaurType(DinosaurSpiritEntity.DinosaurType.GROTTOCERATOPS);
                 dinosaurSpirit.setPlayerUUID(living.getUUID());
@@ -79,9 +82,9 @@ public class ExtinctionSpearItem extends SpearItem {
         return !justTheClosest;
     }
 
-    public boolean hurtEnemy(ItemStack stack, LivingEntity hurtEntity, LivingEntity player) {
+    public void postHurtEnemy(ItemStack stack, LivingEntity hurtEntity, LivingEntity player) {
         hurtEntity.igniteForSeconds(5);
-        DinosaurSpiritEntity dinosaurSpirit = ACEntityRegistry.DINOSAUR_SPIRIT.get().create(player.level());
+        DinosaurSpiritEntity dinosaurSpirit = ACEntityRegistry.DINOSAUR_SPIRIT.get().create(player.level(), EntitySpawnReason.MOB_SUMMONED);
         Vec3 between = player.position().add(hurtEntity.position()).scale(0.5F);
         dinosaurSpirit.setPos(between.x, player.getY() + 1.0F, between.z);
         dinosaurSpirit.setDinosaurType(DinosaurSpiritEntity.DinosaurType.TREMORSAURUS);
@@ -92,20 +95,6 @@ public class ExtinctionSpearItem extends SpearItem {
         dinosaurSpirit.setDelaySpawn(5);
 
         player.level().addFreshEntity(dinosaurSpirit);
-        return super.hurtEnemy(stack, hurtEntity, player);
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
-    public boolean isValidRepairItem(ItemStack item, ItemStack repairItem) {
-        return repairItem.is(ACItemRegistry.TECTONIC_SHARD.get()) || super.isValidRepairItem(item, repairItem);
+        super.postHurtEnemy(stack, hurtEntity, player);
     }
 }

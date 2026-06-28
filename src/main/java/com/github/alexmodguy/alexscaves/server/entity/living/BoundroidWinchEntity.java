@@ -1,11 +1,15 @@
 package com.github.alexmodguy.alexscaves.server.entity.living;
 
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
+import com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -42,7 +46,7 @@ import java.util.UUID;
 
 public class BoundroidWinchEntity extends Monster {
 
-    private static final EntityDataAccessor<Optional<UUID>> HEAD_UUID = SynchedEntityData.defineId(BoundroidWinchEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<UUID>> HEAD_UUID = SynchedEntityData.defineId(BoundroidWinchEntity.class, ACEntityDataRegistry.OPTIONAL_UUID.get());
     private static final EntityDataAccessor<Integer> HEAD_ID = SynchedEntityData.defineId(BoundroidWinchEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> LATCHED = SynchedEntityData.defineId(BoundroidWinchEntity.class, EntityDataSerializers.BOOLEAN);
     private static final float MAX_DIST_TO_CEILING = 2.9F;
@@ -85,19 +89,19 @@ public class BoundroidWinchEntity extends Monster {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float damage) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         Entity body = this.getHead();
-        if (isInvulnerableTo(source)) {
+        if (isInvulnerableTo(level, source)) {
             return false;
         }
-        if (body != null && !body.isInvulnerableTo(source)) {
-            boolean flag = body.hurt(source, damage);
+        if (body != null) {
+            boolean flag = body.hurtServer(level, source, damage);
             if (flag) {
                 noLatchCooldown = 60 + random.nextInt(60);
             }
             return flag;
         }
-        return super.hurt(source, damage);
+        return super.hurtServer(level, source, damage);
     }
 
 
@@ -115,18 +119,16 @@ public class BoundroidWinchEntity extends Monster {
     }
 
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.hasUUID("HeadUUID")) {
-            this.setHeadUUID(compound.getUUID("HeadUUID"));
-        }
+        compound.read("HeadUUID", UUIDUtil.CODEC).ifPresent(this::setHeadUUID);
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (this.getHeadUUID() != null) {
-            compound.putUUID("BodyUUID", this.getHeadUUID());
+            compound.store("BodyUUID", UUIDUtil.CODEC, this.getHeadUUID());
         }
     }
 
@@ -263,7 +265,7 @@ public class BoundroidWinchEntity extends Monster {
     private boolean hasBlockAbove() {
         if(!this.level().canSeeSky(this.blockPosition())){
             BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos(this.getX(), this.getEyeY(), this.getZ());
-            while (mutableBlockPos.getY() < this.level().getMaxBuildHeight()){
+            while (mutableBlockPos.getY() < this.level().getMaxY()){
                 if(this.level().getBlockState(mutableBlockPos).isSolid()){
                     return true;
                 }
@@ -339,7 +341,7 @@ public class BoundroidWinchEntity extends Monster {
     }
 
     public BlockPos getCeilingOf(BlockPos usPos) {
-        while (!level().getBlockState(usPos).isFaceSturdy(level(), usPos, Direction.DOWN) && usPos.getY() < level().getMaxBuildHeight()) {
+        while (!level().getBlockState(usPos).isFaceSturdy(level(), usPos, Direction.DOWN) && usPos.getY() < level().getMaxY()) {
             usPos = usPos.above();
         }
         return usPos;

@@ -87,7 +87,7 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
         this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this, RelicheirusEntity.class)));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, TrilocarisEntity.class, 100, true, false, null));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, TrilocarisEntity.class, 100, true, false, (net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector) null));
     }
 
     protected PathNavigation createNavigation(Level level) {
@@ -117,8 +117,9 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
         InteractionResult prev = super.mobInteract(player, hand);
         ItemStack itemstack = player.getItemInHand(hand);
         if (!prev.consumesAction() && itemstack.is(ACItemRegistry.PRIMORDIAL_SOUP.get())) {
-            if (!itemstack.getCraftingRemainingItem().isEmpty()) {
-                this.spawnAtLocation(itemstack.getCraftingRemainingItem().copy());
+            net.minecraft.world.item.ItemStackTemplate remainder = itemstack.getItem().getCraftingRemainder();
+            if (remainder != null && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                this.spawnAtLocation(serverLevel, remainder.create());
             }
             this.usePlayerItem(player, hand, itemstack);
             return InteractionResult.SUCCESS;
@@ -138,7 +139,7 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
             this.yBodyRot = Mth.approachDegrees(this.yBodyRotO, yBodyRot, getHeadRotSpeed());
         }
         this.prevRaiseArmsAmount = raiseArmsAmount;
-        this.legSolver.update(this, this.yBodyRot, this.getScale());
+        this.legSolver.update(this, this.yBodyRot, this.getAgeScale());
         AnimationHandler.INSTANCE.updateAnimations(this);
         if (shouldRaiseArms() && raiseArmsAmount < 5F) {
             raiseArmsAmount++;
@@ -172,8 +173,8 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
                     } else if (this.getAnimationTick() <= 50) {
                         Vec3 trilocarisPos = getTrilocarisPos();
                         target.setPos(trilocarisPos);
-                        if (this.getAnimationTick() >= 45 && target.isAlive()) {
-                            target.hurt(damageSources().mobAttack(this), 20);
+                        if (this.getAnimationTick() >= 45 && target.isAlive() && this.level() instanceof ServerLevel serverLevel) {
+                            target.hurtServer(serverLevel, damageSources().mobAttack(this), 20);
                         }
                         held = true;
                         target.fallDistance = 0;
@@ -199,7 +200,7 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mob) {
-        return ACEntityRegistry.RELICHEIRUS.get().create(level);
+        return ACEntityRegistry.RELICHEIRUS.get().create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
     }
 
     private Vec3 getTrilocarisPos() {
@@ -304,7 +305,8 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
         return new Animation[]{ANIMATION_SPEAK_1, ANIMATION_SPEAK_2, ANIMATION_EAT_TREE, ANIMATION_EAT_TRILOCARIS, ANIMATION_PUSH_TREE, ANIMATION_SCRATCH_1, ANIMATION_SCRATCH_2, ANIMATION_SHAKE, ANIMATION_MELEE_SLASH_1, ANIMATION_MELEE_SLASH_2};
     }
 
-    public float getScale() {
+    @Override
+    public float getAgeScale() {
         return this.isBaby() ? 0.25F : 1.0F;
     }
 

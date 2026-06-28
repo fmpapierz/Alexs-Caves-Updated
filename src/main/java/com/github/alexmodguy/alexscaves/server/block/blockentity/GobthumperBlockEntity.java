@@ -10,11 +10,13 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -75,10 +77,10 @@ public class GobthumperBlockEntity extends BlockEntity {
                         }
                     }
                     if(flag){
-                        GumWormEntity summonedWorm = ACEntityRegistry.GUM_WORM.get().create(level);
+                        GumWormEntity summonedWorm = ACEntityRegistry.GUM_WORM.get().create(level, EntitySpawnReason.MOB_SUMMONED);
                         summonedWorm.setPos(Vec3.atCenterOf(summonPos));
                         summonedWorm.setTempSummon(true);
-                        summonedWorm.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(summonPos), MobSpawnType.MOB_SUMMONED, (SpawnGroupData) null);
+                        summonedWorm.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(summonPos), EntitySpawnReason.MOB_SUMMONED, (SpawnGroupData) null);
                         level.addFreshEntity(summonedWorm);
                         summonedWorm.setGobthumperPos(this.getBlockPos());
                         this.summonedWormId = summonedWorm.getId();
@@ -92,14 +94,14 @@ public class GobthumperBlockEntity extends BlockEntity {
         return thumpTime + partialTicks;
     }
 
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.summonedWormId = tag.getInt("SummonedWormID");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.summonedWormId = input.getIntOr("SummonedWormID", -1);
     }
 
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("SummonedWormID", this.summonedWormId);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("SummonedWormID", this.summonedWormId);
     }
 
 }

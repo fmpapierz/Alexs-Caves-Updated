@@ -8,7 +8,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.FlyingAnimal;
+import com.github.alexmodguy.alexscaves.server.entity.util.FlyingMount;
 
 import java.util.EnumSet;
 
@@ -69,7 +69,7 @@ public class TremorsaurusMeleeGoal extends Goal {
     }
 
     private boolean isFlyingTarget() {
-        return tremorsaurus.getTarget() instanceof FlyingAnimal;
+        return tremorsaurus.getTarget() instanceof FlyingMount;
     }
 
     private boolean tryAnimation(Animation animation) {

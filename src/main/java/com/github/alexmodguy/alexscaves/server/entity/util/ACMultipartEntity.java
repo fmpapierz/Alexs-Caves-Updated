@@ -2,15 +2,19 @@ package com.github.alexmodguy.alexscaves.server.entity.util;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.message.MultipartEntityMessage;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
 
 public abstract class ACMultipartEntity<T extends Entity> extends PartEntity<T> {
@@ -26,7 +30,7 @@ public abstract class ACMultipartEntity<T extends Entity> extends PartEntity<T> 
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         Entity parent = this.getParent();
         if (parent == null) {
             return InteractionResult.PASS;
@@ -34,20 +38,14 @@ public abstract class ACMultipartEntity<T extends Entity> extends PartEntity<T> 
             if (player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 0));
             }
-            return parent.interact(player, hand);
+            return parent.interact(player, hand, location);
         }
     }
 
     @Override
-    public boolean save(CompoundTag tag) {
-        return false;
-    }
-
-
-    @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         Entity parent = this.getParent();
-        return parent != null && parent.canBeCollidedWith();
+        return parent != null && parent.canBeCollidedWith(other);
     }
 
 
@@ -59,27 +57,36 @@ public abstract class ACMultipartEntity<T extends Entity> extends PartEntity<T> 
 
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtClient(DamageSource source) {
         Entity parent = this.getParent();
-        if (!this.isInvulnerableTo(source) && parent != null) {
+        if (!this.isInvulnerableToBase(source) && parent != null) {
             Entity attacker = source.getEntity();
-            if (attacker != null && attacker.level().isClientSide()) {
+            if (attacker != null) {
                 // Client-side: send packet to server to handle the attack
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), attacker.getId(), 1));
                 return true;
-            } else if (attacker == null || !attacker.level().isClientSide()) {
-                // Server-side: directly apply damage to parent
-                return parent.hurt(source, amount);
             }
         }
         return false;
     }
 
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        Entity parent = this.getParent();
+        if (!this.isInvulnerableToBase(source) && parent != null) {
+            // Server-side: directly apply damage to parent
+            return parent.hurtServer(level, source, amount);
+        }
+        return false;
+    }
+
+    @Override
     public boolean is(Entity entityIn) {
         return this == entityIn || this.getParent() == entityIn;
     }
 
-    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity serverEntity) {
         throw new UnsupportedOperationException();
     }
 
@@ -89,15 +96,16 @@ public abstract class ACMultipartEntity<T extends Entity> extends PartEntity<T> 
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput input) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput output) {
 
     }
 
+    @Override
     public boolean shouldBeSaved() {
         return false;
     }

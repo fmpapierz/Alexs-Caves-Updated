@@ -33,7 +33,8 @@ import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -83,7 +84,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
     private boolean hasRunningAttributes = false;
     private int destroyBlocksTick = 10;
 
-    public static final Predicate<LivingEntity> TARGETING = (mob) -> {
+    public static final TargetingConditions.Selector TARGETING = (mob, level) -> {
         return !mob.getType().is(ACTagRegistry.FORSAKEN_IGNORES);
     };
 
@@ -241,7 +242,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
                         BlockState groundState = this.level().getBlockState(ground);
                         if (groundState.isSolid()) {
                             if (level().isClientSide()) {
-                                level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, smashPos.x + extraX, ground.getY() + extraY, smashPos.z + extraZ, motionX, motionY, motionZ);
+                                level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, false, smashPos.x + extraX, ground.getY() + extraY, smashPos.z + extraZ, motionX, motionY, motionZ);
                             }
                         }
                     }
@@ -325,7 +326,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
         return dist > 16384;
     }
 
-    public static boolean checkForsakenSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkForsakenSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(20) == 0;
     }
 
@@ -410,7 +411,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, 0, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 6.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, this.isBaby() ? 3.0F : 1.0F);
     }
 
     @Override
@@ -442,12 +443,12 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
     }
 
     @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
+    protected void customServerAiStep(net.minecraft.server.level.ServerLevel serverLevel) {
+        super.customServerAiStep(serverLevel);
         if(this.isInWall()){
             if (this.destroyBlocksTick > 0) {
                 --this.destroyBlocksTick;
-                if (this.destroyBlocksTick == 0 && net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this)) {
+                if (this.destroyBlocksTick == 0 && net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this)) {
                     int j1 = Mth.floor(this.getY());
                     int i2 = Mth.floor(this.getX());
                     int j2 = Mth.floor(this.getZ());
@@ -487,7 +488,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
         return true;
     }
 
-    public boolean hurt(DamageSource damageSource, float f) {
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel serverLevel, DamageSource damageSource, float f) {
         if (damageSource.is(DamageTypes.SONIC_BOOM)) {
             this.setSonicCharge(true);
             return false;
@@ -495,7 +496,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
             if(damageSource.getEntity() instanceof AbstractGolem) {
                 f *= 0.5F;
             }
-            return super.hurt(damageSource, f);
+            return super.hurtServer(serverLevel, damageSource, f);
         }
     }
 

@@ -36,14 +36,16 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.EnumSet;
 import java.util.stream.Stream;
 
-public class NucleeperEntity extends Monster implements ActivatesSirens, PowerableMob {
+public class NucleeperEntity extends Monster implements ActivatesSirens {
 
     private float closeProgress;
     private float prevCloseProgress;
@@ -128,16 +130,16 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
         this.entityData.set(CHARGED, explode);
     }
 
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
+    public void addAdditionalSaveData(ValueOutput compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putBoolean("Charged", this.isCharged());
         compoundTag.putInt("CloseTime", this.getCloseTime());
     }
 
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
+    public void readAdditionalSaveData(ValueInput compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        this.setCharged(compoundTag.getBoolean("Charged"));
-        this.setCloseTime(compoundTag.getInt("CloseTime"));
+        this.setCharged(compoundTag.getBooleanOr("Charged", false));
+        this.setCloseTime(compoundTag.getIntOr("CloseTime", 0));
     }
 
     public void thunderHit(ServerLevel serverLevel, LightningBolt lightningBolt) {
@@ -155,7 +157,7 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
                 itemstack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             }
 
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.SUCCESS;
         } else {
             return super.mobInteract(player, hand);
         }
@@ -227,10 +229,10 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
     }
 
     private void explode() {
-        NuclearExplosionEntity explosion = ACEntityRegistry.NUCLEAR_EXPLOSION.get().create(level());
+        NuclearExplosionEntity explosion = ACEntityRegistry.NUCLEAR_EXPLOSION.get().create(level(), EntitySpawnReason.TRIGGERED);
         explosion.copyPosition(this);
         explosion.setSize(isCharged() ? 1.75F : 1F);
-        if(!level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)){
+        if(level() instanceof ServerLevel serverLevel && !serverLevel.getGameRules().get(GameRules.MOB_GRIEFING)){
             explosion.setNoGriefing(true);
         }
         level().addFreshEntity(explosion);
@@ -251,7 +253,7 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, flying ? this.getY() - this.yo : 0, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 8.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     public float getStepHeight() {
@@ -280,7 +282,7 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, damageSource, recentlyHit);
         if (damageSource.getEntity() instanceof TremorzillaEntity && damageSource.is(ACDamageTypes.TREMORZILLA_BEAM)) {
-            this.spawnAtLocation(ACItemRegistry.MUSIC_DISC_FUSION_FRAGMENT.get());
+            this.spawnAtLocation(level, ACItemRegistry.MUSIC_DISC_FUSION_FRAGMENT.get());
         }
     }
 
@@ -289,7 +291,6 @@ public class NucleeperEntity extends Monster implements ActivatesSirens, Powerab
         return !this.isTriggered() && !this.isExploding() || this.isRemoved();
     }
 
-    @Override
     public boolean isPowered() {
         return this.isCharged();
     }

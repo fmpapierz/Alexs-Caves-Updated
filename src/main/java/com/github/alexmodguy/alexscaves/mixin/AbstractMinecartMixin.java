@@ -13,9 +13,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
@@ -81,7 +81,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     }
 
     @Inject(
-            method = {"Lnet/minecraft/world/entity/vehicle/AbstractMinecart;tick()V"},
+            method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;tick()V"},
             at = @At(value = "HEAD"),
             cancellable = true
     )
@@ -367,7 +367,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     }
 
     @Inject(
-            method = {"Lnet/minecraft/world/entity/vehicle/AbstractMinecart;getPos(DDD)Lnet/minecraft/world/phys/Vec3;"},
+            method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPos(DDD)Lnet/minecraft/world/phys/Vec3;"},
             remap = true,
             at = @At(value = "RETURN"),
             cancellable = true
@@ -383,7 +383,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     }
 
     @Inject(
-            method = {"Lnet/minecraft/world/entity/vehicle/AbstractMinecart;getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;"},
+            method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;"},
             remap = true,
             at = @At(value = "RETURN"),
             cancellable = true

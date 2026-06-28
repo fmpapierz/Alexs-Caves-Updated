@@ -32,8 +32,8 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
-import net.minecraft.world.entity.animal.Cat;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,7 +46,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-public class GumbeeperEntity extends Monster implements PowerableMob, PossessedByLicowitch {
+public class GumbeeperEntity extends Monster implements PossessedByLicowitch {
 
     private float explodeProgress;
     private float prevExplodeProgress;
@@ -95,7 +95,7 @@ public class GumbeeperEntity extends Monster implements PowerableMob, PossessedB
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.2D).add(Attributes.MAX_HEALTH, 14.0D).add(Attributes.ARMOR, 4.0D).add(Attributes.ATTACK_DAMAGE, 4.0D).add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
-    public static boolean checkGumbeeperSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkGumbeeperSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(10) == 0;
     }
 
@@ -183,7 +183,7 @@ public class GumbeeperEntity extends Monster implements PowerableMob, PossessedB
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, flying ? this.getY() - this.yo : 0, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 8.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, this.isBaby() ? 3.0F : 1.0F);
     }
 
     @Override
@@ -197,7 +197,7 @@ public class GumbeeperEntity extends Monster implements PowerableMob, PossessedB
                 itemstack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
             }
 
-            return InteractionResult.sidedSuccess(this.level().isClientSide());
+            return InteractionResult.SUCCESS;
         } else {
             return super.mobInteract(player, hand);
         }
@@ -333,27 +333,26 @@ public class GumbeeperEntity extends Monster implements PowerableMob, PossessedB
         }
     }
 
-    public void addAdditionalSaveData(CompoundTag compoundTag) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compoundTag) {
         super.addAdditionalSaveData(compoundTag);
         compoundTag.putBoolean("Charged", this.isCharged());
         compoundTag.putInt("Gumballs", this.getGumballsLeft());
     }
 
-    public void readAdditionalSaveData(CompoundTag compoundTag) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        this.setCharged(compoundTag.getBoolean("Charged"));
-        this.setGumballsLeft(compoundTag.getInt("Gumballs"));
+        this.setCharged(compoundTag.getBooleanOr("Charged", false));
+        this.setGumballsLeft(compoundTag.getIntOr("Gumballs", DEFAULT_GUMBALLS));
     }
 
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource damageSource, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, damageSource, recentlyHit);
         if (damageSource.getEntity() instanceof CaniacEntity) {
-            this.spawnAtLocation(ACItemRegistry.MUSIC_DISC_TASTY_FRAGMENT.get());
+            this.spawnAtLocation(level, ACItemRegistry.MUSIC_DISC_TASTY_FRAGMENT.get());
         }
     }
 
-    @Override
     public boolean isPowered() {
         return this.isCharged();
     }

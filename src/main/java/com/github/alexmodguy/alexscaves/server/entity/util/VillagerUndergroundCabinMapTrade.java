@@ -8,7 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
@@ -19,7 +18,13 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import javax.annotation.Nullable;
 import java.util.Optional;
 
-public class VillagerUndergroundCabinMapTrade implements VillagerTrades.ItemListing {
+// NOTE (26.2 port): The vanilla `VillagerTrades.ItemListing` interface and the NeoForge
+// `VillagerTradesEvent`/`WandererTradesEvent` were removed in MC 26.2 in favor of the
+// fully data-driven `net.minecraft.world.item.trading.VillagerTrade` registry. Dynamic
+// trades like this explorer-map trade can no longer be supplied as a custom Java listing.
+// The offer-generation logic below is preserved so it can be reused once the trade is
+// re-registered via the new data-driven system (see crossCutting note for CommonEvents).
+public class VillagerUndergroundCabinMapTrade {
     private final int emeraldCost;
     private final int maxUses;
     private final int villagerXp;

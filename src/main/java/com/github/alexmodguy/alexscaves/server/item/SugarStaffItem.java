@@ -13,14 +13,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 public class SugarStaffItem extends Item {
 
@@ -28,12 +28,7 @@ public class SugarStaffItem extends Item {
         super(properties);
     }
 
-    @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
-    }
-
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         if(!level.isClientSide()){
             boolean hex = player.isShiftKeyDown();
@@ -41,7 +36,7 @@ public class SugarStaffItem extends Item {
             Entity lookingAtEntity = SeaStaffItem.getClosestLookingAtEntityFor(level, player, 32);
             if(hex){
                 Vec3 ground = ACMath.getGroundBelowPosition(player.level(), player.getEyePosition());
-                SugarStaffHexEntity sugarStaffHexEntity = ACEntityRegistry.SUGAR_STAFF_HEX.get().create(player.level());
+                SugarStaffHexEntity sugarStaffHexEntity = ACEntityRegistry.SUGAR_STAFF_HEX.get().create(player.level(), EntitySpawnReason.MOB_SUMMONED);
                 sugarStaffHexEntity.setOwner(player);
                 sugarStaffHexEntity.setPos(ground.x, ground.y, ground.z);
                 sugarStaffHexEntity.setHexScale(1.0F + 0.25F * ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.HUMUNGOUS_HEX, itemstack));
@@ -54,7 +49,7 @@ public class SugarStaffItem extends Item {
                 boolean flag = false;
                 int despawnTime = 80;
                 for (int i = 0; i < spawnIn; i++) {
-                    SpinningPeppermintEntity spinningPeppermintEntity = ACEntityRegistry.SPINNING_PEPPERMINT.get().create(player.level());
+                    SpinningPeppermintEntity spinningPeppermintEntity = ACEntityRegistry.SPINNING_PEPPERMINT.get().create(player.level(), EntitySpawnReason.MOB_SUMMONED);
                     spinningPeppermintEntity.setPos(player.position().add(0, player.getBbHeight() * 0.45F, 0));
                     if(ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.PEPPERMINT_PUNTING, itemstack) > 0){
                         spinningPeppermintEntity.setStraight(true);
@@ -82,17 +77,7 @@ public class SugarStaffItem extends Item {
             }
             itemstack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
+        return InteractionResult.SUCCESS;
     }
 
 }

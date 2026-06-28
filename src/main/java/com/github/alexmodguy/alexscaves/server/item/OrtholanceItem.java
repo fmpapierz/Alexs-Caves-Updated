@@ -8,8 +8,9 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -19,13 +20,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 public class OrtholanceItem extends Item {
 
@@ -42,19 +42,15 @@ public class OrtholanceItem extends Item {
                 .build();
     }
 
-    public UseAnim getUseAnimation(ItemStack p_43417_) {
-        return UseAnim.BOW;
-    }
-
-    public int getEnchantmentValue() {
-        return 1;
+    public ItemUseAnimation getUseAnimation(ItemStack p_43417_) {
+        return ItemUseAnimation.BOW;
     }
 
     public int getUseDuration(ItemStack itemStack, LivingEntity entity) {
         return 72000;
     }
 
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int useTime) {
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity livingEntity, int useTime) {
         int i = Mth.clamp(this.getUseDuration(stack, livingEntity) - useTime, 0, 60);
         int flinging = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.FLINGING, stack);
         boolean tsunami = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.TSUNAMI, stack) > 0;
@@ -130,19 +126,20 @@ public class OrtholanceItem extends Item {
             }
             livingEntity.setDeltaMovement(vec3.add(0, (livingEntity.onGround() ? 0.2F : 0) + (flinging * 0.1F), 0));
         }
+        return true;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemstack = player.getItemInHand(interactionHand);
         if (itemstack.getDamageValue() >= itemstack.getMaxDamage() - 1) {
-            return InteractionResultHolder.fail(itemstack);
+            return InteractionResult.FAIL;
         } else {
             player.startUsingItem(interactionHand);
-            return InteractionResultHolder.consume(itemstack);
+            return InteractionResult.CONSUME;
         }
     }
 
-    public boolean hurtEnemy(ItemStack stack, LivingEntity hurt, LivingEntity player) {
+    public void postHurtEnemy(ItemStack stack, LivingEntity hurt, LivingEntity player) {
         stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         Vec3 vec3 = player.getViewVector(1.0F);
         if(ACEnchantmentHelper.getEnchantmentLevel(player.level(), ACEnchantmentRegistry.SEA_SWING, stack) > 0){
@@ -152,7 +149,7 @@ public class OrtholanceItem extends Item {
             waveEntity.setYRot(-(float) (Mth.atan2(vec3.x, vec3.z) * (double) (180F / (float) Math.PI)));
             player.level().addFreshEntity(waveEntity);
         }
-        return true;
+        super.postHurtEnemy(stack, hurt, player);
     }
 
     public boolean mineBlock(ItemStack itemStack, Level level, BlockState state, BlockPos blockPos, LivingEntity livingEntity) {
@@ -161,11 +158,5 @@ public class OrtholanceItem extends Item {
         }
 
         return true;
-    }
-
-
-    @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
     }
 }

@@ -6,6 +6,10 @@ import com.github.alexmodguy.alexscaves.server.misc.ACDamageTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -46,33 +50,28 @@ public class TremorzillaPartEntity extends PartEntity<TremorzillaEntity> {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         TremorzillaEntity parent = this.getParent();
         if (parent == null) {
             return InteractionResult.PASS;
         } else {
-            this.playSound(SoundEvents.ITEM_BREAK);
+            this.playSound(SoundEvents.ITEM_BREAK.value());
             if (player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 0));
             }
-            return parent.interact(player, hand);
+            return parent.interact(player, hand, location);
         }
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
+    private boolean isPartInvulnerableTo(DamageSource damageSource) {
         TremorzillaEntity parent = this.getParent();
-        return super.isInvulnerableTo(damageSource) || damageSource.is(ACDamageTypes.ACID) || (damageSource.getEntity() != null && parent != null && parent.isPassengerOfSameVehicle(damageSource.getEntity()));
+        return this.isInvulnerableToBase(damageSource) || damageSource.is(ACDamageTypes.ACID) || (damageSource.getEntity() != null && parent != null && parent.isPassengerOfSameVehicle(damageSource.getEntity()));
     }
 
     @Override
-    public boolean save(CompoundTag tag) {
-        return false;
-    }
-
-    @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@javax.annotation.Nullable Entity other) {
         TremorzillaEntity parent = this.getParent();
-        return parent != null && parent.canBeCollidedWith();
+        return parent != null && parent.canBeCollidedWith(other);
     }
 
 
@@ -83,12 +82,12 @@ public class TremorzillaPartEntity extends PartEntity<TremorzillaEntity> {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         TremorzillaEntity parent = this.getParent();
         if(source.is(DamageTypeTags.IS_PROJECTILE)){
             amount *= 0.35F;
         }
-        if (!this.isInvulnerableTo(source) && parent != null) {
+        if (!this.isPartInvulnerableTo(source) && parent != null) {
             Entity player = source.getEntity();
             if (player != null && !parent.isAlliedTo(player) && player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
@@ -112,12 +111,12 @@ public class TremorzillaPartEntity extends PartEntity<TremorzillaEntity> {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput input) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput output) {
 
     }
 

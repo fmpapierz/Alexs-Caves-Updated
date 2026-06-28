@@ -7,12 +7,14 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 
+import java.util.UUID;
+
 public class ACBossEvent extends ServerBossEvent {
 
     private final int renderType;
 
     public ACBossEvent(Component component, int renderType) {
-        super(component, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+        super(UUID.randomUUID(), component, BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
         this.renderType = renderType;
     }
 

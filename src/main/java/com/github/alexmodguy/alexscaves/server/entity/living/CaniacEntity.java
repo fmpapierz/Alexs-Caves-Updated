@@ -13,6 +13,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -25,8 +26,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -72,7 +73,7 @@ public class CaniacEntity extends Monster implements IAnimatedEntity, PossessedB
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.MAX_HEALTH, 38.0D).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 48.0D);
     }
 
-    public static boolean checkCaniacSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkCaniacSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(10) == 0;
     }
 
@@ -212,7 +213,7 @@ public class CaniacEntity extends Monster implements IAnimatedEntity, PossessedB
         BlockPos ground = BlockPos.containing(ACMath.getGroundBelowPosition(level(), armDustPosition)).below();
         BlockState state = this.level().getBlockState(ground);
         if (state.isSolid()) {
-            level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, armDustPosition.x, ground.getY() + 1, armDustPosition.z, dustMotion.x, dustMotion.y, dustMotion.z);
+            level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, false, armDustPosition.x, ground.getY() + 1, armDustPosition.z, dustMotion.x, dustMotion.y, dustMotion.z);
         }
     }
 
@@ -225,6 +226,9 @@ public class CaniacEntity extends Monster implements IAnimatedEntity, PossessedB
         Vec3 armHurtPosition = this.position().add(new Vec3(left ? 0.75F : -0.75F, 1, 1.25F).scale(this.getScale()).yRot(-this.yBodyRot * ((float) Math.PI / 180F)));
         AABB hurtBox = new AABB(armHurtPosition.x - 1.0F, armHurtPosition.y - 1.0F, armHurtPosition.z - 1.0F, armHurtPosition.x + 1.0F, armHurtPosition.y + 1.0F, armHurtPosition.z + 1.0F);
         DamageSource damageSource = this.damageSources().mobAttack(this);
+        if (!(this.level() instanceof ServerLevel serverLevel)) {
+            return;
+        }
         for(LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, hurtBox, EntitySelector.NO_CREATIVE_OR_SPECTATOR)){
             if(!living.is(this) && !living.isAlliedTo(this) && living.getType() != this.getType()){
                 if(this.getPossessedByLicowitchId() != -1){
@@ -233,8 +237,8 @@ public class CaniacEntity extends Monster implements IAnimatedEntity, PossessedB
                         return;
                     }
                 }
-                if(living.distanceTo(this) < 3.15F && living.hurt(damageSource, damageAmount)){
-                    living.knockback(knockbackAmount, this.getX() - living.getX(), this.getZ() - living.getZ());
+                if(living.distanceTo(this) < 3.15F && living.hurtServer(serverLevel, damageSource, damageAmount)){
+                    living.knockback(knockbackAmount, this.getX() - living.getX(), this.getZ() - living.getZ(), damageSource, 0.0F);
                 }
             }
         }
@@ -263,8 +267,8 @@ public class CaniacEntity extends Monster implements IAnimatedEntity, PossessedB
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && getPossessedByLicowitchId() == -1;
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && getPossessedByLicowitchId() == -1;
     }
 
     @Override

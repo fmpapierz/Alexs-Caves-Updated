@@ -8,7 +8,10 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -49,7 +52,8 @@ public class NotorEntity extends PathfinderMob {
     private static final EntityDataAccessor<Boolean> SHOWING_HOLOGRAM = SynchedEntityData.defineId(NotorEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<BlockPos>> HOLOGRAM_POS = SynchedEntityData.defineId(NotorEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Integer> SCANNING_ID = SynchedEntityData.defineId(NotorEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Optional<UUID>> HOLOGRAM_ENTITY_UUID = SynchedEntityData.defineId(NotorEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @javax.annotation.Nullable
+    private UUID hologramEntityUUID;
     private static final EntityDataAccessor<Integer> HOLOGRAM_ENTITY_ID = SynchedEntityData.defineId(NotorEntity.class, EntityDataSerializers.INT);
 
     public static final Predicate<LivingEntity> SCAN_TARGET = (mob) -> {
@@ -91,11 +95,10 @@ public class NotorEntity extends PathfinderMob {
         builder.define(HOLOGRAM_POS, Optional.empty());
         builder.define(SHOWING_HOLOGRAM, false);
         builder.define(SCANNING_ID, -1);
-        builder.define(HOLOGRAM_ENTITY_UUID, Optional.empty());
         builder.define(HOLOGRAM_ENTITY_ID, -1);
     }
 
-    public static boolean checkNotorSpawnRules(EntityType<NotorEntity> notor, LevelAccessor level, MobSpawnType spawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkNotorSpawnRules(EntityType<NotorEntity> notor, LevelAccessor level, EntitySpawnReason spawnType, BlockPos blockPos, RandomSource randomSource) {
         if (blockPos.getY() >= level.getSeaLevel()) {
             return false;
         } else {
@@ -186,7 +189,7 @@ public class NotorEntity extends PathfinderMob {
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 6.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
 
     }
 
@@ -213,12 +216,12 @@ public class NotorEntity extends PathfinderMob {
 
     @javax.annotation.Nullable
     public UUID getHologramUUID() {
-        return this.entityData.get(HOLOGRAM_ENTITY_UUID).orElse(null);
+        return this.hologramEntityUUID;
     }
 
 
     public void setHologramUUID(@javax.annotation.Nullable UUID hologram) {
-        this.entityData.set(HOLOGRAM_ENTITY_UUID, Optional.ofNullable(hologram));
+        this.hologramEntityUUID = hologram;
     }
 
     public Entity getHologramEntity() {
@@ -272,22 +275,20 @@ public class NotorEntity extends PathfinderMob {
         return (prevHologramProgress + (hologramProgress - prevHologramProgress) * partialTicks) * 0.2F;
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("ShowingHologram", this.showingHologram());
         if (this.getHologramUUID() != null) {
-            compound.putUUID("HologramUUID", this.getHologramUUID());
+            compound.store("HologramUUID", UUIDUtil.CODEC, this.getHologramUUID());
         }
         compound.putInt("StopScanningTime", stopScanningFor);
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setShowingHologram(compound.getBoolean("ShowingHologram"));
-        if (compound.hasUUID("HologramUUID")) {
-            this.setHologramUUID(compound.getUUID("HologramUUID"));
-        }
-        stopScanningFor = compound.getInt("StopScanningTime");
+        this.setShowingHologram(compound.getBooleanOr("ShowingHologram", false));
+        compound.read("HologramUUID", UUIDUtil.CODEC).ifPresent(this::setHologramUUID);
+        stopScanningFor = compound.getIntOr("StopScanningTime", 0);
     }
 
     public boolean removeWhenFarAway(double dist) {

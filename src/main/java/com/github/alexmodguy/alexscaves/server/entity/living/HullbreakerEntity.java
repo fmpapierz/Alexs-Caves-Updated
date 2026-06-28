@@ -112,7 +112,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
         builder.define(INTEREST_LEVEL, 0);
     }
 
-    public static boolean checkHullbreakerSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, MobSpawnType spawnType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkHullbreakerSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
         return level.getFluidState(pos).is(FluidTags.WATER) && pos.getY() < level.getSeaLevel() - 25;
     }
 
@@ -154,7 +154,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
 
 
     @Override
-    public ItemEntity spawnAtLocation(ItemStack stack) {
+    public ItemEntity spawnAtLocation(ServerLevel serverLevel, ItemStack stack) {
         ItemEntity itementity = new ItemEntity(this.level(), this.getX(), this.getY() + (double)1, this.getZ(), stack);
         if (itementity != null) {
             if(this.headPart != null){
@@ -179,9 +179,9 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
             if(!collectedLoot){
                 populateDeathLootForHullbreaker();
             }
-            if(this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 10 && this.getAnimationTick() % 7 == 0 && collectedLoot && !deathItems.isEmpty()){
+            if(this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 10 && this.getAnimationTick() % 7 == 0 && collectedLoot && !deathItems.isEmpty() && this.level() instanceof ServerLevel serverLevel){
                 ItemStack randomItem = Util.getRandom(deathItems, getRandom());
-                spawnAtLocation(randomItem.copy());
+                spawnAtLocation(serverLevel, randomItem.copy());
                 deathItems.remove(randomItem);
             }
         }
@@ -194,11 +194,12 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
 
     private void populateDeathLootForHullbreaker(){
         DamageSource damageSource = getLastDamageSource();
-        if(damageSource != null){
-            LootTable loottable = this.level().getServer().reloadableRegistries().getLootTable(this.getLootTable());
+        if(damageSource != null && this.getLootTable().isPresent()){
+            LootTable loottable = this.level().getServer().reloadableRegistries().getLootTable(this.getLootTable().get());
+            Player lastHurtByPlayer = this.getLastHurtByPlayer();
             LootParams.Builder lootparams$builder = (new LootParams.Builder((ServerLevel)this.level())).withParameter(LootContextParams.THIS_ENTITY, this).withParameter(LootContextParams.ORIGIN, this.position()).withParameter(LootContextParams.DAMAGE_SOURCE, damageSource).withOptionalParameter(LootContextParams.ATTACKING_ENTITY, damageSource.getEntity()).withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, damageSource.getDirectEntity());
-            if (this.lastHurtByPlayer != null) {
-                lootparams$builder = lootparams$builder.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, this.lastHurtByPlayer).withLuck(this.lastHurtByPlayer.getLuck());
+            if (lastHurtByPlayer != null) {
+                lootparams$builder = lootparams$builder.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, lastHurtByPlayer).withLuck(lastHurtByPlayer.getLuck());
             }
             LootParams lootparams = lootparams$builder.create(LootContextParamSets.ENTITY);
             loottable.getRandomItems(lootparams, this.getLootTableSeed(), deathItems::add);
@@ -207,7 +208,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     }
 
     @Override
-    protected void dropFromLootTable(DamageSource damageSource, boolean b) {
+    protected void dropFromLootTable(ServerLevel level, DamageSource damageSource, boolean b) {
 
     }
 
@@ -377,7 +378,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 3.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, this.isBaby() ? 3.0F : 1.0F);
     }
 
     @Override
@@ -411,11 +412,11 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_PROJECTILE)) {
             amount *= 0.65F;
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(serverLevel, source, amount);
     }
 
     @Override

@@ -2,7 +2,6 @@ package com.github.alexmodguy.alexscaves.server.entity.item;
 
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.living.MineGuardianEntity;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -11,17 +10,19 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 
 import javax.annotation.Nullable;
-import java.util.Optional;
 import java.util.UUID;
 
 public class MineGuardianAnchorEntity extends Entity {
 
-    private static final EntityDataAccessor<Optional<UUID>> GUARDIAN_UUID = SynchedEntityData.defineId(MineGuardianAnchorEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Integer> GUARDIAN_ID = SynchedEntityData.defineId(MineGuardianAnchorEntity.class, EntityDataSerializers.INT);
+
+    @Nullable
+    private UUID guardianUUID;
 
     public MineGuardianAnchorEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
@@ -36,7 +37,6 @@ public class MineGuardianAnchorEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(GUARDIAN_UUID, Optional.empty());
         builder.define(GUARDIAN_ID, -1);
     }
 
@@ -61,10 +61,10 @@ public class MineGuardianAnchorEntity extends Entity {
                 mineGuardian.setAnchorUUID(this.getUUID());
                 double distance = this.distanceTo(mineGuardian);
                 int i = mineGuardian.getMaxChainLength();
-                double distanceGoal = (mineGuardian.isInWaterOrBubble() ? i + Math.sin(tickCount * 0.1F + i * 0.5F) * 0.25F : 5) + (hasTarget ? 5 : 0);
-                double waterHeight = mineGuardian.getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
+                double distanceGoal = (mineGuardian.isInWater() ? i + Math.sin(tickCount * 0.1F + i * 0.5F) * 0.25F : 5) + (hasTarget ? 5 : 0);
+                double waterHeight = mineGuardian.getFluidHeight(net.minecraft.tags.FluidTags.WATER);
                 double waterUp = Math.min(waterHeight, 1F) * 0.005F;
-                if (mineGuardian.isInWaterOrBubble() && !hasTarget) {
+                if (mineGuardian.isInWater() && !hasTarget) {
                     double f = this.getX() + (float) -Math.sin(tickCount * 0.025F + i) * 0.5F;
                     double f1 = this.getZ() + (float) Math.cos(tickCount * 0.025F + i) * 0.5F;
                     double f2 = this.getY() + distanceGoal;
@@ -85,11 +85,11 @@ public class MineGuardianAnchorEntity extends Entity {
     }
 
     public UUID getGuardianUUID() {
-        return this.entityData.get(GUARDIAN_UUID).orElse(null);
+        return this.guardianUUID;
     }
 
     public void setGuardianUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(GUARDIAN_UUID, Optional.ofNullable(uniqueId));
+        this.guardianUUID = uniqueId;
     }
 
     public Entity getGuardian() {
@@ -108,16 +108,14 @@ public class MineGuardianAnchorEntity extends Entity {
     }
 
 
-    public void readAdditionalSaveData(CompoundTag compound) {
-        if (compound.hasUUID("GuardianUUID")) {
-            this.setGuardianUUID(compound.getUUID("GuardianUUID"));
-        }
+    public void readAdditionalSaveData(ValueInput input) {
+        this.setGuardianUUID(input.read("GuardianUUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null));
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput output) {
         if (this.getGuardianUUID() != null) {
-            compound.putUUID("GuardianUUID", this.getGuardianUUID());
+            output.store("GuardianUUID", net.minecraft.core.UUIDUtil.CODEC, this.getGuardianUUID());
         }
     }
 

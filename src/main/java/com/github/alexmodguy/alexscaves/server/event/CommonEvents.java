@@ -49,16 +49,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.Drowned;
-import net.minecraft.world.entity.npc.VillagerProfession;
-import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.world.entity.monster.zombie.Drowned;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -83,8 +81,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.village.VillagerTradesEvent;
-import net.neoforged.neoforge.event.village.WandererTradesEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -121,17 +117,17 @@ public class CommonEvents {
     public void livingDie(LivingDeathEvent event) {
         if (event.getEntity().getType() == EntityType.MAGMA_CUBE && event.getSource() != null && event.getSource().getEntity() instanceof Frog frog) {
             // In 1.21, getVariant() returns Holder<FrogVariant>, use is() to compare
-            if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL)) {
-                event.getEntity().spawnAtLocation(new ItemStack(ACBlockRegistry.CARMINE_FROGLIGHT.get()));
+            if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL) && event.getEntity().level() instanceof ServerLevel serverLevel) {
+                event.getEntity().spawnAtLocation(serverLevel, new ItemStack(ACBlockRegistry.CARMINE_FROGLIGHT.get()));
             }
         }
         if (!event.getEntity().level().isClientSide() && event.getEntity() instanceof Mob mob && event.getSource() != null && event.getSource().getDirectEntity() instanceof LivingEntity directSource && directSource.getItemInHand(InteractionHand.MAIN_HAND).is(ACItemRegistry.PRIMITIVE_CLUB.get())) {
             // In 1.21, use helper method for enchantment check with data-driven enchantments
             if (hasEnchantment(directSource.getItemInHand(InteractionHand.MAIN_HAND), event.getEntity().level(), ACEnchantmentRegistry.BONKING) && event.getEntity().level().getRandom().nextFloat() < 0.33F) {
-                Creeper fakeCreeperForSkullDrop = EntityType.CREEPER.create(mob.level());
+                Creeper fakeCreeperForSkullDrop = EntityType.CREEPER.create(mob.level(), EntitySpawnReason.MOB_SUMMONED);
                 if (fakeCreeperForSkullDrop != null) {
                     if (event.getEntity().level() instanceof ServerLevel serverLevel) {
-                        LightningBolt fakeThunder = EntityType.LIGHTNING_BOLT.create(serverLevel);
+                        LightningBolt fakeThunder = EntityType.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
                         if (fakeThunder != null) {
                             fakeThunder.setVisualOnly(true);
                             fakeCreeperForSkullDrop.thunderHit(serverLevel, fakeThunder);
@@ -155,12 +151,12 @@ public class CommonEvents {
 
             }
         }
-        if (event.getEntity() instanceof Player) {
+        if (event.getEntity() instanceof Player && event.getEntity().level() instanceof ServerLevel serverLevel) {
             if (event.getEntity().getUUID().toString().equals("71363abe-fd03-49c9-940d-aae8b8209b7c")) {
-                event.getEntity().spawnAtLocation(new ItemStack(ACItemRegistry.GREEN_SOYLENT.get(), 1 + event.getEntity().getRandom().nextInt(9)));
+                event.getEntity().spawnAtLocation(serverLevel, new ItemStack(ACItemRegistry.GREEN_SOYLENT.get(), 1 + event.getEntity().getRandom().nextInt(9)));
             }
             if (event.getEntity().getUUID().toString().equals("4a463319-625c-4b86-a4e7-8b700f023a60")) {
-                event.getEntity().spawnAtLocation(new ItemStack(ACItemRegistry.STINKY_FISH.get(), 1));
+                event.getEntity().spawnAtLocation(serverLevel, new ItemStack(ACItemRegistry.STINKY_FISH.get(), 1));
             }
         }
     }
@@ -178,12 +174,12 @@ public class CommonEvents {
         if (stack.is(ACItemRegistry.HOLOCODER.get()) && event.getTarget() instanceof LivingEntity && !(event.getTarget() instanceof ArmorStand) && event.getTarget().isAlive()) {
             // In 1.21, use DataComponents API instead of NBT tags
             CompoundTag tag = new CompoundTag();
-            tag.putUUID("BoundEntityUUID", event.getTarget().getUUID());
+            tag.store("BoundEntityUUID", net.minecraft.core.UUIDUtil.CODEC, event.getTarget().getUUID());
             // In 1.21, serializeNBT requires RegistryAccess provider
             CompoundTag entityTag = event.getTarget() instanceof Player ? new CompoundTag() : event.getTarget().serializeNBT(event.getLevel().registryAccess());
             entityTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(event.getTarget().getType()).toString());
             if (event.getTarget() instanceof Player) {
-                entityTag.putUUID("UUID", event.getTarget().getUUID());
+                entityTag.store("UUID", net.minecraft.core.UUIDUtil.CODEC, event.getTarget().getUUID());
             }
             tag.put("BoundEntityTag", entityTag);
             ItemStack stackReplacement = new ItemStack(ACItemRegistry.HOLOCODER.get());
@@ -414,22 +410,9 @@ public class CommonEvents {
         }
     }
 
-    @SubscribeEvent
-    public void onVillagerTradeSetup(VillagerTradesEvent event) {
-        if (event.getType() == VillagerProfession.CARTOGRAPHER && AlexsCaves.COMMON_CONFIG.cartographersSellCabinMaps.get()) {
-            int level = 2;
-            List<VillagerTrades.ItemListing> list = event.getTrades().get(level);
-            list.add(new VillagerUndergroundCabinMapTrade(5, 10, 6));
-            event.getTrades().put(level, list);
-        }
-    }
-
-    @SubscribeEvent
-    public void onWanderingTradeSetup(WandererTradesEvent event) {
-        if (AlexsCaves.COMMON_CONFIG.wanderingTradersSellCabinMaps.get()) {
-            event.getGenericTrades().add(new VillagerUndergroundCabinMapTrade(8, 1, 10));
-        }
-    }
+    // NeoForge 26.2 removed VillagerTradesEvent / WandererTradesEvent (villager trades are now data-driven via
+    // TradeSets / datapacks). The cabin-map trade injection (cartographer + wandering trader) must be re-implemented
+    // as datapack-provided trades referencing VillagerUndergroundCabinMapTrade; this code-based injection is gone.
 
     @SubscribeEvent
     public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -474,8 +457,8 @@ public class CommonEvents {
                         player.gameEvent(GameEvent.ITEM_INTERACT_START);
                         event.getLevel().playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.BOTTLE_FILL, SoundSource.NEUTRAL, 1.0F, 1.0F);
                         player.awardStat(Stats.ITEM_USED.get(Items.GLASS_BOTTLE));
-                        if (!player.addItem(new ItemStack(ACItemRegistry.PURPLE_SODA_BOTTLE.get()))) {
-                            player.spawnAtLocation(new ItemStack(ACItemRegistry.PURPLE_SODA_BOTTLE.get()));
+                        if (!player.addItem(new ItemStack(ACItemRegistry.PURPLE_SODA_BOTTLE.get())) && player.level() instanceof ServerLevel serverLevel) {
+                            player.spawnAtLocation(serverLevel, new ItemStack(ACItemRegistry.PURPLE_SODA_BOTTLE.get()));
                         }
                         player.swing(event.getHand());
                         if (!player.isCreative()) {
@@ -548,8 +531,9 @@ public class CommonEvents {
     }
 
     private static boolean itemTagContainsAC(CompoundTag tag, String tagID, boolean allowUndergroundCabin) {
-        if (tag.contains(tagID)) {
-            String resourceLocation = tag.getString(tagID);
+        java.util.Optional<String> optional = tag.getString(tagID);
+        if (optional.isPresent()) {
+            String resourceLocation = optional.get();
             return resourceLocation.contains("alexscaves:") && (!allowUndergroundCabin || !resourceLocation.contains("underground_cabin"));
         }
         return false;

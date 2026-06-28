@@ -50,7 +50,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
     private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> SHADE_MODE = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Optional<UUID>> POSSESSED_ENTITY_UUID = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<net.minecraft.world.entity.EntityReference<LivingEntity>>> POSSESSED_ENTITY_UUID = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> POSSESSED_ENTITY_ID = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> POSSESSION_STRENGTH = SynchedEntityData.defineId(WatcherEntity.class, EntityDataSerializers.FLOAT);
     public static final Animation ANIMATION_ATTACK_0 = Animation.create(15);
@@ -106,7 +106,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
         };
         flyingpathnavigation.setCanOpenDoors(false);
         flyingpathnavigation.setCanFloat(false);
-        flyingpathnavigation.setCanPassDoors(true);
+        flyingpathnavigation.getNodeEvaluator().setCanPassDoors(true);
         return flyingpathnavigation;
     }
 
@@ -163,12 +163,12 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
     @javax.annotation.Nullable
     public UUID getPossessedEntityUUID() {
-        return this.entityData.get(POSSESSED_ENTITY_UUID).orElse(null);
+        return this.entityData.get(POSSESSED_ENTITY_UUID).map(net.minecraft.world.entity.EntityReference::getUUID).orElse(null);
     }
 
 
     public void setPossessedEntityUUID(@javax.annotation.Nullable UUID hologram) {
-        this.entityData.set(POSSESSED_ENTITY_UUID, Optional.ofNullable(hologram));
+        this.entityData.set(POSSESSED_ENTITY_UUID, Optional.ofNullable(hologram == null ? null : net.minecraft.world.entity.EntityReference.of(hologram)));
     }
 
     public boolean isPossessionBreakable() {
@@ -308,11 +308,9 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
     public boolean canPossessTargetEntity(Entity entity) {
         if (entity instanceof Player player) {
             CompoundTag playerData = player.getPersistentData();
-            CompoundTag data = playerData.getCompound(Player.PERSISTED_NBT_TAG);
-            if (data != null) {
-                long timeElapsed = level().getGameTime() - data.getLong(LAST_POSSESSED_TIME_IDENTIFIER);
-                return timeElapsed >= AlexsCaves.COMMON_CONFIG.watcherPossessionCooldown.get();
-            }
+            CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+            long timeElapsed = level().getGameTime() - data.getLongOr(LAST_POSSESSED_TIME_IDENTIFIER, 0L);
+            return timeElapsed >= AlexsCaves.COMMON_CONFIG.watcherPossessionCooldown.get();
         }
         return true;
     }
@@ -344,7 +342,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 6.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     public float getShadeAmount(float partialTick) {
@@ -370,11 +368,9 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
     public static void setLastPossessedTimeFor(Player player){
         CompoundTag playerData = player.getPersistentData();
-        CompoundTag data = playerData.getCompound(Player.PERSISTED_NBT_TAG);
-        if (data != null) {
-            data.putLong(LAST_POSSESSED_TIME_IDENTIFIER, player.level().getGameTime());
-            playerData.put(Player.PERSISTED_NBT_TAG, data);
-        }
+        CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        data.putLong(LAST_POSSESSED_TIME_IDENTIFIER, player.level().getGameTime());
+        playerData.put(Player.PERSISTED_NBT_TAG, data);
     }
 
     public void onPossessionKeyPacket(Entity keyPresser, int type) {
@@ -410,7 +406,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
         return new Animation[]{ANIMATION_ATTACK_0, ANIMATION_ATTACK_1};
     }
 
-    public static boolean checkWatcherSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkWatcherSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(20) == 0;
     }
 

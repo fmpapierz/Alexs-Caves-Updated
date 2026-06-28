@@ -107,7 +107,7 @@ public class LuxtructosaurusLegSolver {
         protected float getDistance(Level world, BlockPos pos, Vec3 position) {
             BlockState state = world.getBlockState(pos);
             VoxelShape shape = state.getCollisionShape(world, pos);
-            if(pos.getY() < world.getMinBuildHeight()){
+            if(pos.getY() < world.getMinY()){
                 return 0.0F;
             }else if (shape.isEmpty()) {
                 return 1.0F;

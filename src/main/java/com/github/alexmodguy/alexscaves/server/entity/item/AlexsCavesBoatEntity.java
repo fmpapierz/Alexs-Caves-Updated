@@ -3,18 +3,18 @@ package com.github.alexmodguy.alexscaves.server.entity.item;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.util.AlexsCavesBoat;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.Boat;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class AlexsCavesBoatEntity extends Boat implements AlexsCavesBoat {
@@ -23,7 +23,7 @@ public class AlexsCavesBoatEntity extends Boat implements AlexsCavesBoat {
     private double lastYd;
 
     public AlexsCavesBoatEntity(EntityType type, Level level) {
-        super(type, level);
+        super(type, level, () -> AlexsCavesBoat.Type.PEWEN.getDropSupplier().get());
         this.blocksBuilding = true;
     }
 
@@ -47,15 +47,16 @@ public class AlexsCavesBoatEntity extends Boat implements AlexsCavesBoat {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag nbt) {
-        nbt.putString("ACBoatType", getACBoatType().getName());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putString("ACBoatType", getACBoatType().getName());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag nbt) {
-        if (nbt.contains("ACBoatType")) {
-            this.entityData.set(DATA_ID_AC_BOAT_TYPE, AlexsCavesBoat.Type.byName(nbt.getString("ACBoatType")).ordinal());
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.getString("ACBoatType").ifPresent(name ->
+                this.entityData.set(DATA_ID_AC_BOAT_TYPE, AlexsCavesBoat.Type.byName(name).ordinal()));
     }
 
     @Override
@@ -70,15 +71,15 @@ public class AlexsCavesBoatEntity extends Boat implements AlexsCavesBoat {
                     }
 
                     this.causeFallDamage(this.fallDistance, 1.0F, this.damageSources().fall());
-                    if (!this.level().isClientSide() && !this.isRemoved()) {
-                        this.kill();
-                        if (this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
+                    if (this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && !this.isRemoved()) {
+                        this.kill(serverLevel);
+                        if (serverLevel.getGameRules().get(GameRules.ENTITY_DROPS)) {
                             for (int i = 0; i < 3; ++i) {
-                                this.spawnAtLocation(this.getACBoatType().getPlankSupplier().get());
+                                this.spawnAtLocation(serverLevel, this.getACBoatType().getPlankSupplier().get());
                             }
 
                             for (int j = 0; j < 2; ++j) {
-                                this.spawnAtLocation(Items.STICK);
+                                this.spawnAtLocation(serverLevel, Items.STICK);
                             }
                         }
                     }
@@ -91,26 +92,12 @@ public class AlexsCavesBoatEntity extends Boat implements AlexsCavesBoat {
         }
     }
 
-    @Override
-    public Item getDropItem() {
-        return getACBoatType().getDropSupplier().get();
-    }
-
     public void setACBoatType(AlexsCavesBoat.Type type) {
         this.entityData.set(DATA_ID_AC_BOAT_TYPE, type.ordinal());
     }
 
     public AlexsCavesBoat.Type getACBoatType() {
         return AlexsCavesBoat.Type.byId(this.entityData.get(DATA_ID_AC_BOAT_TYPE));
-    }
-
-    @Override
-    public void setVariant(Boat.Type vanillaType) {
-    }
-
-    @Override
-    public Boat.Type getVariant() {
-        return Boat.Type.OAK;
     }
 
 }

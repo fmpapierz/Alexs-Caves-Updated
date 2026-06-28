@@ -16,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
@@ -84,7 +85,7 @@ public class FerrouslimeEntity extends Monster {
         return Monster.createMonsterAttributes().add(Attributes.ATTACK_DAMAGE, 2.0D).add(Attributes.MOVEMENT_SPEED, 0.35D).add(Attributes.MAX_HEALTH, 10.0D);
     }
 
-    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource);
     }
 
@@ -95,9 +96,9 @@ public class FerrouslimeEntity extends Monster {
     protected void checkFallDamage(double y, boolean onGroundIn, BlockState state, BlockPos pos) {
     }
 
-    protected void dropFromLootTable(DamageSource source, boolean b) {
+    protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean b) {
         if (this.getHeadCount() <= 1) {
-            super.dropFromLootTable(source, b);
+            super.dropFromLootTable(level, source, b);
         }
     }
 
@@ -260,7 +261,7 @@ public class FerrouslimeEntity extends Monster {
 
     private FerrouslimeEntity makeSlime(int heads, int cooldown) {
         Component component = this.getCustomName();
-        FerrouslimeEntity ferrouslime = ACEntityRegistry.FERROUSLIME.get().create(level());
+        FerrouslimeEntity ferrouslime = ACEntityRegistry.FERROUSLIME.get().create(level(), EntitySpawnReason.MOB_SUMMONED);
         ferrouslime.setPos(this.position());
         ferrouslime.setHeadCount(heads);
         ferrouslime.setCustomName(component);
@@ -273,7 +274,7 @@ public class FerrouslimeEntity extends Monster {
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.setHeadCount(1 + random.nextInt(2));
         return super.finalizeSpawn(level, difficultyIn, reason, spawnDataIn);
     }
@@ -286,9 +287,9 @@ public class FerrouslimeEntity extends Monster {
         return (prevAttackProgress + (attackProgress - prevAttackProgress) * partialTicks) * 0.2F;
     }
 
-    public boolean doHurtTarget(Entity entityIn) {
+    public boolean doHurtTarget(ServerLevel level, Entity entityIn) {
         this.entityData.set(ATTACK_TICK, 10);
-        return super.doHurtTarget(entityIn);
+        return super.doHurtTarget(level, entityIn);
     }
 
     private boolean canForm() {

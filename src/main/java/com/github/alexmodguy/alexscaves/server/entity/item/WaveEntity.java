@@ -6,7 +6,6 @@ import com.github.alexmodguy.alexscaves.server.entity.living.DeepOneBaseEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -16,6 +15,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -92,20 +93,16 @@ public class WaveEntity extends Entity {
         return (prevSlamProgress + (slamProgress - prevSlamProgress) * partialTicks) * 0.1F;
     }
 
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.hasUUID("Owner")) {
-            this.ownerUUID = tag.getUUID("Owner");
-        }
-        if (tag.contains("Lifespan")) {
-            this.setLifespan(tag.getInt("Lifespan"));
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.ownerUUID = input.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        input.getInt("Lifespan").ifPresent(value -> this.setLifespan(value));
     }
 
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
         if (this.ownerUUID != null) {
-            compoundTag.putUUID("Owner", this.ownerUUID);
+            output.store("Owner", net.minecraft.core.UUIDUtil.CODEC, this.ownerUUID);
         }
-        compoundTag.putInt("Lifespan", this.getLifespan());
+        output.putInt("Lifespan", this.getLifespan());
     }
 
     public float getYRot() {
@@ -177,7 +174,7 @@ public class WaveEntity extends Entity {
         if (isSlamming() && slamProgress == 10.0F) {
             this.discard();
         }
-        if (!this.isNoGravity() && !this.isInWaterOrBubble()) {
+        if (!this.isNoGravity() && !this.isInWater()) {
             this.setDeltaMovement(this.getDeltaMovement().add(0.0D, (double) -0.04F, 0.0D));
         }
         float f = Math.min(this.activeWaveTicks / 10F, 1F);
@@ -224,7 +221,7 @@ public class WaveEntity extends Entity {
             if (!isAlliedTo(entity) && !(entity instanceof DeepOneBaseEntity) && (owner == null || !owner.equals(entity) && !owner.isAlliedTo(entity))) {
                 entity.hurt(source, scale + 1.0F);
                 this.setSlamming(true);
-                entity.knockback(0.1D + 0.5D * scale, (double) Mth.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-Mth.cos(this.getYRot() * ((float) Math.PI / 180F))));
+                entity.knockback(0.1D + 0.5D * scale, (double) Mth.sin(this.getYRot() * ((float) Math.PI / 180F)), (double) (-Mth.cos(this.getYRot() * ((float) Math.PI / 180F))), source, scale + 1.0F);
             }
         }
     }
@@ -252,10 +249,10 @@ public class WaveEntity extends Entity {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 }

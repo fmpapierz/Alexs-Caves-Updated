@@ -10,10 +10,10 @@ import com.github.alexmodguy.alexscaves.server.misc.ACAdvancementTriggerRegistry
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -178,7 +178,7 @@ public class QuarrySmasherEntity extends Entity {
             BlockPos quarry = getQuarryPos();
             boolean flag = false;
             for (ItemEntity itemEntity : level().getEntitiesOfClass(ItemEntity.class, this.headPart.getBoundingBox().inflate(2, 4, 2))) {
-                itemEntity.hasImpulse = true;
+                itemEntity.hurtMarked = true;
                 if (!pulledItems.contains(itemEntity)) {
                     pulledItems.add(itemEntity);
                 }
@@ -221,9 +221,9 @@ public class QuarrySmasherEntity extends Entity {
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        if (this.isControlledByLocalInstance() && this.lSteps > 0) {
+        if (this.isLocalInstanceAuthoritative() && this.lSteps > 0) {
             this.lSteps = 0;
-            this.absMoveTo(this.lx, this.ly, this.lz, (float) this.lyr, (float) this.lxr);
+            this.snapTo(this.lx, this.ly, this.lz, (float) this.lyr, (float) this.lxr);
         }
     }
 
@@ -238,10 +238,10 @@ public class QuarrySmasherEntity extends Entity {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -379,12 +379,12 @@ public class QuarrySmasherEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
 
     }
 
@@ -404,20 +404,20 @@ public class QuarrySmasherEntity extends Entity {
     }
 
     @Override
-    public boolean hurt(DamageSource damageSource, float damageValue) {
-        if (this.isInvulnerableTo(damageSource)) {
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float damageValue) {
+        if (this.isInvulnerableToBase(damageSource)) {
             return false;
         } else {
             damageSustained += damageValue;
             this.level().broadcastEntityEvent(this, (byte) 48);
             if (damageSustained >= 10) {
-                this.playSound(SoundEvents.ITEM_BREAK);
+                this.playSound(SoundEvents.ITEM_BREAK.value());
                 if (!this.isRemoved()) {
                     for (int i = 0; i < 1 + random.nextInt(1); i++) {
-                        this.spawnAtLocation(ACItemRegistry.AZURE_NEODYMIUM_INGOT.get());
+                        this.spawnAtLocation(level, ACItemRegistry.AZURE_NEODYMIUM_INGOT.get());
                     }
                     for (int i = 0; i < 1 + random.nextInt(1); i++) {
-                        this.spawnAtLocation(ACItemRegistry.SCARLET_NEODYMIUM_INGOT.get());
+                        this.spawnAtLocation(level, ACItemRegistry.SCARLET_NEODYMIUM_INGOT.get());
                     }
                 }
                 this.remove(RemovalReason.KILLED);

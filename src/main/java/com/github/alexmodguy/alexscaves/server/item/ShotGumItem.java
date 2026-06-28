@@ -8,9 +8,11 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+
+import javax.annotation.Nullable;
 
 import java.util.function.Predicate;
 
@@ -34,42 +37,27 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
         super(new Item.Properties().stacksTo(1));
     }
 
-    @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
         return !oldStack.is(ACItemRegistry.SHOT_GUM.get()) || !newStack.is(ACItemRegistry.SHOT_GUM.get());
     }
 
     public static float getLerpedShootTime(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        float prev = (float) compoundtag.getInt("PrevShootTime");
-        float current = (float) compoundtag.getInt("ShootTime");
+        float prev = (float) compoundtag.getIntOr("PrevShootTime", 0);
+        float current = (float) compoundtag.getIntOr("ShootTime", 0);
         return prev + f * (current - prev);
     }
 
     public static float getLerpedCrankAngle(ItemStack stack, float f) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        float prev = compoundtag.getFloat("PrevCrankAngle");
-        float current = compoundtag.getFloat("CrankAngle");
+        float prev = compoundtag.getFloatOr("PrevCrankAngle", 0F);
+        float current = compoundtag.getFloatOr("CrankAngle", 0F);
         return prev + f * (current - prev);
     }
 
     public static int getShootTime(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("ShootTime");
+        return compoundtag.getIntOr("ShootTime", 0);
     }
 
     public static void setShootTime(ItemStack stack, int i) {
@@ -80,7 +68,7 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
 
     public static float getCrankAngle(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getFloat("CrankAngle");
+        return compoundtag.getFloatOr("CrankAngle", 0F);
     }
 
     public static void setCrankAngle(ItemStack stack, float angle) {
@@ -91,7 +79,7 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
 
     public static int getGumballsLeft(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.contains("Gumballs") ? compoundtag.getInt("Gumballs") : MAX_AMMO;
+        return compoundtag.contains("Gumballs") ? compoundtag.getIntOr("Gumballs", MAX_AMMO) : MAX_AMMO;
     }
 
     public static void setGumballsLeft(ItemStack stack, int i) {
@@ -102,7 +90,7 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
 
     public static boolean isShooting(ItemStack stack) {
         CompoundTag compoundtag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getBoolean("Shooting");
+        return compoundtag.getBooleanOr("Shooting", false);
     }
 
     public static void setShooting(ItemStack stack, boolean shooting) {
@@ -115,13 +103,13 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
         return getGumballsLeft(stack) > 0;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemstack = player.getItemInHand(interactionHand);
         if (hasAmmo(itemstack)) {
             if(getShootTime(itemstack) == 0 && !isShooting(itemstack)){
                 setShooting(itemstack, true);
             }
-            return InteractionResultHolder.pass(itemstack);
+            return InteractionResult.PASS;
         } else {
             ItemStack ammo = findAmmo(player);
             boolean flag = player.isCreative();
@@ -135,7 +123,7 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
             } else {
                 player.level().playSound((Player) null, player.getX(), player.getY(), player.getZ(), ACSoundRegistry.SHOTGUM_EMPTY.get(), player.getSoundSource(), 1.0F, 1.0F);
             }
-            return InteractionResultHolder.consume(itemstack);
+            return InteractionResult.CONSUME;
         }
     }
 
@@ -144,17 +132,17 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
         return 72000;
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
         boolean shooting = isShooting(stack);
         int shootTime = getShootTime(stack);
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         boolean tagModified = false;
-        if (tag.getInt("PrevShootTime") != tag.getInt("ShootTime")) {
+        if (tag.getIntOr("PrevShootTime", 0) != tag.getIntOr("ShootTime", 0)) {
             tag.putInt("PrevShootTime", getShootTime(stack));
             tagModified = true;
         }
-        if (tag.getFloat("PrevCrankAngle") != tag.getFloat("CrankAngle")) {
+        if (tag.getFloatOr("PrevCrankAngle", 0F) != tag.getFloatOr("CrankAngle", 0F)) {
             tag.putFloat("PrevCrankAngle", getCrankAngle(stack));
             tagModified = true;
         }

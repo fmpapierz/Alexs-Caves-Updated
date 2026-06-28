@@ -18,14 +18,16 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
+import java.util.function.Consumer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -63,7 +65,7 @@ public class RemoteDetonatorItem extends Item {
         if (flag && flag1) {
             Optional<ResourceKey<Level>> optional = getBombDimension(tag);
             if (optional.isPresent()) {
-                Optional<BlockPos> blockposOpt = NbtUtils.readBlockPos(tag, "BombPos");
+                Optional<BlockPos> blockposOpt = tag.read("BombPos", BlockPos.CODEC);
                 if (blockposOpt.isPresent()) {
                     return GlobalPos.of(optional.get(), blockposOpt.get());
                 }
@@ -73,7 +75,7 @@ public class RemoteDetonatorItem extends Item {
         return null;
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         if (isActive(itemstack)) {
             CompoundTag tag = itemstack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
@@ -95,9 +97,9 @@ public class RemoteDetonatorItem extends Item {
                     }
                 }
             }
-            return InteractionResultHolder.success(itemstack);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.pass(itemstack);
+        return InteractionResult.PASS;
     }
 
 
@@ -111,16 +113,16 @@ public class RemoteDetonatorItem extends Item {
     }
 
 
-    public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int i, boolean b) {
-        if (!level.isClientSide()) {
+    public void inventoryTick(ItemStack itemStack, net.minecraft.server.level.ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        {
             if (isActive(itemStack)) {
                 CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-                if (compoundtag.contains("BombTracked") && !compoundtag.getBoolean("BombTracked")) {
+                if (compoundtag.contains("BombTracked") && !compoundtag.getBooleanOr("BombTracked", false)) {
                     return;
                 }
                 Optional<ResourceKey<Level>> optional = getBombDimension(compoundtag);
                 if (optional.isPresent() && optional.get() == level.dimension() && compoundtag.contains("BombPos")) {
-                    Optional<BlockPos> blockposOpt = NbtUtils.readBlockPos(compoundtag, "BombPos");
+                    Optional<BlockPos> blockposOpt = compoundtag.read("BombPos", BlockPos.CODEC);
                     if (blockposOpt.isEmpty()) return;
                     BlockPos blockpos = blockposOpt.get();
                     boolean flag = false;
@@ -164,12 +166,12 @@ public class RemoteDetonatorItem extends Item {
                 }
             }
 
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         }
     }
 
     private void addBombTags(ResourceKey<Level> levelResourceKey, BlockPos blockPos, CompoundTag tag) {
-        tag.put("BombPos", NbtUtils.writeBlockPos(blockPos));
+        tag.store("BombPos", BlockPos.CODEC, blockPos);
         Level.RESOURCE_KEY_CODEC.encodeStart(NbtOps.INSTANCE, levelResourceKey).result().ifPresent((p_40731_) -> {
             tag.put("BombDimension", p_40731_);
         });
@@ -178,17 +180,17 @@ public class RemoteDetonatorItem extends Item {
 
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (tag.contains("BombPos")) {
             Optional<ResourceKey<Level>> optional = getBombDimension(tag);
-            Optional<BlockPos> blockposOpt = NbtUtils.readBlockPos(tag, "BombPos");
+            Optional<BlockPos> blockposOpt = tag.read("BombPos", BlockPos.CODEC);
             if (optional.isPresent() && blockposOpt.isPresent()) {
                 BlockPos blockpos = blockposOpt.get();
                 Component untranslated = Component.translatable("item.alexscaves.remote_detonator.desc", blockpos.getX(), blockpos.getY(), blockpos.getZ()).withStyle(ChatFormatting.GRAY);
-                tooltip.add(untranslated);
+                tooltip.accept(untranslated);
             }
         }
-        super.appendHoverText(stack, context, tooltip, flagIn);
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
     }
 }

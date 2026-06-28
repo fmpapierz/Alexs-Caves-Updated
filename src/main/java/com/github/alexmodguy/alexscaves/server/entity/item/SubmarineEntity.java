@@ -6,9 +6,9 @@ import com.github.alexmodguy.alexscaves.server.entity.util.KeybindUsingMount;
 import com.github.alexmodguy.alexscaves.server.message.MountedEntityKeyMessage;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -26,8 +26,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.fluids.FluidType;
 
@@ -90,27 +91,23 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setOxidizationLevel(tag.getInt("Oxidization"));
-        this.setDamageLevel(tag.getInt("DamageLevel"));
-        this.setWaxed(tag.getBoolean("Waxed"));
-        this.setLightsOn(tag.getBoolean("LightsOn"));
-        if (tag.contains("OxidizeTime")) {
-            this.oxidizeTime = tag.getInt("OxidizeTime");
-        }
-        if (tag.contains("DamageSustained")) {
-            this.damageSustained = tag.getInt("DamageSustained");
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setOxidizationLevel(input.getIntOr("Oxidization", 0));
+        this.setDamageLevel(input.getIntOr("DamageLevel", 0));
+        this.setWaxed(input.getBooleanOr("Waxed", false));
+        this.setLightsOn(input.getBooleanOr("LightsOn", false));
+        this.oxidizeTime = input.getIntOr("OxidizeTime", this.oxidizeTime);
+        this.damageSustained = input.getDoubleOr("DamageSustained", this.damageSustained);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("Oxidization", this.getOxidizationLevel());
-        tag.putInt("DamageLevel", this.getDamageLevel());
-        tag.putBoolean("Waxed", this.isWaxed());
-        tag.putBoolean("LightsOn", this.areLightsOn());
-        tag.putInt("OxidizeTime", this.oxidizeTime);
-        tag.putDouble("DamageSustained", this.damageSustained);
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("Oxidization", this.getOxidizationLevel());
+        output.putInt("DamageLevel", this.getDamageLevel());
+        output.putBoolean("Waxed", this.isWaxed());
+        output.putBoolean("LightsOn", this.areLightsOn());
+        output.putInt("OxidizeTime", this.oxidizeTime);
+        output.putDouble("DamageSustained", this.damageSustained);
     }
 
     @Override
@@ -169,13 +166,13 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
                     floodlightToggleCooldown = 5;
                 }
             }
-            if (this.isVehicle() && this.isInWaterOrBubble() && this.isAlive()) {
+            if (this.isVehicle() && this.isInWater() && this.isAlive()) {
                 AlexsCaves.PROXY.playWorldSound(this, (byte) 15);
             }
         }
         
         // Movement logic runs on both sides when controlled by local instance, or server-side only otherwise
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalInstanceAuthoritative()) {
             // Handle player control input (steering and acceleration)
             if (this.getControllingPassenger() instanceof Player player) {
                 this.tickController(player);
@@ -192,7 +189,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
                 Vec3 vec3 = new Vec3(0, 0, Mth.clamp(acceleration, -0.25F, TOP_SPEED) * 0.2F).xRot(-this.getXRot() * ((float) Math.PI / 180F)).yRot(-this.getYRot() * ((float) Math.PI / 180F));
                 this.setDeltaMovement(this.getDeltaMovement().add(vec3));
             }
-            if (this.isInWaterOrBubble()) {
+            if (this.isInWater()) {
                 this.move(MoverType.SELF, this.getDeltaMovement());
                 this.setDeltaMovement(this.getDeltaMovement().multiply(0.8F, 0.8F, 0.8F));
             } else {
@@ -272,9 +269,9 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     @Override
     protected void addPassenger(Entity passenger) {
         super.addPassenger(passenger);
-        if (this.isControlledByLocalInstance() && this.lSteps > 0) {
+        if (this.isLocalInstanceAuthoritative() && this.lSteps > 0) {
             this.lSteps = 0;
-            this.absMoveTo(this.lx, this.ly, this.lz, (float) this.lyr, (float) this.lxr);
+            this.snapTo(this.lx, this.ly, this.lz, (float) this.lyr, (float) this.lxr);
         }
     }
 
@@ -289,7 +286,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     private void tickLerp() {
-        if (this.isControlledByLocalInstance()) {
+        if (this.isLocalInstanceAuthoritative()) {
             this.lSteps = 0;
             this.syncPacketPositionCodec(this.getX(), this.getY(), this.getZ());
         }
@@ -301,10 +298,10 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -398,16 +395,16 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
                 this.level().addParticle(ParticleTypes.WAX_OFF, this.getRandomX(0.9D), this.getRandomY(), this.getRandomZ(0.9D), (random.nextFloat() - 0.5F) * 0.1F, random.nextFloat() * 0.15F, (random.nextFloat() - 0.5F) * 0.1F);
             }
         } else if (b == 47) {
-            Block particleState = Blocks.COPPER_BLOCK;
+            Block particleState = Blocks.COPPER_BLOCK.weathering().unaffected();
             switch (this.getOxidizationLevel()) {
                 case 1:
-                    particleState = Blocks.EXPOSED_COPPER;
+                    particleState = Blocks.COPPER_BLOCK.weathering().exposed();
                     break;
                 case 2:
-                    particleState = Blocks.WEATHERED_COPPER;
+                    particleState = Blocks.COPPER_BLOCK.weathering().weathered();
                     break;
                 case 3:
-                    particleState = Blocks.OXIDIZED_COPPER;
+                    particleState = Blocks.COPPER_BLOCK.weathering().oxidized();
                     break;
             }
             for (int i = 0; i < 10; i++) {
@@ -443,7 +440,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (player.isSecondaryUseActive()) {
             return InteractionResult.PASS;
         } else {
@@ -581,7 +578,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     public float getWaterHeight() {
-        return (float) getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
+        return (float) getFluidHeight(net.minecraft.tags.FluidTags.WATER);
     }
 
     @Override
@@ -601,27 +598,27 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     }
 
     @Override
-    public void onAboveBubbleCol(boolean b) {
+    public void onAboveBubbleColumn(boolean b, BlockPos pos) {
         if (!isVehicle()) {
-            super.onAboveBubbleCol(b);
+            super.onAboveBubbleColumn(b, pos);
         }
     }
 
     @Override
     public void onInsideBubbleColumn(boolean b) {
         if (!isVehicle()) {
-            super.onAboveBubbleCol(b);
+            super.onInsideBubbleColumn(b);
         }
         this.resetFallDistance();
     }
 
-    public boolean isInvulnerableTo(DamageSource damageSource) {
-        return super.isInvulnerableTo(damageSource) || damageSource.is(DamageTypes.DROWN) || damageSource.is(DamageTypes.DRY_OUT) || damageSource.is(DamageTypes.CACTUS) || damageSource.is(DamageTypes.HOT_FLOOR) || damageSource.is(DamageTypes.IN_FIRE) || damageSource.is(DamageTypes.ON_FIRE) || damageSource.is(DamageTypes.FALL);
+    private boolean isInvulnerableToDamage(DamageSource damageSource) {
+        return this.isInvulnerableToBase(damageSource) || damageSource.is(DamageTypes.DROWN) || damageSource.is(DamageTypes.DRY_OUT) || damageSource.is(DamageTypes.CACTUS) || damageSource.is(DamageTypes.HOT_FLOOR) || damageSource.is(DamageTypes.IN_FIRE) || damageSource.is(DamageTypes.ON_FIRE) || damageSource.is(DamageTypes.FALL);
     }
 
     @Override
-    public boolean hurt(DamageSource damageSource, float damageValue) {
-        if (this.isInvulnerableTo(damageSource)) {
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float damageValue) {
+        if (this.isInvulnerableToDamage(damageSource)) {
             return false;
         } else {
             damageSustained += damageValue;
@@ -633,7 +630,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
                 if (this.getDamageLevel() >= 4) {
                     if (!this.isRemoved()) {
                         for (int i = 0; i < 2 + random.nextInt(3); i++) {
-                            this.spawnAtLocation(Items.COPPER_INGOT);
+                            this.spawnAtLocation(serverLevel, Items.COPPER_INGOT);
                         }
                     }
                     this.remove(RemovalReason.KILLED);

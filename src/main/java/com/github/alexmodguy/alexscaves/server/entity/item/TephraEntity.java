@@ -4,7 +4,6 @@ import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.util.TephraExplosion;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -17,22 +16,25 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.Optional;
 import java.util.UUID;
 
 public class TephraEntity extends Projectile {
 
-    private static final EntityDataAccessor<Optional<UUID>> ARC_TOWARDS_ENTITY_UUID = SynchedEntityData.defineId(TephraEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Float> MAX_SCALE = SynchedEntityData.defineId(TephraEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(TephraEntity.class, EntityDataSerializers.FLOAT);
+
+    @javax.annotation.Nullable
+    private UUID arcTowardsUUID;
     private int lSteps;
     private double lx;
     private double ly;
@@ -62,7 +64,6 @@ public class TephraEntity extends Projectile {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(ARC_TOWARDS_ENTITY_UUID, Optional.empty());
         builder.define(MAX_SCALE, 1.0F);
         builder.define(SCALE, 0.1F);
     }
@@ -92,7 +93,7 @@ public class TephraEntity extends Projectile {
         double d1 = this.getY() + vec3.y;
         double d2 = this.getZ() + vec3.z;
         this.updateRotation();
-        if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir) && !this.isInWaterOrBubble()) {
+        if (this.level().getBlockStates(this.getBoundingBox()).noneMatch(BlockBehaviour.BlockStateBase::isAir) && !this.isInWater()) {
             this.discard();
         } else {
             this.setDeltaMovement(vec3.scale((double) 0.9F));
@@ -145,10 +146,10 @@ public class TephraEntity extends Projectile {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -161,7 +162,8 @@ public class TephraEntity extends Projectile {
     }
 
     private void explode() {
-        Explosion.BlockInteraction blockinteraction = net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this) ? level().getGameRules().getBoolean(GameRules.RULE_MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
+        boolean canGrief = level() instanceof ServerLevel serverLevel && net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this);
+        Explosion.BlockInteraction blockinteraction = canGrief ? level().getGameRules().get(GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
         TephraExplosion explosion = new TephraExplosion(level(), this, this.getX(), this.getY(0.5), this.getZ(), 1.0F + getMaxScale(), blockinteraction);
         explosion.explode();
         explosion.finalizeExplosion(true);
@@ -196,23 +198,23 @@ public class TephraEntity extends Projectile {
     }
 
     public Entity getArcingTowards() {
-        UUID id = this.entityData.get(ARC_TOWARDS_ENTITY_UUID).orElse(null);
-        return id == null ? null : ((ServerLevel) level()).getEntity(id);
+        UUID id = this.arcTowardsUUID;
+        return id == null || !(level() instanceof ServerLevel serverLevel) ? null : serverLevel.getEntity(id);
     }
 
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setScale(tag.getFloat("Scale"));
-        this.setMaxScale(tag.getFloat("MaxScale"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setScale(input.getFloatOr("Scale", 0.1F));
+        this.setMaxScale(input.getFloatOr("MaxScale", 1.0F));
 
     }
 
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putFloat("Scale", this.getScale());
-        compoundTag.putFloat("MaxScale", this.getMaxScale());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putFloat("Scale", this.getScale());
+        output.putFloat("MaxScale", this.getMaxScale());
     }
 
     public void setArcingTowards(@javax.annotation.Nullable UUID arcingTowards) {
-        this.entityData.set(ARC_TOWARDS_ENTITY_UUID, Optional.ofNullable(arcingTowards));
+        this.arcTowardsUUID = arcingTowards;
     }
 }
 

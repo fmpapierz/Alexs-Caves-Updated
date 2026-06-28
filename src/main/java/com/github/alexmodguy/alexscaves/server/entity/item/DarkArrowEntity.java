@@ -9,7 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
@@ -49,7 +49,7 @@ public class DarkArrowEntity extends AbstractArrow {
     }
 
     public void startFalling() {
-        this.inGround = false;
+        this.setInGround(false);
     }
 
     @Override
@@ -57,7 +57,7 @@ public class DarkArrowEntity extends AbstractArrow {
         super.tick();
         this.prevArrowR = this.arrowR;
         this.prevFadeOut = this.fadeOut;
-        if (this.inGround) {
+        if (this.isInGround()) {
             this.startFading = true;
         }
         if (this.startFading) {
@@ -85,7 +85,7 @@ public class DarkArrowEntity extends AbstractArrow {
         }
         DamageSource damageSource = ACDamageTypes.causeDarkArrowDamage(entity.level().registryAccess(), owner);
         if ((owner == null || !entity.is(owner) && !entity.isAlliedTo(owner) && !owner.isAlliedTo(entity)) && !this.startFading) {
-            if (entity.hurt(damageSource, damage)) {
+            if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && entity.hurtServer(serverLevel, damageSource, damage)) {
                 this.startFading = true;
             }
         }

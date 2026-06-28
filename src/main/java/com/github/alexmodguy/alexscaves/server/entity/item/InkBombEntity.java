@@ -4,7 +4,6 @@ import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,10 +13,13 @@ import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -30,11 +32,11 @@ public class InkBombEntity extends ThrowableItemProjectile {
     }
 
     public InkBombEntity(Level level, LivingEntity thrower) {
-        super(ACEntityRegistry.INK_BOMB.get(), thrower, level);
+        super(ACEntityRegistry.INK_BOMB.get(), thrower, level, new ItemStack(ACItemRegistry.INK_BOMB.get()));
     }
 
     public InkBombEntity(Level level, double x, double y, double z) {
-        super(ACEntityRegistry.INK_BOMB.get(), x, y, z, level);
+        super(ACEntityRegistry.INK_BOMB.get(), x, y, z, level, new ItemStack(ACItemRegistry.INK_BOMB.get()));
     }
 
     @Override
@@ -43,15 +45,15 @@ public class InkBombEntity extends ThrowableItemProjectile {
         builder.define(GLOWING_BOMB, false);
     }
 
-    public void readAdditionalSaveData(CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        this.setGlowingBomb(tag.getBoolean("GlowingBomb"));
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setGlowingBomb(input.getBooleanOr("GlowingBomb", false));
 
     }
 
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean("GlowingBomb", this.isGlowingBomb());
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("GlowingBomb", this.isGlowingBomb());
     }
 
     public void handleEntityEvent(byte message) {

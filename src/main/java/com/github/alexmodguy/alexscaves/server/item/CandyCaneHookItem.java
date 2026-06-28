@@ -3,15 +3,15 @@ package com.github.alexmodguy.alexscaves.server.item;
 import com.github.alexmodguy.alexscaves.server.entity.item.CandyCaneHookEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.GumWormSegmentEntity;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +30,7 @@ public class CandyCaneHookItem extends Item {
         super(new Item.Properties().durability(200));
     }
 
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         ItemStack itemStackOpposite = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
         if(!level.isClientSide()){
@@ -48,7 +48,7 @@ public class CandyCaneHookItem extends Item {
                 player.awardStat(Stats.ITEM_USED.get(this));
                 player.gameEvent(GameEvent.ITEM_INTERACT_START);
                 player.swing(hand);
-                return InteractionResultHolder.consume(itemstack);
+                return InteractionResult.CONSUME;
             } else if(!(player.getRootVehicle() instanceof GumWormSegmentEntity) && !(itemStackOpposite.is(this) && !isActive(itemStackOpposite))){
                 if (isActive(itemstack)) {
                     InteractionHand oppositeHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
@@ -65,12 +65,12 @@ public class CandyCaneHookItem extends Item {
                         }
                         level.playSound(null, player.getX(), player.getY(), player.getZ(), ACSoundRegistry.CANDY_CANE_HOOK_REEL.get(), SoundSource.NEUTRAL, 1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
                         player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
-                        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+                        return InteractionResult.SUCCESS;
                     }
                 }
             }
         }
-        return InteractionResultHolder.pass(itemstack);
+        return InteractionResult.PASS;
     }
 
     private boolean isHookLaunchedInWorld(Level level, ItemStack stack) {
@@ -78,7 +78,8 @@ public class CandyCaneHookItem extends Item {
             CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
             CompoundTag compoundTag = customData.copyTag();
             if (level instanceof ServerLevel serverLevel && compoundTag.contains("LastLaunchedHookUUID")) {
-                Entity entity = serverLevel.getEntity(compoundTag.getUUID("LastLaunchedHookUUID"));
+                UUID hookUUID = compoundTag.read("LastLaunchedHookUUID", UUIDUtil.CODEC).orElse(null);
+                Entity entity = hookUUID == null ? null : serverLevel.getEntity(hookUUID);
                 if (entity instanceof CandyCaneHookEntity candyCaneHook) {
                     return candyCaneHook.isAlive() && candyCaneHook.tickCount > 0;
                 }
@@ -87,10 +88,10 @@ public class CandyCaneHookItem extends Item {
         return false;
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
+    public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
 
-        if (entity instanceof Player player && !level.isClientSide() && !(stack == player.getItemBySlot(EquipmentSlot.MAINHAND) || stack == player.getItemBySlot(EquipmentSlot.OFFHAND)) && isActive(stack)) {
+        if (entity instanceof Player player && !(stack == player.getItemBySlot(EquipmentSlot.MAINHAND) || stack == player.getItemBySlot(EquipmentSlot.OFFHAND)) && isActive(stack)) {
             if (!isReelingIn(stack)) {
                 setReelingIn(stack, true);
             }
@@ -110,11 +111,7 @@ public class CandyCaneHookItem extends Item {
     public static UUID getLaunchedHookUUID(ItemStack itemStack) {
         CustomData customData = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag compoundtag = customData.copyTag();
-        if (compoundtag.contains("LastLaunchedHookUUID")) {
-            return compoundtag.getUUID("LastLaunchedHookUUID");
-        } else {
-            return null;
-        }
+        return compoundtag.read("LastLaunchedHookUUID", UUIDUtil.CODEC).orElse(null);
     }
 
     public static void setLastLaunchedHookUUID(ItemStack itemStack, @Nullable UUID uuid) {
@@ -123,7 +120,7 @@ public class CandyCaneHookItem extends Item {
         if(uuid == null){
             compoundtag.remove("LastLaunchedHookUUID");
         }else{
-            compoundtag.putUUID("LastLaunchedHookUUID", uuid);
+            compoundtag.store("LastLaunchedHookUUID", UUIDUtil.CODEC, uuid);
         }
         itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(compoundtag));
     }
@@ -132,7 +129,7 @@ public class CandyCaneHookItem extends Item {
     public static boolean isReelingIn(ItemStack itemStack) {
         CustomData customData = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag compoundtag = customData.copyTag();
-        return isActive(itemStack) && compoundtag.getBoolean("Reeling");
+        return isActive(itemStack) && compoundtag.getBooleanOr("Reeling", false);
     }
 
     public static void setReelingIn(ItemStack itemStack, boolean reeling) {
@@ -146,7 +143,8 @@ public class CandyCaneHookItem extends Item {
         CustomData customData = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag compoundtag = customData.copyTag();
         if (level instanceof ServerLevel serverLevel && compoundtag.contains("LastLaunchedHookUUID")) {
-            Entity entity = serverLevel.getEntity(compoundtag.getUUID("LastLaunchedHookUUID"));
+            UUID hookUUID = compoundtag.read("LastLaunchedHookUUID", UUIDUtil.CODEC).orElse(null);
+            Entity entity = hookUUID == null ? null : serverLevel.getEntity(hookUUID);
             if (entity instanceof CandyCaneHookEntity candyCaneHook) {
                 return !(candyCaneHook.isAlive() && candyCaneHook.getOwner() != null && candyCaneHook.getOwner().is(player) && (!checkHands || hand == candyCaneHook.getHandLaunchedFrom()));
             }
@@ -157,17 +155,7 @@ public class CandyCaneHookItem extends Item {
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
-    @Override
-    public boolean canPerformAction(ItemStack stack, net.neoforged.neoforge.common.ItemAbility toolAction) {
+    public boolean canPerformAction(net.minecraft.world.item.ItemInstance stack, net.neoforged.neoforge.common.ItemAbility toolAction) {
         return toolAction == ItemAbilities.FISHING_ROD_CAST || super.canPerformAction(stack, toolAction);
     }
 }

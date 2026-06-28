@@ -72,7 +72,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
     private static final EntityDataAccessor<Float> PUZZLED_HEAD_ROT = SynchedEntityData.defineId(VallumraptorEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> RELAXED_FOR = SynchedEntityData.defineId(VallumraptorEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> HIDING_FOR = SynchedEntityData.defineId(VallumraptorEntity.class, EntityDataSerializers.INT);
-    private static final Predicate<LivingEntity> VALLUMRAPTOR_TARGETS = living -> living.getType().is(ACTagRegistry.VALLUMRAPTOR_TARGETS);
+    private static final Predicate<LivingEntity> VALLUMRAPTOR_TARGETS = living -> living.getType().builtInRegistryHolder().is(ACTagRegistry.VALLUMRAPTOR_TARGETS);
     private Animation currentAnimation;
     private int animationTick;
     private float leapProgress;
@@ -109,7 +109,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
     protected PathNavigation createNavigation(Level level) {
         GroundPathNavigation navigation = new GroundPathNavigatorNoSpin(this, level);
         navigation.setCanOpenDoors(true);
-        navigation.setCanPassDoors(true);
+        navigation.getNodeEvaluator().setCanPassDoors(true);
         return navigation;
     }
 
@@ -160,7 +160,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob mob) {
-        return ACEntityRegistry.VALLUMRAPTOR.get().create(level);
+        return ACEntityRegistry.VALLUMRAPTOR.get().create(level, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
     }
 
     public int getMaxFallDistance() {
@@ -323,7 +323,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
             if (!itemstack.isEmpty()) {
                 for (int i = 0; i < 8; ++i) {
                     Vec3 headPos = (new Vec3(0D, 0.1D, 0.7D)).xRot(-this.getXRot() * ((float) Math.PI / 180F)).yRot(-this.yBodyRot * ((float) Math.PI / 180F));
-                    this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, itemstack), this.getX() + headPos.x, this.getY(0.5) + headPos.y, this.getZ() + headPos.z, (random.nextFloat() - 0.5F) * 0.1F, random.nextFloat() * 0.15F, (random.nextFloat() - 0.5F) * 0.1F);
+                    this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(itemstack)), this.getX() + headPos.x, this.getY(0.5) + headPos.y, this.getZ() + headPos.z, (random.nextFloat() - 0.5F) * 0.1F, random.nextFloat() * 0.15F, (random.nextFloat() - 0.5F) * 0.1F);
                 }
             }
         } else {
@@ -441,14 +441,14 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
         return new Animation[]{ANIMATION_CALL_1, ANIMATION_CALL_2, ANIMATION_SCRATCH_1, ANIMATION_SCRATCH_2, ANIMATION_SHAKE, ANIMATION_STARTLEAP, ANIMATION_MELEE_BITE, ANIMATION_MELEE_SLASH_1, ANIMATION_MELEE_SLASH_2, ANIMATION_GRAB};
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setElder(compound.getBoolean("Elder"));
-        this.setRelaxedForTime(compound.getInt("RelaxedTime"));
-        this.justLootedChest = compound.getBoolean("JustLootedChest");
+        this.setElder(compound.getBooleanOr("Elder", false));
+        this.setRelaxedForTime(compound.getIntOr("RelaxedTime", 0));
+        this.justLootedChest = compound.getBooleanOr("JustLootedChest", false);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putBoolean("Elder", this.isElder());
         compound.putInt("RelaxedTime", this.getRelaxedFor());
@@ -456,7 +456,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         if (spawnDataIn instanceof AgeableMob.AgeableMobGroupData) {
             AgeableMob.AgeableMobGroupData data = (AgeableMob.AgeableMobGroupData) spawnDataIn;
             if (data.getGroupSize() == 0) {
@@ -471,7 +471,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
         float f2 = Math.min(f1 * 6.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     public void playAmbientSound() {
@@ -583,8 +583,8 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
             this.setAnimation(ANIMATION_GRAB);
         }
         if (this.getAnimation() == ANIMATION_GRAB && this.getAnimationTick() > 15) {
-            if (!this.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() && !this.level().isClientSide()) {
-                this.spawnAtLocation(this.getItemInHand(InteractionHand.MAIN_HAND), 0.0F);
+            if (!this.getItemInHand(InteractionHand.MAIN_HAND).isEmpty() && this.level() instanceof ServerLevel vallumServerLevel) {
+                this.spawnAtLocation(vallumServerLevel, this.getItemInHand(InteractionHand.MAIN_HAND), 0.0F);
             }
             this.take(e, 1);
             ItemStack duplicate = e.getItem().copy();

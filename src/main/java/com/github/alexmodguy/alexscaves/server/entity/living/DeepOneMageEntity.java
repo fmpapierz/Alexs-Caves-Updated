@@ -71,12 +71,12 @@ public class DeepOneMageEntity extends DeepOneBaseEntity {
         this.goalSelector.addGoal(5, new RandomStrollGoal(this, 1.0D, 45) {
             @Override
             public boolean canUse() {
-                return !DeepOneMageEntity.this.isInWaterOrBubble() && super.canUse() && DeepOneMageEntity.this.getAnimation() != DeepOneMageEntity.ANIMATION_TRADE;
+                return !DeepOneMageEntity.this.isInWater() && super.canUse() && DeepOneMageEntity.this.getAnimation() != DeepOneMageEntity.ANIMATION_TRADE;
             }
 
             @Override
             public boolean canContinueToUse() {
-                return !DeepOneMageEntity.this.isInWaterOrBubble() && DeepOneMageEntity.this.getAnimation() != DeepOneMageEntity.ANIMATION_TRADE && super.canContinueToUse();
+                return !DeepOneMageEntity.this.isInWater() && DeepOneMageEntity.this.getAnimation() != DeepOneMageEntity.ANIMATION_TRADE && super.canContinueToUse();
             }
 
             protected Vec3 getPosition() {
@@ -113,13 +113,13 @@ public class DeepOneMageEntity extends DeepOneBaseEntity {
     @Override
     public void tick() {
         super.tick();
-        if (!this.isInWaterOrBubble() && !this.hasEffect(ACEffectRegistry.BUBBLED)) {
+        if (!this.isInWater() && !this.hasEffect(ACEffectRegistry.BUBBLED)) {
             this.addEffect(new MobEffectInstance(ACEffectRegistry.BUBBLED, 200));
         }
-        if (this.isInWaterOrBubble() && this.hasEffect(ACEffectRegistry.BUBBLED)) {
+        if (this.isInWater() && this.hasEffect(ACEffectRegistry.BUBBLED)) {
             this.removeEffect(ACEffectRegistry.BUBBLED);
         }
-        isMageInWater = this.isInWaterOrBubble();
+        isMageInWater = this.isInWater();
         if (this.getAnimation() == ANIMATION_SPIN) {
             this.setDeltaMovement(this.getDeltaMovement().scale(0.6F));
             LivingEntity target = this.getTarget();
@@ -260,7 +260,7 @@ public class DeepOneMageEntity extends DeepOneBaseEntity {
         };
         flyingpathnavigation.setCanOpenDoors(false);
         flyingpathnavigation.setCanFloat(false);
-        flyingpathnavigation.setCanPassDoors(true);
+        // setCanPassDoors(true) removed: no longer exposed on PathNavigation in 26.2; canPassDoors defaults to true on the node evaluator.
         return flyingpathnavigation;
     }
 

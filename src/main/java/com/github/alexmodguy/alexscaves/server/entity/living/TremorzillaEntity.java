@@ -140,7 +140,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     private int timeWithoutTarget = 0;
     public int timeSwimming;
     private boolean wasPreviouslyChild;
-    private final Explosion dummyExplosion;
+    private Explosion dummyExplosion;
     private int chargeSoundCooldown = 0;
     private boolean makingBeamSoundOnClient = false;
     private Player lastFedPlayer = null;
@@ -157,14 +157,20 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         this.tailPart5 = new TremorzillaPartEntity(this, tailPart4, 2F, 1F);
         this.allParts = new TremorzillaPartEntity[]{tailPart1, tailPart2, tailPart3, tailPart4, tailPart5};
         this.setPathfindingMalus(PathType.UNPASSABLE_RAIL, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_OTHER, 8.0F);
+        this.setPathfindingMalus(PathType.DAMAGING, 8.0F);
         this.setPathfindingMalus(PathType.POWDER_SNOW, 8.0F);
         this.setPathfindingMalus(PathType.LAVA, 0.0F);
-        this.setPathfindingMalus(PathType.DAMAGE_FIRE, 0.0F);
-        this.setPathfindingMalus(PathType.DANGER_FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE, 0.0F);
+        this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, 0.0F);
         this.setPathfindingMalus(PathType.WATER, 0.0F);
         this.setPathfindingMalus(PathType.LEAVES, 0.0F);
-        dummyExplosion = new Explosion(level(), null, this.getX(), this.getY(), this.getZ(), 10.0F, false, Explosion.BlockInteraction.KEEP, List.of());
+    }
+
+    private Explosion getDummyExplosion(ServerLevel serverLevel) {
+        if (dummyExplosion == null) {
+            dummyExplosion = new net.minecraft.world.level.ServerExplosion(serverLevel, this, null, null, this.position(), 10.0F, false, Explosion.BlockInteraction.KEEP);
+        }
+        return dummyExplosion;
     }
 
     protected PathNavigation createNavigation(Level level) {
@@ -232,7 +238,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         prevBeamProgress = beamProgress;
         prevClientBeamEndPosition = clientBeamEndPosition;
         prevClientSpikesDownAmount = clientSpikesDownAmount;
-        boolean water = this.isInFluidType();
+        boolean water = this.isInLiquid();
         if (water && this.isLandNavigator) {
             switchNavigator(false);
         }
@@ -298,7 +304,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         if (screenShakeAmount > 0) {
             screenShakeAmount = Math.max(0, screenShakeAmount - 0.15F);
         }
-        if (this.onGround() && !this.isInFluidType() && this.walkAnimation.speed() > 0.1F && !this.isBaby() && !this.isNoAi() && this.isAlive()) {
+        if (this.onGround() && !this.isInLiquid() && this.walkAnimation.speed() > 0.1F && !this.isBaby() && !this.isNoAi() && this.isAlive()) {
             float f = (float) Math.cos(this.walkAnimation.position() * 0.25F - 1.5F);
             float f1 = (float) Math.cos(this.walkAnimation.position() * 0.25F - 1.0F);
             float f2 = (float) Math.sin(this.walkAnimation.position() * 0.25F - 1.0F);
@@ -539,7 +545,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                 this.setTameAttempts(this.getTameAttempts() + 1);
                 if (this.getTameAttempts() >= 4 && getRandom().nextInt(3) == 0) {
                     this.tame(lastFedPlayer);
-                    this.clearRestriction();
+                    this.clearHome();
                     this.level().broadcastEntityEvent(this, (byte) 7);
                 } else {
                     this.level().broadcastEntityEvent(this, (byte) 6);
@@ -552,7 +558,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     private double getMaxFluidHeight() {
-        return getFluidTypeHeight(getMaxHeightFluidType());
+        return Math.max(getFluidHeight(net.minecraft.tags.FluidTags.WATER), getFluidHeight(net.minecraft.tags.FluidTags.LAVA));
     }
 
     private void healEveryTick(int i, float health) {
@@ -602,7 +608,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         if (this.getAnimation() == ANIMATION_LEFT_STOMP || this.getAnimation() == ANIMATION_RIGHT_STOMP || this.getAnimation() == ANIMATION_LEFT_TAIL || this.getAnimation() == ANIMATION_RIGHT_TAIL || this.isFiring() && !this.isVehicle()) {
             vec3d = Vec3.ZERO;
             super.travel(vec3d);
-        } else if (this.isInFluidType() && (this.isEffectiveAi() || this.isVehicle())) {
+        } else if (this.isInLiquid() && (this.isEffectiveAi() || this.isVehicle())) {
             this.moveRelative(this.getSpeed(), vec3d);
             Vec3 delta = this.getDeltaMovement();
             this.move(MoverType.SELF, delta);
@@ -628,14 +634,14 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
             walkSpeed = 1.5F;
         }
         float f2 = Math.min(f1 * walkSpeed, 1.0F);
-        walkAnimation.update(f2, 0.4F);
+        walkAnimation.update(f2, 0.4F, 1.0F);
     }
 
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide()) {
-            if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) && blockBreakCounter <= 0) {
+        if (this.level() instanceof ServerLevel aiStepServerLevel) {
+            if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(aiStepServerLevel, this) && blockBreakCounter <= 0) {
                 this.breakBlocksInBoundingBox(0.1F);
                 blockBreakCounter = 10;
             }
@@ -737,16 +743,16 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         return this.hasEffect(ACEffectRegistry.STUNNED);
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setCharge(compound.getInt("Charge"));
-        this.setSpikesDownAmount(compound.getFloat("SpikesDownAmount"));
-        this.wantsToUseBeamFromServer = compound.getBoolean("ServerBeamTrigger");
-        this.setTameAttempts(compound.getInt("TameAttempts"));
+        this.setCharge(compound.getIntOr("Charge", 0));
+        this.setSpikesDownAmount(compound.getFloatOr("SpikesDownAmount", 0.0F));
+        this.wantsToUseBeamFromServer = compound.getBooleanOr("ServerBeamTrigger", false);
+        this.setTameAttempts(compound.getIntOr("TameAttempts", 0));
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Charge", this.getCharge());
         compound.putFloat("SpikesDownAmount", this.getSpikesDownAmount());
@@ -826,7 +832,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                     BlockPos ground = BlockPos.containing(groundedVec.subtract(0, 0.5F, 0));
                     BlockState state = this.level().getBlockState(ground);
                     if (state.isSolid()) {
-                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, center.x + extraX, ground.getY() + extraY, center.z + extraZ, motionX, motionY, motionZ);
+                        level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, false, center.x + extraX, ground.getY() + extraY, center.z + extraZ, motionX, motionY, motionZ);
                     }
                 }
             }
@@ -841,10 +847,13 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
             aabb.setMaxY(this.getEyeY() + 3);
         }
         boolean flag = false;
+        if (!(this.level() instanceof ServerLevel hurtServerLevel)) {
+            return false;
+        }
         DamageSource damageSource = radioactive ? ACDamageTypes.causeTremorzillaBeamDamage(level().registryAccess(), this) : this.damageSources().mobAttack(this);
         for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, aabb, EntitySelector.NO_CREATIVE_OR_SPECTATOR)) {
             if (!living.is(this) && !this.isAlliedTo(living) && living.getType() != this.getType() && living.distanceToSqr(center.x, stretchY ? living.getY() : center.y, center.z) <= radius * radius && (!radioactive || canEntityBeHurtByBeam(living, center)) && (hurtsOtherKaiju || !(living instanceof KaijuMob))) {
-                if (living.hurt(damageSource, damageAmount)) {
+                if (living.hurtServer(hurtServerLevel, damageSource, damageAmount)) {
                     flag = true;
                     knockbackTarget(living, knockbackAmount, this.getX() - living.getX(), this.getZ() - living.getZ(), !(living instanceof KaijuMob));
                     if (radioactive) {
@@ -881,7 +890,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksAround(Vec3 center, float radius, boolean square, boolean triggerExplosions, float dropChance) {
-        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide()) {
+        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this)) {
             return false;
         }
         boolean flag = false;
@@ -892,11 +901,11 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                 if (random.nextFloat() <= dropChance && !nuke) {
                     level().destroyBlock(blockpos, true);
                 } else {
-                    blockstate.onBlockExploded(level(), blockpos, dummyExplosion);
+                    blockstate.onExplosionHit(serverLevel, blockpos, getDummyExplosion(serverLevel), (stack, pos) -> {});
                 }
                 if (triggerExplosions) {
                     if (nuke) {
-                        NuclearBombEntity bomb = ACEntityRegistry.NUCLEAR_BOMB.get().create(level());
+                        NuclearBombEntity bomb = ACEntityRegistry.NUCLEAR_BOMB.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
                         bomb.setPos((double) blockpos.getX() + 0.5D, (double) blockpos.getY(), (double) blockpos.getZ() + 0.5D);
                         bomb.setTime(NuclearBombEntity.MAX_TIME);
                         level().addFreshEntity(bomb);
@@ -909,7 +918,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksInBoundingBox(float dropChance) {
-        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide()) {
+        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this)) {
             return false;
         }
         boolean flag = false;
@@ -958,7 +967,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         }
         List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(64, 20, 64));
         for (LivingEntity e : list) {
-            if (!e.getType().is(ACTagRegistry.RESISTS_TREMORSAURUS_ROAR) && !isAlliedTo(e)) {
+            if (!e.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_TREMORSAURUS_ROAR) && !isAlliedTo(e)) {
                 if (e instanceof PathfinderMob mob && (!(mob instanceof TamableAnimal) || !((TamableAnimal) mob).isInSittingPose())) {
                     mob.setTarget(null);
                     mob.setLastHurtByMob(null);
@@ -1040,10 +1049,10 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -1073,7 +1082,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel serverLevel, AgeableMob ageableMob) {
-        return ACEntityRegistry.TREMORZILLA.get().create(serverLevel);
+        return ACEntityRegistry.TREMORZILLA.get().create(serverLevel, net.minecraft.world.entity.EntitySpawnReason.BREEDING);
     }
 
     public static float calculateSpikesDownAmount(float progress, float spikeCount) {
@@ -1209,7 +1218,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
 
     protected Vec3 getRiddenInput(Player player, Vec3 deltaIn) {
         float f = player.zza < 0.0F ? 0.5F : 1.0F;
-        if (this.isInFluidType()) {
+        if (this.isInLiquid()) {
             Vec3 lookVec = player.getLookAngle();
             float y = (float) lookVec.y;
             return new Vec3(player.xxa * 0.25F, y, player.zza * 0.8F * f);
@@ -1355,11 +1364,11 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_PROJECTILE)) {
             amount *= 0.35F;
         }
-        return super.hurt(source, amount);
+        return super.hurtServer(level, source, amount);
     }
 
     public boolean hasRidingMeter() {
@@ -1416,7 +1425,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         return 4;
     }
 
-    public float getScale() {
+    public float getAgeScale() {
         return this.isBaby() ? 0.15F : 1.0F;
     }
 

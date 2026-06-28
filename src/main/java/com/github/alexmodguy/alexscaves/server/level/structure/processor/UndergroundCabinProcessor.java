@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 import javax.annotation.Nullable;
 
-public class UndergroundCabinProcessor extends StructureProcessor {
+public class UndergroundCabinProcessor implements StructureProcessor {
 
     private static final UndergroundCabinProcessor INSTANCE = new UndergroundCabinProcessor();
 
@@ -27,7 +27,7 @@ public class UndergroundCabinProcessor extends StructureProcessor {
     }
 
     @Nullable
-    public StructureTemplate.StructureBlockInfo processBlock(LevelReader levelReader, BlockPos blockPosUnused, BlockPos pos, StructureTemplate.StructureBlockInfo relativeInfo, StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
+    public StructureTemplate.StructureBlockInfo processBlock(LevelReader levelReader, BlockPos blockPosUnused, BlockPos pos, BlockPos templateRelativePos, StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
         RandomSource randomsource = settings.getRandom(info.pos());
         BlockState in = info.state();
         if(blockPosUnused.getY() < 0){
@@ -51,7 +51,7 @@ public class UndergroundCabinProcessor extends StructureProcessor {
             }
         }
         if (in.is(BlockTags.LOGS) || in.is(BlockTags.PLANKS)) {
-            float above = relativeInfo.pos().getY() / 7F;
+            float above = templateRelativePos.getY() / 7F;
             float woodDecay = levelReader.getBlockState(info.pos()).isAir() ? 0.9F : 0.2F;
             if (above * randomsource.nextFloat() > woodDecay) {
                 return null;
@@ -68,7 +68,7 @@ public class UndergroundCabinProcessor extends StructureProcessor {
     }
 
     @Override
-    protected StructureProcessorType<?> getType() {
-        return ACStructureProcessorRegistry.UNDERGROUND_CABIN.get();
+    public MapCodec<? extends StructureProcessor> codec() {
+        return CODEC;
     }
 }

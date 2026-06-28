@@ -26,9 +26,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -64,7 +66,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.MAX_HEALTH, 4.0D).add(Attributes.ATTACK_DAMAGE, 2.0D);
     }
 
-    public static boolean checkCaramelCubeSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkCaramelCubeSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource);
     }
 
@@ -73,7 +75,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
         this.goalSelector.addGoal(2, new AttackGoal());
         this.goalSelector.addGoal(3, new RandomDirectionGoal());
         this.goalSelector.addGoal(4, new KeepOnJumpingGoal());
-        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (y) -> {
+        this.targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (y, lvl) -> {
             return Math.abs(y.getY() - this.getY()) <= 4.0D;
         }));
         this.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, Husk.class, true));
@@ -112,14 +114,14 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
         return 0;
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setSlimeSize(compound.getInt("SlimeSize"), false);
+        this.setSlimeSize(compound.getIntOr("SlimeSize", 0), false);
 
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("SlimeSize", this.getSlimeSize());
     }
@@ -172,8 +174,8 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && getPossessedByLicowitchId() == -1;
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && getPossessedByLicowitchId() == -1;
     }
 
     @Override
@@ -243,7 +245,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
             float f1 = this.random.nextFloat() * 0.5F + 0.65F;
             float f2 = Mth.sin(f) * (float) i * 0.5F * f1;
             float f3 = Mth.cos(f) * (float) i * 0.5F * f1;
-            MeltedCaramelEntity meltedCaramel = ACEntityRegistry.MELTED_CARAMEL.get().create(level());
+            MeltedCaramelEntity meltedCaramel = ACEntityRegistry.MELTED_CARAMEL.get().create(level(), EntitySpawnReason.MOB_SUMMONED);
             Vec3 vec3 = new Vec3(this.getX() + (double) f2, this.getY() + 0.02, this.getZ() + (double) f3);
             meltedCaramel.setPos(ACMath.getGroundBelowPosition(level(), vec3));
             meltedCaramel.setDespawnsIn(40 + (i - 1) * 40);
@@ -253,8 +255,8 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
     }
 
     @Override
-    public boolean hurt(DamageSource damageSource, float damageValue) {
-        boolean sup = super.hurt(damageSource, damageValue);
+    public boolean hurtServer(ServerLevel level, DamageSource damageSource, float damageValue) {
+        boolean sup = super.hurtServer(level, damageSource, damageValue);
         if (sup) {
             spawnMeltedCaramel();
         }
@@ -266,7 +268,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.setSlimeSize(random.nextInt(3), true);
         return super.finalizeSpawn(level, difficultyIn, reason, spawnDataIn);
     }
@@ -309,7 +311,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
             for (int l = 0; l < slimesSpawned; ++l) {
                 float f1 = ((float) (l % 2) - 0.5F) * f;
                 float f2 = ((float) (l / 2) - 0.5F) * f;
-                CaramelCubeEntity slime = ACEntityRegistry.CARAMEL_CUBE.get().create(this.level());
+                CaramelCubeEntity slime = ACEntityRegistry.CARAMEL_CUBE.get().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
                 if (slime != null) {
                     if (this.isPersistenceRequired()) {
                         slime.setPersistenceRequired();
@@ -318,7 +320,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
                     slime.setNoAi(flag);
                     slime.setInvulnerable(this.isInvulnerable());
                     slime.setSlimeSize(j, true);
-                    slime.moveTo(this.getX() + (double) f1, this.getY() + 0.5D, this.getZ() + (double) f2, this.random.nextFloat() * 360.0F, 0.0F);
+                    slime.snapTo(this.getX() + (double) f1, this.getY() + 0.5D, this.getZ() + (double) f2, this.random.nextFloat() * 360.0F, 0.0F);
                     this.level().addFreshEntity(slime);
                 }
             }
@@ -327,9 +329,9 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
         super.remove(reason);
     }
 
-    protected void dropFromLootTable(DamageSource source, boolean b) {
+    protected void dropFromLootTable(ServerLevel level, DamageSource source, boolean b) {
         if (this.getSlimeSize() == 0) {
-            super.dropFromLootTable(source, b);
+            super.dropFromLootTable(level, source, b);
         }
     }
 

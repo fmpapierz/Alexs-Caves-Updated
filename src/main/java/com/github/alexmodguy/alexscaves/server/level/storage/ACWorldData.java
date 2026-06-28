@@ -3,19 +3,20 @@ package com.github.alexmodguy.alexscaves.server.level.storage;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEntity;
 import com.github.alexmodguy.alexscaves.server.level.map.CaveBiomeMapWorldWorker;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.neoforged.neoforge.common.WorldWorkerManager;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import net.neoforged.neoforge.common.world.chunk.TicketHelper;
 import net.neoforged.neoforge.common.world.chunk.TicketSet;
 
@@ -25,7 +26,17 @@ import java.util.*;
 public class ACWorldData extends SavedData {
 
     private static final String IDENTIFIER = "alexscaves_world_data";
-    public static final Factory<ACWorldData> FACTORY = new Factory<>(ACWorldData::new, ACWorldData::load);
+
+    public static final Codec<ACWorldData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).optionalFieldOf("DeepOneReputations", Map.of()).forGetter(d -> d.deepOneReputations),
+            Codec.BOOL.optionalFieldOf("PrimordialBossDefeatedOnce", false).forGetter(d -> d.primordialBossDefeatedOnce),
+            Codec.LONG.optionalFieldOf("FirstPrimordialBossDefeatTimestamp", -1L).forGetter(d -> d.firstPrimordialBossDefeatTimestamp)
+    ).apply(instance, ACWorldData::new));
+
+    public static final SavedDataType<ACWorldData> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, IDENTIFIER), ACWorldData::new, CODEC
+    );
+
     private Map<UUID, Integer> deepOneReputations = new HashMap<>();
     private boolean primordialBossDefeatedOnce = false;
     private long firstPrimordialBossDefeatTimestamp = -1;
@@ -33,54 +44,27 @@ public class ACWorldData extends SavedData {
 
     private CaveBiomeMapWorldWorker lastMapWorker = null;
 
-    private ACWorldData() {
+    public ACWorldData() {
         super();
+    }
+
+    private ACWorldData(Map<UUID, Integer> deepOneReputations, boolean primordialBossDefeatedOnce, long firstPrimordialBossDefeatTimestamp) {
+        this.deepOneReputations = new HashMap<>(deepOneReputations);
+        this.primordialBossDefeatedOnce = primordialBossDefeatedOnce;
+        this.firstPrimordialBossDefeatTimestamp = firstPrimordialBossDefeatTimestamp;
     }
 
     public static ACWorldData get(Level world) {
         if (world instanceof ServerLevel) {
             ServerLevel overworld = world.getServer().getLevel(Level.OVERWORLD);
-            DimensionDataStorage storage = overworld.getDataStorage();
-            ACWorldData data = storage.computeIfAbsent(FACTORY, IDENTIFIER);
+            SavedDataStorage storage = overworld.getDataStorage();
+            ACWorldData data = storage.computeIfAbsent(TYPE);
             if (data != null) {
                 data.setDirty();
             }
             return data;
         }
         return null;
-    }
-
-    public static ACWorldData load(CompoundTag nbt, HolderLookup.Provider provider) {
-        ACWorldData data = new ACWorldData();
-        if (nbt.contains("DeepOneReputations")) {
-            ListTag listtag = nbt.getList("DeepOneReputations", 10);
-            for (int i = 0; i < listtag.size(); ++i) {
-                CompoundTag innerTag = listtag.getCompound(i);
-                data.deepOneReputations.put(innerTag.getUUID("UUID"), innerTag.getInt("Reputation"));
-            }
-        }
-        data.primordialBossDefeatedOnce = nbt.getBoolean("PrimordialBossDefeatedOnce");
-        data.firstPrimordialBossDefeatTimestamp = nbt.getLong("FirstPrimordialBossDefeatTimestamp");
-        // Note: trackedLuxtructosaurusIds is not persisted since entity IDs are runtime values
-        return data;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag compound, HolderLookup.Provider provider) {
-        if (!this.deepOneReputations.isEmpty()) {
-            ListTag listTag = new ListTag();
-            for (Map.Entry<UUID, Integer> reputations : deepOneReputations.entrySet()) {
-                CompoundTag tag = new CompoundTag();
-                tag.putUUID("UUID", reputations.getKey());
-                tag.putInt("Reputation", reputations.getValue());
-                listTag.add(tag);
-            }
-            compound.put("DeepOneReputations", listTag);
-        }
-        compound.putBoolean("PrimordialBossDefeatedOnce", primordialBossDefeatedOnce);
-        compound.putLong("FirstPrimordialBossDefeatTimestamp", firstPrimordialBossDefeatTimestamp);
-        // Note: trackedLuxtructosaurusIds is not persisted since entity IDs are runtime values
-        return compound;
     }
 
     public int getDeepOneReputation(@Nullable UUID uuid) {
@@ -130,7 +114,10 @@ public class ACWorldData extends SavedData {
             lastMapWorker.onWorkComplete(lastMapWorker.getLastFoundBiome());
         }
         lastMapWorker = new CaveBiomeMapWorldWorker(map, serverLevel, center, player, uuid);
-        WorldWorkerManager.addWorker(lastMapWorker);
+        // NeoForge 26.2 removed WorldWorkerManager; run the search to completion immediately.
+        while (lastMapWorker.doWork()) {
+            // keep working until the worker reports it is finished
+        }
     }
 
     public boolean isCaveMapTicking(){

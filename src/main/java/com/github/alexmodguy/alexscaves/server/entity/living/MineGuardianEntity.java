@@ -31,6 +31,9 @@ import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -56,7 +59,8 @@ public class MineGuardianEntity extends Monster {
     private int maxSleepTime = 200 + random.nextInt(100);
     private int lastScanTime = 0;
     private int timeSinceHadTarget = 0;
-    private static final EntityDataAccessor<Optional<UUID>> ANCHOR_UUID = SynchedEntityData.defineId(MineGuardianEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID anchorUUID;
     private static final EntityDataAccessor<Integer> ANCHOR_ID = SynchedEntityData.defineId(MineGuardianEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MAX_CHAIN_LENGTH = SynchedEntityData.defineId(MineGuardianEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> EXPLODING = SynchedEntityData.defineId(MineGuardianEntity.class, EntityDataSerializers.BOOLEAN);
@@ -76,7 +80,6 @@ public class MineGuardianEntity extends Monster {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(ANCHOR_UUID, Optional.empty());
         builder.define(ANCHOR_ID, -1);
         builder.define(MAX_CHAIN_LENGTH, 8);
         builder.define(EXPLODING, false);
@@ -95,7 +98,7 @@ public class MineGuardianEntity extends Monster {
     }
 
     public void travel(Vec3 travelVector) {
-        if (this.isEffectiveAi() && this.isInWaterOrBubble()) {
+        if (this.isEffectiveAi() && this.isInWater()) {
             this.moveRelative(this.getSpeed(), travelVector);
             Vec3 delta = this.getDeltaMovement();
             this.move(MoverType.SELF, delta);
@@ -107,11 +110,11 @@ public class MineGuardianEntity extends Monster {
 
     @Nullable
     public UUID getAnchorUUID() {
-        return this.entityData.get(ANCHOR_UUID).orElse(null);
+        return this.anchorUUID;
     }
 
     public void setAnchorUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(ANCHOR_UUID, Optional.ofNullable(uniqueId));
+        this.anchorUUID = uniqueId;
     }
 
     public Entity getAnchor() {
@@ -125,15 +128,15 @@ public class MineGuardianEntity extends Monster {
     }
 
     protected SoundEvent getAmbientSound() {
-        return isInWaterOrBubble() ? ACSoundRegistry.MINE_GUARDIAN_IDLE.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_IDLE.get();
+        return isInWater() ? ACSoundRegistry.MINE_GUARDIAN_IDLE.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_IDLE.get();
     }
 
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return isInWaterOrBubble() ? ACSoundRegistry.MINE_GUARDIAN_HURT.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_HURT.get();
+        return isInWater() ? ACSoundRegistry.MINE_GUARDIAN_HURT.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_HURT.get();
     }
 
     protected SoundEvent getDeathSound() {
-        return isInWaterOrBubble() ? ACSoundRegistry.MINE_GUARDIAN_DEATH.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_DEATH.get();
+        return isInWater() ? ACSoundRegistry.MINE_GUARDIAN_DEATH.get() : ACSoundRegistry.MINE_GUARDIAN_LAND_DEATH.get();
     }
 
 
@@ -196,8 +199,9 @@ public class MineGuardianEntity extends Monster {
         if (this.isExploding()) {
             if (explodeProgress >= 10.0F) {
                 this.remove(RemovalReason.KILLED);
-                Explosion.BlockInteraction blockinteraction = net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this) ? level().getGameRules().getBoolean(GameRules.RULE_MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY : Explosion.BlockInteraction.KEEP;
-                MineExplosion explosion = new MineExplosion(level(), this, this.getX(), this.getY(0.5), this.getZ(), 5.0F, this.isInWaterOrBubble(), blockinteraction);
+                boolean canGrief = level() instanceof ServerLevel sl && net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this);
+                Explosion.BlockInteraction blockinteraction = canGrief ? (level() instanceof ServerLevel sl2 && sl2.getGameRules().get(GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY) : Explosion.BlockInteraction.KEEP;
+                MineExplosion explosion = new MineExplosion(level(), this, this.getX(), this.getY(0.5), this.getZ(), 5.0F, this.isInWater(), blockinteraction);
                 explosion.explode();
                 explosion.finalizeExplosion(true);
             }
@@ -216,14 +220,14 @@ public class MineGuardianEntity extends Monster {
                     anchorEntity.linkWithGuardian(this);
                 }
             }
-            if (this.isInWaterOrBubble()) {
+            if (this.isInWater()) {
                 this.setAirSupply(300);
             } else if (this.onGround()) {
                 this.setDeltaMovement(this.getDeltaMovement().add((double) ((this.random.nextFloat() * 2.0F - 1.0F) * 0.6F), 0.6F, (double) ((this.random.nextFloat() * 2.0F - 1.0F) * 0.6F)));
                 this.setYRot(this.random.nextFloat() * 360.0F);
                 this.setOnGround(false);
                 this.playSound(ACSoundRegistry.MINE_GUARDIAN_FLOP.get());
-                this.hasImpulse = true;
+                this.hurtMarked = true;
             }
             Entity target = this.getTarget();
             if (target == null || !target.isAlive()) {
@@ -268,16 +272,16 @@ public class MineGuardianEntity extends Monster {
                 }
             } else if (this.isEyeClosed()) {
                 int j = this.tickCount - lastScanTime;
-                if (timeSinceHadTarget == 0 || !this.isInWaterOrBubble()) {
+                if (timeSinceHadTarget == 0 || !this.isInWater()) {
                     this.setEyeClosed(false);
-                } else if (this.isInWaterOrBubble() && (timeSinceHadTarget > maxSleepTime && j > 200 || this.hurtTime > 0)) {
+                } else if (this.isInWater() && (timeSinceHadTarget > maxSleepTime && j > 200 || this.hurtTime > 0)) {
                     maxSleepTime = 200 + random.nextInt(100);
                     this.setScanning(true);
                     scanTime = 0;
                     maxScanTime = 100 + random.nextInt(100);
                 }
             } else {
-                if (this.isInWaterOrBubble() && timeSinceHadTarget > 100) {
+                if (this.isInWater() && timeSinceHadTarget > 100) {
                     this.setEyeClosed(true);
                 }
             }
@@ -296,11 +300,11 @@ public class MineGuardianEntity extends Monster {
         return entity instanceof Player player && canAttack(player);
     }
 
-    public static boolean checkMineGuardianSpawnRules(EntityType entityType, ServerLevelAccessor level, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkMineGuardianSpawnRules(EntityType entityType, ServerLevelAccessor level, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         if (!level.getFluidState(blockPos).is(FluidTags.WATER)) {
             return false;
         } else {
-            boolean flag = level.getDifficulty() != Difficulty.PEACEFUL && isDarkEnoughToSpawn(level, blockPos, randomSource) && (mobSpawnType == MobSpawnType.SPAWNER || level.getFluidState(blockPos).is(FluidTags.WATER));
+            boolean flag = level.getDifficulty() != Difficulty.PEACEFUL && isDarkEnoughToSpawn(level, blockPos, randomSource) && (mobSpawnType == EntitySpawnReason.SPAWNER || level.getFluidState(blockPos).is(FluidTags.WATER));
             if (randomSource.nextInt(10) == 0 && blockPos.getY() < level.getSeaLevel() - 50 && flag) {
                 BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(blockPos.getX(), blockPos.getY(), blockPos.getZ());
                 while (!level.getFluidState(pos).isEmpty() && pos.getY() < level.getSeaLevel()) {
@@ -308,7 +312,7 @@ public class MineGuardianEntity extends Monster {
                 }
                 int belowAirBy = pos.getY() - blockPos.getY();
                 pos.set(blockPos);
-                while (!level.getFluidState(pos).isEmpty() && pos.getY() > level.getMinBuildHeight()) {
+                while (!level.getFluidState(pos).isEmpty() && pos.getY() > level.getMinY()) {
                     pos.move(0, -1, 0);
                 }
                 BlockState groundState = level.getBlockState(pos);
@@ -330,20 +334,18 @@ public class MineGuardianEntity extends Monster {
         return SoundEvents.GUARDIAN_FLOP;
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.hasUUID("AnchorUUID")) {
-            this.setAnchorUUID(compound.getUUID("AnchorUUID"));
-        }
-        this.setMaxChainLength(compound.getInt("MaxChainLength"));
-        this.scanTime = compound.getInt("ScanTime");
-        this.setEyeClosed(compound.getBoolean("EyeClosed"));
+        compound.read("AnchorUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setAnchorUUID);
+        this.setMaxChainLength(compound.getIntOr("MaxChainLength", 0));
+        this.scanTime = compound.getIntOr("ScanTime", 0);
+        this.setEyeClosed(compound.getBooleanOr("EyeClosed", false));
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (this.getAnchorUUID() != null) {
-            compound.putUUID("AnchorUUID", this.getAnchorUUID());
+            compound.store("AnchorUUID", net.minecraft.core.UUIDUtil.CODEC, this.getAnchorUUID());
         }
         compound.putInt("MaxChainLength", this.getMaxChainLength());
         compound.putBoolean("EyeClosed", this.isEyeClosed());
@@ -351,7 +353,7 @@ public class MineGuardianEntity extends Monster {
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor worldIn, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.setEyeClosed(true);
         timeSinceHadTarget = 10;
         return super.finalizeSpawn(worldIn, difficultyIn, reason, spawnDataIn);
@@ -399,7 +401,7 @@ public class MineGuardianEntity extends Monster {
                 double dist = MineGuardianEntity.this.distanceTo(target);
                 MineGuardianEntity.this.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
                 if (dist > 2.0F) {
-                    if (MineGuardianEntity.this.isInWaterOrBubble()) {
+                    if (MineGuardianEntity.this.isInWater()) {
                         MineGuardianEntity.this.getNavigation().moveTo(target, 1.6D);
                     }
                 } else {

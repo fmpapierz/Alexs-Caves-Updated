@@ -13,6 +13,8 @@ import com.github.alexthe666.citadel.animation.IAnimatedEntity;
 import com.github.alexthe666.citadel.server.entity.IDancesToJukebox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -34,7 +36,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -57,7 +59,8 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
     private static final EntityDataAccessor<Boolean> SITTING = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> CARRYING_ITEM = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Optional<UUID>> FLEEING_FROM_UUID = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    @Nullable
+    private UUID fleeingFromUUID;
     private static final EntityDataAccessor<Integer> POSSESSOR_LICOWITCH_ID = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Optional<BlockPos>> BARREL_POS = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
     private static final EntityDataAccessor<Integer> TEAM_COLOR = SynchedEntityData.defineId(GingerbreadManEntity.class, EntityDataSerializers.INT);
@@ -75,15 +78,6 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
     public static final Animation ANIMATION_SWING_LEFT = Animation.create(15);
 
     public static final int MAX_VARIANTS = 8;
-    private int lSteps;
-    private double lx;
-    private double ly;
-    private double lz;
-    private double lyr;
-    private double lxr;
-    private double lxd;
-    private double lyd;
-    private double lzd;
     private int animationTick;
     private Animation currentAnimation;
     private float prevSitProgress;
@@ -106,7 +100,6 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         this.setGuaranteedDrop(EquipmentSlot.OFFHAND);
         if(this.getNavigation() instanceof GroundPathNavigation groundPathNavigation){
             groundPathNavigation.setCanOpenDoors(true);
-            groundPathNavigation.setCanPassDoors(true);
         }
     }
 
@@ -135,7 +128,6 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         builder.define(SITTING, false);
         builder.define(VARIANT, 0);
         builder.define(CARRYING_ITEM, false);
-        builder.define(FLEEING_FROM_UUID, Optional.empty());
         builder.define(POSSESSOR_LICOWITCH_ID, -1);
         builder.define(BARREL_POS, Optional.empty());
         builder.define(TEAM_COLOR, -1);
@@ -154,7 +146,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.45D).add(Attributes.MAX_HEALTH, 10.0D).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.FOLLOW_RANGE, 48.0D);
     }
 
-    public static boolean checkGingerbreadManSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkGingerbreadManSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource);
     }
 
@@ -209,18 +201,6 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
             if(this.isCarryingItem() && this.getItemInHand(InteractionHand.OFF_HAND).isEmpty()){
                 this.setCarryingItem(false);
             }
-        }else{
-            if (this.lSteps > 0) {
-                double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
-                double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
-                double d7 = this.getZ() + (this.lz - this.getZ()) / (double) this.lSteps;
-                this.setYRot(Mth.wrapDegrees((float) this.lyr));
-                this.setXRot(this.getXRot() + (float) (this.lxr - (double) this.getXRot()) / (float) this.lSteps);
-                --this.lSteps;
-                this.setPos(d5, d6, d7);
-            } else {
-                this.reapplyPosition();
-            }
         }
         if (this.getAnimation() == ANIMATION_IDLE_JUMP && this.onGround() && this.getAnimationTick() == 5) {
             this.jumpFromGround();
@@ -242,11 +222,11 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
             }
         }
         if(this.isOvenSpawned()){
-            if(despawnFromOvenCooldown-- < 0){
-                this.kill();
-                this.spawnAtLocation(this.getItemInHand(InteractionHand.MAIN_HAND));
+            if(despawnFromOvenCooldown-- < 0 && this.level() instanceof ServerLevel serverLevel){
+                this.kill(serverLevel);
+                this.spawnAtLocation(serverLevel, this.getItemInHand(InteractionHand.MAIN_HAND));
                 this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                this.spawnAtLocation(this.getItemInHand(InteractionHand.OFF_HAND));
+                this.spawnAtLocation(serverLevel, this.getItemInHand(InteractionHand.OFF_HAND));
                 this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
             }
         }
@@ -256,11 +236,11 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
 
     @Nullable
     public UUID getFleeingFromUUID() {
-        return this.entityData.get(FLEEING_FROM_UUID).orElse(null);
+        return this.fleeingFromUUID;
     }
 
     public void setFleeingFromUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(FLEEING_FROM_UUID, Optional.ofNullable(uniqueId));
+        this.fleeingFromUUID = uniqueId;
     }
 
     public int getVariant() {
@@ -379,7 +359,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
     public void calculateEntityAnimation(boolean flying) {
         float f1 = (float) Mth.length(this.getX() - this.lastStepX, 0, this.getZ() - this.lastStepZ);
         float f2 = Math.min(f1 * 10.0F, 1.0F);
-        this.walkAnimation.update(f2, 0.4F);
+        this.walkAnimation.update(f2, 0.4F, this.isBaby() ? 3.0F : 1.0F);
     }
 
     @Override
@@ -402,24 +382,6 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         currentAnimation = animation;
     }
 
-    public void lerpTo(double x, double y, double z, float yr, float xr, int steps, boolean b) {
-        this.lx = x;
-        this.ly = y;
-        this.lz = z;
-        this.lyr = yr;
-        this.lxr = xr;
-        this.lSteps = steps;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
-    }
-
-    @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
-        this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
-    }
-
     @Override
     public Animation[] getAnimations() {
         return new Animation[]{ANIMATION_IDLE_WAVE_LEFT, ANIMATION_IDLE_WAVE_RIGHT, ANIMATION_IDLE_FALL_OVER, ANIMATION_IDLE_JUMP, ANIMATION_SWING_RIGHT};
@@ -427,12 +389,12 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
 
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         this.setVariant(random.nextInt(MAX_VARIANTS + 1));
         return super.finalizeSpawn(level, difficultyIn, reason, spawnDataIn);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("Variant", this.getVariant());
         compound.putBoolean("CarryingItem", this.isCarryingItem());
@@ -445,17 +407,17 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         compound.putBoolean("LostRightArm", this.hasLostLimb(false, true));
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setVariant(compound.getInt("Variant"));
-        this.setCarryingItem(compound.getBoolean("CarryingItem"));
-        this.setOvenSpawned(compound.getBoolean("OvenSpawned"));
-        this.setGingerbreadTeamColor(compound.getInt("GingerbreadTeamColor"));
-        this.despawnFromOvenCooldown = compound.getInt("OvenDespawnCooldown");
-        this.setLostLimb(true, false, compound.getBoolean("LostLeftLeg"));
-        this.setLostLimb(false, false, compound.getBoolean("LostRightLeg"));
-        this.setLostLimb(true, true, compound.getBoolean("LostLeftArm"));
-        this.setLostLimb(false, true, compound.getBoolean("LostRightArm"));
+        this.setVariant(compound.getIntOr("Variant", 0));
+        this.setCarryingItem(compound.getBooleanOr("CarryingItem", false));
+        this.setOvenSpawned(compound.getBooleanOr("OvenSpawned", false));
+        this.setGingerbreadTeamColor(compound.getIntOr("GingerbreadTeamColor", 0));
+        this.despawnFromOvenCooldown = compound.getIntOr("OvenDespawnCooldown", 2000);
+        this.setLostLimb(true, false, compound.getBooleanOr("LostLeftLeg", false));
+        this.setLostLimb(false, false, compound.getBooleanOr("LostRightLeg", false));
+        this.setLostLimb(true, true, compound.getBooleanOr("LostLeftArm", false));
+        this.setLostLimb(false, true, compound.getBooleanOr("LostRightArm", false));
     }
 
     @Override
@@ -512,8 +474,8 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         return ACSoundRegistry.GINGERBREAD_MAN_DEATH.get();
     }
 
-    public boolean hurt(DamageSource damageSource, float damageAmount) {
-        boolean prev = super.hurt(damageSource, damageAmount);
+    public boolean hurtServer(ServerLevel serverLevel, DamageSource damageSource, float damageAmount) {
+        boolean prev = super.hurtServer(serverLevel, damageSource, damageAmount);
         if (prev && damageAmount >= 1.0) {
             if((hasBothLegs() || this.getHealth() <= 0.0) && random.nextBoolean()){
                 this.setLostLimb(random.nextBoolean(), false, true);
@@ -530,21 +492,21 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && getPossessedByLicowitchId() == -1;
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && getPossessedByLicowitchId() == -1;
     }
 
     @Override
-    protected void dropFromLootTable(DamageSource damageSource, boolean b) {
+    protected void dropFromLootTable(ServerLevel level, DamageSource damageSource, boolean b) {
         if(!this.isOvenSpawned()){
-            super.dropFromLootTable(damageSource, b);
+            super.dropFromLootTable(level, damageSource, b);
         }
     }
 
     @Override
-    protected void dropExperience(@org.jetbrains.annotations.Nullable Entity attacker) {
+    protected void dropExperience(ServerLevel level, @org.jetbrains.annotations.Nullable Entity attacker) {
         if(!this.isOvenSpawned()){
-            super.dropExperience(attacker);
+            super.dropExperience(level, attacker);
         }
     }
 
@@ -568,21 +530,21 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
     private void onLoseArm(boolean left, boolean arm) {
         Vec3 vec3 = arm ? new Vec3(left ? 0.3F : -0.3F, this.getBbHeight() * 0.8F, 0) : new Vec3(left ? 0.2F : -0.2F, this.getBbHeight() * 0.3F, 0);
         Vec3 vec31 = vec3.yRot((float) -Math.toRadians(this.yBodyRot)).add(this.position());
-        ItemParticleOption itemParticleOption = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ACItemRegistry.GINGERBREAD_CRUMBS.get()));
+        ItemParticleOption itemParticleOption = new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(new ItemStack(ACItemRegistry.GINGERBREAD_CRUMBS.get())));
         for(int i = 0; i < 5; i++){
             this.level().addParticle(itemParticleOption, vec31.x, vec31.y, vec31.z, ((double) this.random.nextFloat() - 0.5D) * 0.2D, ((double) this.random.nextFloat() - 0.5D) * 0.2D, ((double) this.random.nextFloat() - 0.5D) * 0.2D);
         }
-        if(!level().isClientSide()){
-            if(!isOvenSpawned() && shouldDropLoot() && random.nextInt(2) == 0 && this.isAlive()){
-                this.spawnAtLocation(new ItemStack(ACItemRegistry.GINGERBREAD_CRUMBS.get()));
+        if(this.level() instanceof ServerLevel serverLevel){
+            if(!isOvenSpawned() && shouldDropLoot(serverLevel) && random.nextInt(2) == 0 && this.isAlive()){
+                this.spawnAtLocation(serverLevel, new ItemStack(ACItemRegistry.GINGERBREAD_CRUMBS.get()));
             }
             if(arm){
                 if(this.isLeftHanded() == left){
-                    this.spawnAtLocation(this.getItemInHand(InteractionHand.MAIN_HAND));
+                    this.spawnAtLocation(serverLevel, this.getItemInHand(InteractionHand.MAIN_HAND));
                     this.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 }
                 if(this.isLeftHanded() != left){
-                    this.spawnAtLocation(this.getItemInHand(InteractionHand.OFF_HAND));
+                    this.spawnAtLocation(serverLevel, this.getItemInHand(InteractionHand.OFF_HAND));
                     this.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                 }
             }

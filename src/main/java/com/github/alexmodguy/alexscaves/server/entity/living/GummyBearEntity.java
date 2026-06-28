@@ -44,8 +44,8 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.PolarBear;
-import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.animal.polarbear.PolarBear;
+import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -138,7 +138,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         return Monster.createMonsterAttributes().add(Attributes.MOVEMENT_SPEED, 0.25D).add(Attributes.MAX_HEALTH, 36.0D).add(Attributes.ATTACK_DAMAGE, 4.0F);
     }
 
-    public static boolean checkGummyBearSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, MobSpawnType mobType, BlockPos pos, RandomSource randomSource) {
+    public static boolean checkGummyBearSpawnRules(EntityType<? extends Animal> type, LevelAccessor levelAccessor, EntitySpawnReason mobType, BlockPos pos, RandomSource randomSource) {
         return levelAccessor.getBlockState(pos.below()).is(ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get()) && levelAccessor.getFluidState(pos).isEmpty() && levelAccessor.getFluidState(pos.below()).isEmpty();
     }
 
@@ -176,12 +176,12 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
             }
         });
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, SweetishFishEntity.class, 100, true, false, livingEntity -> livingEntity instanceof SweetishFishEntity sweetishFish && sweetishFish.getGummyColor() == this.getGummyColor()));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, SweetishFishEntity.class, 100, true, false, (livingEntity, level) -> livingEntity instanceof SweetishFishEntity sweetishFish && sweetishFish.getGummyColor() == this.getGummyColor()));
         this.targetSelector.addGoal(3, new ProtectBabiesGoal());
         this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Husk.class, true, false));
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         compound.putInt("GummyColor", this.getGummyColor().ordinal());
         if (digestingEffect != null) {
@@ -194,18 +194,18 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         compound.putInt("SitTime", sitFor);
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        this.setGummyColor(GummyColors.fromOrdinal(compound.getInt("GummyColor")));
-        if (compound.contains("DigestingEffect")) {
-            this.digestEffect(BuiltInRegistries.POTION.get(Identifier.parse(compound.getString("DigestingEffect"))));
+        this.setGummyColor(GummyColors.fromOrdinal(compound.getIntOr("GummyColor", 0)));
+        compound.getString("DigestingEffect").ifPresent(effectId -> {
+            this.digestEffect(BuiltInRegistries.POTION.getValue(Identifier.parse(effectId)));
             this.setDigesting(digestingEffect != null);
-            this.jellybeansToMake = compound.getInt("JellyBeansToMake");
-        }
-        this.setBearSleeping(compound.getBoolean("BearSleeping"));
-        this.setStanding(compound.getBoolean("BearSitting"));
-        this.sleepFor = compound.getInt("SleepTime");
-        this.sitFor = compound.getInt("SitTime");
+            this.jellybeansToMake = compound.getIntOr("JellyBeansToMake", 0);
+        });
+        this.setBearSleeping(compound.getBooleanOr("BearSleeping", false));
+        this.setStanding(compound.getBooleanOr("BearSitting", false));
+        this.sleepFor = compound.getIntOr("SleepTime", 0);
+        this.sitFor = compound.getIntOr("SitTime", 0);
     }
 
     @Override
@@ -276,8 +276,8 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     }
 
     @Override
-    protected boolean shouldDropLoot() {
-        return super.shouldDropLoot() && getPossessedByLicowitchId() == -1;
+    protected boolean shouldDropLoot(ServerLevel level) {
+        return super.shouldDropLoot(level) && getPossessedByLicowitchId() == -1;
     }
 
     @Override
@@ -299,7 +299,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     }
 
     private void updateDigestionColors() {
-        Potion potion = BuiltInRegistries.POTION.get(digestingEffect);
+        Potion potion = BuiltInRegistries.POTION.getValue(digestingEffect);
         if (potion != null) {
             Holder<Potion> potionHolder = BuiltInRegistries.POTION.wrapAsHolder(potion);
             PotionContents potionContents = new PotionContents(potionHolder);
@@ -327,12 +327,12 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     }
 
     public ItemStack createJellybean() {
-        Potion potion = BuiltInRegistries.POTION.get(digestingEffect);
+        Potion potion = BuiltInRegistries.POTION.getValue(digestingEffect);
         return potion == null ? new ItemStack(ACItemRegistry.JELLY_BEAN.get()) : ACEffectRegistry.createJellybean(potion);
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
         if (spawnDataIn == null) {
             spawnDataIn = new AgeableMob.AgeableMobGroupData(0.25F);
         }
@@ -343,7 +343,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob ageableMob) {
-        GummyBearEntity gummyBear = ACEntityRegistry.GUMMY_BEAR.get().create(level);
+        GummyBearEntity gummyBear = ACEntityRegistry.GUMMY_BEAR.get().create(level, EntitySpawnReason.BREEDING);
         gummyBear.setGummyColor(this.getGummyColor());
         return gummyBear;
     }
@@ -485,8 +485,8 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
             }
             if (this.getAnimation() == ANIMATION_BACKSCRATCH) {
                 if (this.getAnimationTick() % 15 == 0 && this.getAnimationTick() > 0) {
-                    if (jellybeansToMake > 0) {
-                        spawnAtLocation(createJellybean(), 1.0F + random.nextFloat());
+                    if (jellybeansToMake > 0 && this.level() instanceof ServerLevel serverLevel) {
+                        spawnAtLocation(serverLevel, createJellybean(), 1.0F + random.nextFloat());
                         jellybeansToMake--;
                     }
                 }
@@ -726,7 +726,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
     private class ProtectBabiesGoal extends NearestAttackableTargetGoal<Player> {
 
         public ProtectBabiesGoal() {
-            super(GummyBearEntity.this, Player.class, 20, true, true, (Predicate<LivingEntity>)null);
+            super(GummyBearEntity.this, Player.class, 20, true, true, (net.minecraft.world.entity.ai.targeting.TargetingConditions.Selector) null);
         }
 
         public boolean canUse() {

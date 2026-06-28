@@ -52,7 +52,7 @@ import net.minecraft.core.registries.Registries;
 public class TeletorEntity extends Monster {
 
     private static ImmutableList<Item> HELD_ITEM_POSSIBILITIES = null;
-    private static final EntityDataAccessor<Optional<UUID>> WEAPON_UUID = SynchedEntityData.defineId(TeletorEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Optional<net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>>> WEAPON_UUID = SynchedEntityData.defineId(TeletorEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<Integer> WEAPON_ID = SynchedEntityData.defineId(TeletorEntity.class, EntityDataSerializers.INT);
 
     private float prevControlProgress = 0;
@@ -93,7 +93,7 @@ public class TeletorEntity extends Monster {
         };
         flyingpathnavigation.setCanOpenDoors(false);
         flyingpathnavigation.setCanFloat(false);
-        flyingpathnavigation.setCanPassDoors(true);
+        flyingpathnavigation.getNodeEvaluator().setCanPassDoors(true);
         return flyingpathnavigation;
     }
 
@@ -106,11 +106,11 @@ public class TeletorEntity extends Monster {
 
     @Nullable
     public UUID getWeaponUUID() {
-        return this.entityData.get(WEAPON_UUID).orElse(null);
+        return this.entityData.get(WEAPON_UUID).map(net.minecraft.world.entity.EntityReference::getUUID).orElse(null);
     }
 
     public void setWeaponUUID(@Nullable UUID uniqueId) {
-        this.entityData.set(WEAPON_UUID, Optional.ofNullable(uniqueId));
+        this.entityData.set(WEAPON_UUID, Optional.ofNullable(uniqueId == null ? null : net.minecraft.world.entity.EntityReference.of(uniqueId)));
     }
 
     public Entity getWeapon() {
@@ -123,18 +123,16 @@ public class TeletorEntity extends Monster {
         }
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput compound) {
         super.readAdditionalSaveData(compound);
-        if (compound.hasUUID("WeaponUUID")) {
-            this.setWeaponUUID(compound.getUUID("WeaponUUID"));
-        }
+        compound.read("WeaponUUID", net.minecraft.core.UUIDUtil.CODEC).ifPresent(this::setWeaponUUID);
     }
 
 
-    public void addAdditionalSaveData(CompoundTag compound) {
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput compound) {
         super.addAdditionalSaveData(compound);
         if (this.getWeaponUUID() != null) {
-            compound.putUUID("WeaponUUID", this.getWeaponUUID());
+            compound.store("WeaponUUID", net.minecraft.core.UUIDUtil.CODEC, this.getWeaponUUID());
         }
     }
 
@@ -142,7 +140,7 @@ public class TeletorEntity extends Monster {
         return Monster.createMonsterAttributes().add(Attributes.ATTACK_DAMAGE, 2.0D).add(Attributes.FLYING_SPEED, 1F).add(Attributes.MOVEMENT_SPEED, 0.2D).add(Attributes.FOLLOW_RANGE, 32.0D).add(Attributes.MAX_HEALTH, 18.0D);
     }
 
-    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, MobSpawnType mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
+    public static boolean checkMagneticCaveSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor levelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource) {
         return checkAnyLightMonsterSpawnRules(entityType, levelAccessor, mobSpawnType, blockPos, randomSource);
     }
 
@@ -227,8 +225,8 @@ public class TeletorEntity extends Monster {
     }
 
     @javax.annotation.Nullable
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, MobSpawnType reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
-        MagneticWeaponEntity magneticWeapon = ACEntityRegistry.MAGNETIC_WEAPON.get().create(this.level());
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn) {
+        MagneticWeaponEntity magneticWeapon = ACEntityRegistry.MAGNETIC_WEAPON.get().create(this.level(), EntitySpawnReason.MOB_SUMMONED);
         ItemStack stack = createItemStack(level().getRandom());
         float f = difficultyIn.getSpecialMultiplier();
         if (level().getRandom().nextFloat() < 0.25F * (f + 0.5F) && this.level() instanceof ServerLevel serverLevel) {
@@ -265,17 +263,17 @@ public class TeletorEntity extends Monster {
         return this.getEyePosition().add(helmet);
     }
 
-    protected void dropEquipment() {
-        super.dropEquipment();
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
         Entity weapon = this.getWeapon();
         if (weapon instanceof MagneticWeaponEntity magneticWeapon) {
             ItemStack itemstack = magneticWeapon.getItemStack();
-            float f = this.getEquipmentDropChance(EquipmentSlot.MAINHAND);
+            float f = this.getDropChances().byEquipment(EquipmentSlot.MAINHAND);
             if (!itemstack.isEmpty() && !EnchantmentHelper.has(itemstack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP) && this.random.nextFloat() < f) {
                 if (itemstack.isDamageableItem()) {
                     itemstack.setDamageValue(itemstack.getMaxDamage() - this.random.nextInt(1 + this.random.nextInt(Math.max(itemstack.getMaxDamage() - 3, 1))));
                 }
-                this.spawnAtLocation(itemstack);
+                this.spawnAtLocation(level, itemstack);
             }
             magneticWeapon.remove(RemovalReason.KILLED);
         }
