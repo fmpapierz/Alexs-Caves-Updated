@@ -35,7 +35,7 @@ public class SugarStaffItem extends Item {
 
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
-        if(!level.isClientSide){
+        if(!level.isClientSide()){
             boolean hex = player.isShiftKeyDown();
             player.swing(hand);
             Entity lookingAtEntity = SeaStaffItem.getClosestLookingAtEntityFor(level, player, 32);
@@ -82,7 +82,7 @@ public class SugarStaffItem extends Item {
             }
             itemstack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
     }
 
     @Override

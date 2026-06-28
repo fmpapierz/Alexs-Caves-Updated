@@ -70,7 +70,7 @@ public class GalenaDebrisParticle extends TextureSheetParticle {
         }
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            boolean riseOrFall = worldIn.random.nextBoolean();
+            boolean riseOrFall = worldIn.getRandom().nextBoolean();
             Vec3 startPos = MagneticCavesAmbientParticle.getStartPosition(worldIn, riseOrFall, x, y, z);
             GalenaDebrisParticle particle = new GalenaDebrisParticle(worldIn, x, startPos.y, z, riseOrFall, spriteSet);
             return particle;

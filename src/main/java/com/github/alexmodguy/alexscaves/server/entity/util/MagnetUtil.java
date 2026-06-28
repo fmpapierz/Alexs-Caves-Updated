@@ -43,7 +43,7 @@ public class MagnetUtil {
     public static void tickMagnetism(Entity entity) {
         // Server side only: calculate magnetic delta from nearby magnets (POI detection requires ServerLevel)
         // MagneticEntityData is now synced to clients via AttachmentType.syncToAll()
-        if (!entity.level().isClientSide && entity.level() instanceof ServerLevel serverLevel) {
+        if (!entity.level().isClientSide() && entity.level() instanceof ServerLevel serverLevel) {
             int range = 5;
             Stream<BlockPos> attracts = getNearbyAttractingMagnets(entity.blockPosition(), serverLevel, range);
             Stream<BlockPos> repels = getNearbyRepellingMagnets(entity.blockPosition(), serverLevel, range);
@@ -77,7 +77,7 @@ public class MagnetUtil {
             if (entity instanceof LivingEntity living) {
                 boolean isJumping = isEntityJumping(living);
                 if (isJumping && standingOnDirection == dir) {
-                    if (entity.level().isClientSide) {
+                    if (entity.level().isClientSide()) {
                         AlexsCaves.sendMSGToServer(new PlayerJumpFromMagnetMessage(living.getId(), isJumping));
                     }
                     magneticAccessor.postMagnetJump();

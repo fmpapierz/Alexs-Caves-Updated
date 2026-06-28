@@ -21,12 +21,12 @@ public class FallingGuanoParticle extends TextureSheetParticle {
         this.xd += xMotion;
         this.yd += yMotion;
         this.zd += zMotion;
-        initialColor = 0.8F + level.random.nextFloat() * 0.2F;
+        initialColor = 0.8F + level.getRandom().nextFloat() * 0.2F;
         this.rCol = initialColor * 0.42F;
         this.gCol = initialColor * 0.31F;
         this.bCol = initialColor * 0.23F;
         this.quadSize *= 0.75F + random.nextFloat() * 0.5F;
-        this.lifetime = (int) ((double) 30 / ((double) level.random.nextFloat() * 0.8D + 0.2D));
+        this.lifetime = (int) ((double) 30 / ((double) level.getRandom().nextFloat() * 0.8D + 0.2D));
         this.lifetime = Math.max(this.lifetime, 1);
         this.setSpriteFromAge(sprites);
         alphaOff = this.random.nextFloat();

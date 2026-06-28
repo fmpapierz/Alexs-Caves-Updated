@@ -21,7 +21,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -124,7 +124,7 @@ public class VoidBeingCloudParticle extends Particle {
                 if (alpha < 0) {
                     this.dynamicTexture.getPixels().setPixelRGBA(j, i, 0);
                 } else {
-                    this.dynamicTexture.getPixels().setPixelRGBA(j, i, FastColor.ARGB32.color((int) Math.min(alpha * 255, 255), black, black, black));
+                    this.dynamicTexture.getPixels().setPixelRGBA(j, i, ARGB.color((int) Math.min(alpha * 255, 255), black, black, black));
                 }
             }
         }
@@ -181,7 +181,7 @@ public class VoidBeingCloudParticle extends Particle {
         float f5 = 0;
         float f6 = 1;
         int j = 240;
-        int packedColor = FastColor.ARGB32.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
+        int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
         vertexConsumer1.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(packedColor).setUv(f8, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
         vertexConsumer1.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(packedColor).setUv(f8, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
         vertexConsumer1.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(packedColor).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);

@@ -106,7 +106,7 @@ public class GeothermalVentBlock extends BaseEntityBlock {
 
     @javax.annotation.Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> entityType) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return state.getValue(SMOKE_TYPE) > 0 && state.getValue(SPAWNING_PARTICLES) ? createTickerHelper(entityType, ACBlockEntityRegistry.GEOTHERMAL_VENT.get(), GeothermalVentBlockEntity::particleTick) : null;
         } else {
             return null;

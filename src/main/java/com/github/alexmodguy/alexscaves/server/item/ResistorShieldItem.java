@@ -68,7 +68,7 @@ public class ResistorShieldItem extends ShieldItem {
         boolean firstHit = i >= 10 && i <= 12;
         int slamEnchantAmount = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.HEAVY_SLAM, stack);
         float range = 5F;
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             setUseTime(stack, i);
             if(i == 10){
                 living.playSound(ACSoundRegistry.RESITOR_SHIELD_SLAM.get());
@@ -100,7 +100,7 @@ public class ResistorShieldItem extends ShieldItem {
                 }
             }
         }
-        if (i == 10 && !level.isClientSide) {
+        if (i == 10 && !level.isClientSide()) {
             stack.hurtAndBreak(1, living, EquipmentSlot.MAINHAND);
         }
     }
@@ -122,7 +122,7 @@ public class ResistorShieldItem extends ShieldItem {
             tag.putInt("PrevUseTime", 0);
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             boolean scarlet = isScarlet(stack);
             int switchTime = getSwitchTime(stack);
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

@@ -90,7 +90,7 @@ public class RebarBlock extends Block implements BucketPickup, LiquidBlockContai
     }
 
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState blockState, boolean forced) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             level.scheduleTick(pos, this, 1);
         }
 
@@ -103,7 +103,7 @@ public class RebarBlock extends Block implements BucketPickup, LiquidBlockContai
         } else if (liquidType == 2) {
             levelAccessor.scheduleTick(pos, ACFluidRegistry.ACID_FLUID_SOURCE.get(), ACFluidRegistry.ACID_FLUID_SOURCE.get().getTickDelay(levelAccessor));
         }
-        if (!levelAccessor.isClientSide()) {
+        if (!levelAccessor.isClientSide()()) {
             levelAccessor.scheduleTick(pos, this, 1);
         }
         return blockState;
@@ -122,7 +122,7 @@ public class RebarBlock extends Block implements BucketPickup, LiquidBlockContai
     public boolean placeLiquid(LevelAccessor levelAccessor, BlockPos pos, BlockState blockState, FluidState fluidState) {
         int liquidType = blockState.getValue(LIQUID_LOGGED);
         if (liquidType == 0) {
-            if (!levelAccessor.isClientSide()) {
+            if (!levelAccessor.isClientSide()()) {
                 if (fluidState.getType() == Fluids.WATER) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 1), 3);
                 } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {

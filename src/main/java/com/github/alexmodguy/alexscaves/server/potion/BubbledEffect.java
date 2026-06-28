@@ -24,7 +24,7 @@ public class BubbledEffect extends MobEffect {
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
         // Periodically sync effect to clients to ensure visual stays in sync
-        if (!entity.level().isClientSide && entity.tickCount % 40 == 0) {
+        if (!entity.level().isClientSide() && entity.tickCount % 40 == 0) {
             MobEffectInstance instance = entity.getEffect(ACEffectRegistry.BUBBLED);
             if (instance != null) {
                 AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), entity.getId(), 1, instance.getDuration()));
@@ -65,7 +65,7 @@ public class BubbledEffect extends MobEffect {
     @Override
     public void onEffectStarted(LivingEntity entity, int amplifier) {
         // Send initial sync to clients when effect starts
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide()) {
             MobEffectInstance instance = entity.getEffect(ACEffectRegistry.BUBBLED);
             if (instance != null) {
                 AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), entity.getId(), 1, instance.getDuration()));

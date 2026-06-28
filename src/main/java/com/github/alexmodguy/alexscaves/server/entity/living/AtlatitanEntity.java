@@ -101,7 +101,7 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (this.getAnimation() == ANIMATION_EAT_LEAVES && this.getAnimationTick() > 35 && this.getAnimationTick() < 90) {
                 BlockState lastEatenBlock = getLastEatenBlock();
                 if (lastEatenBlock != null) {
@@ -109,7 +109,7 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
                     this.level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, lastEatenBlock), crumbPos.x, crumbPos.y, crumbPos.z, ((double) this.random.nextFloat() - 0.5D) * 0.1D, ((double) this.random.nextFloat() - 0.5D) * 0.1D, ((double) this.random.nextFloat() - 0.5D) * 0.1D);
                 }
             }
-            if(this.getRideableFor() > 0 && level().random.nextInt(2) == 0 && !this.isDancing()){
+            if(this.getRideableFor() > 0 && level().getRandom().nextInt(2) == 0 && !this.isDancing()){
                 Vec3 particlePos = this.headPart.position().add((random.nextFloat() - 0.5F) * 2.0F * this.getScale(), random.nextFloat() * 2.0F * this.getScale(), (random.nextFloat() - 0.5F) * 2.0F * this.getScale()).add(this.getDeltaMovement());
                 this.level().addParticle(ACParticleRegistry.HAPPINESS.get(), particlePos.x, particlePos.y, particlePos.z, ((double) this.random.nextFloat() - 0.5D) * 0.1D, ((double) this.random.nextFloat() - 0.5D) * 0.1D, ((double) this.random.nextFloat() - 0.5D) * 0.1D);
             }
@@ -126,7 +126,7 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
                     this.screenShakeAmount = 4.0F;
                 }
                 crushBlocksInRing(15, this.getBlockX(), this.getBlockZ(), 1.0F);
-                if(this.isVehicle() && !this.level().isClientSide){
+                if(this.isVehicle() && !this.level().isClientSide()){
                     for(Entity passenger : this.getPassengers()){
                         ACAdvancementTriggerRegistry.ATLATITAN_STOMP.get().triggerForEntity(passenger);
                     }

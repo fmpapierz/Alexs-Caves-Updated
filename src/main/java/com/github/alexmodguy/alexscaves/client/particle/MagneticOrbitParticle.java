@@ -90,9 +90,9 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             MagneticOrbitParticle particle = new MagneticOrbitParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
-            particle.trailR = 0.9F + worldIn.random.nextFloat() * 0.1F;
-            particle.trailG = 0.2F + worldIn.random.nextFloat() * 0.05F;
-            particle.trailB = 0.2F + worldIn.random.nextFloat() * 0.05F;
+            particle.trailR = 0.9F + worldIn.getRandom().nextFloat() * 0.1F;
+            particle.trailG = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
+            particle.trailB = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
             return particle;
         }
     }
@@ -105,9 +105,9 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             MagneticOrbitParticle particle = new MagneticOrbitParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
-            particle.trailR = 0.2F + worldIn.random.nextFloat() * 0.05F;
-            particle.trailG = 0.2F + worldIn.random.nextFloat() * 0.05F;
-            particle.trailB = 0.9F + worldIn.random.nextFloat() * 0.1F;
+            particle.trailR = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
+            particle.trailG = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
+            particle.trailB = 0.9F + worldIn.getRandom().nextFloat() * 0.1F;
             return particle;
         }
     }

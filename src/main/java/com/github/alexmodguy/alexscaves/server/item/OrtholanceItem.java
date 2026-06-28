@@ -61,7 +61,7 @@ public class OrtholanceItem extends Item {
         if (i > 0) {
             float f = 0.1F * i + flinging * 0.1F;
             Vec3 vec3 = livingEntity.getDeltaMovement().add(livingEntity.getViewVector(1.0F).normalize().multiply(f, f * 0.15F, f));
-            if (i >= 10 && !level.isClientSide) {
+            if (i >= 10 && !level.isClientSide()) {
                 level.playSound(null, livingEntity, ACSoundRegistry.ORTHOLANCE_WAVE.get(), SoundSource.NEUTRAL, 4.0F, 1.0F);
                 stack.hurtAndBreak(1, livingEntity, EquipmentSlot.MAINHAND);
                 int maxWaves = i / 5;

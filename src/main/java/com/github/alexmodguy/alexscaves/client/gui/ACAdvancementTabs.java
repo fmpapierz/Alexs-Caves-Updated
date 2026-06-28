@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.advancements.AdvancementWidget;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 import java.util.Locale;
@@ -35,10 +35,10 @@ public class ACAdvancementTabs {
 
     public static void renderTabBackground(GuiGraphics guiGraphics, int topX, int topY, DisplayInfo displayInfo,
             double scrollX, double scrollY) {
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float hoverProgress = getHoverChangeAmount(partialTick);
         float priorHoverProgress = 1F - hoverProgress;
-        int fastColor = FastColor.ARGB32.lerp(hoverProgress, previousHoverType.backgroundColor,
+        int fastColor = ARGB.lerp(hoverProgress, previousHoverType.backgroundColor,
                 hoverType.backgroundColor);
         guiGraphics.fill(0, 0, windowWidth + 100, windowHeight, fastColor | -16777216);
         renderTabBackgroundForType(guiGraphics, topX, topY, partialTick, scrollX, scrollY, previousHoverType,

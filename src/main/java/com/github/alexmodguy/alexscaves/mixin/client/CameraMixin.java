@@ -96,7 +96,7 @@ public abstract class CameraMixin {
             }
             if (tremorAmount > 0) {
                 if (ClientProxy.lastTremorTick != player.tickCount) {
-                    RandomSource rng = player.level().random;
+                    RandomSource rng = player.level().getRandom();
                     ClientProxy.randomTremorOffsets[0] = rng.nextFloat();
                     ClientProxy.randomTremorOffsets[1] = rng.nextFloat();
                     ClientProxy.randomTremorOffsets[2] = rng.nextFloat();

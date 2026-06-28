@@ -115,7 +115,7 @@ public class MineGuardianEntity extends Monster {
     }
 
     public Entity getAnchor() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getAnchorUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -203,7 +203,7 @@ public class MineGuardianEntity extends Monster {
             }
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.3F, 1, 0.3F));
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             Entity entity = getAnchor();
             if (entity == null) {
                 this.setMaxChainLength(7 + this.getRandom().nextInt(6));
@@ -360,7 +360,7 @@ public class MineGuardianEntity extends Monster {
     @Override
     protected void dropAllDeathLoot(ServerLevel serverLevel, DamageSource damageSource) {
         super.dropAllDeathLoot(serverLevel, damageSource);
-        if (!serverLevel.isClientSide && damageSource.getEntity() instanceof Player player) {
+        if (!serverLevel.isClientSide() && damageSource.getEntity() instanceof Player player) {
             ACWorldData worldData = ACWorldData.get(level());
             int relations = worldData.getDeepOneReputation(player.getUUID());
             if (relations < 0) {

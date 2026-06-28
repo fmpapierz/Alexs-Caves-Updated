@@ -55,7 +55,7 @@ public class GazingPearlItem extends Item {
 
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
         super.inventoryTick(stack, level, entity, i, held);
-        if(!level.isClientSide){
+        if(!level.isClientSide()){
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             long lastReputationTimestamp = tag.getLong("LastReputationTimestamp");
             if(lastReputationTimestamp <= 0 || level.getGameTime() - lastReputationTimestamp > 100){

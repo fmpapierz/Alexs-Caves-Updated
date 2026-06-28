@@ -20,7 +20,7 @@ public class FlyParticle extends TextureSheetParticle {
 
     protected FlyParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
-        this.quadSize *= 1F + world.random.nextFloat() * 0.3F;
+        this.quadSize *= 1F + world.getRandom().nextFloat() * 0.3F;
         this.hasPhysics = true;
         this.orbitX = xSpeed;
         this.orbitY = ySpeed;

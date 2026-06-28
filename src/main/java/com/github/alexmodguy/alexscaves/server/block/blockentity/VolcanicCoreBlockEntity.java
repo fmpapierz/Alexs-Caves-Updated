@@ -53,7 +53,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
                 }
                 if(dist < 0.66F && entity.spawnBoss()){
                     item.getItem().shrink(1);
-                    if(!level.isClientSide){
+                    if(!level.isClientSide()){
                         for(Player player : level.getEntitiesOfClass(Player.class, aabb, EntitySelector.NO_SPECTATORS)){
                             ACAdvancementTriggerRegistry.SUMMON_LUXTRUCTOSAURUS.get().triggerForEntity(player);
                         }
@@ -64,7 +64,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
         if (AlexsCaves.PROXY.isPrimordialBossActive(level)) {
             if (entity.tephraSpawnCooldown-- <= 0) {
                 entity.spawnTephra(true);
-                entity.tephraSpawnCooldown = 120 + level.random.nextInt(120);
+                entity.tephraSpawnCooldown = 120 + level.getRandom().nextInt(120);
             }
         } else {
             entity.battleTime = 0;
@@ -128,26 +128,26 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
             if (big) {
                 TephraEntity bigTephra = ACEntityRegistry.TEPHRA.get().create(level);
                 bigTephra.setPos(volcanoVec);
-                bigTephra.setMaxScale(2F + level.random.nextFloat());
+                bigTephra.setMaxScale(2F + level.getRandom().nextFloat());
                 Vec3 targetVec;
                 if (nearestPlayer == null) {
-                    targetVec = new Vec3(level.random.nextFloat() - 0.5F, 0, level.random.nextFloat() - 0.5F).normalize().scale(level.random.nextInt(50) + 20);
+                    targetVec = new Vec3(level.getRandom().nextFloat() - 0.5F, 0, level.getRandom().nextFloat() - 0.5F).normalize().scale(level.getRandom().nextInt(50) + 20);
                 } else {
                     targetVec = nearestPlayer.position().subtract(volcanoVec);
                     bigTephra.setArcingTowards(nearestPlayer.getUUID());
                 }
                 double d4 = Math.sqrt(targetVec.x * targetVec.x + targetVec.z * targetVec.z);
-                double d5 = nearestPlayer == null ? level.random.nextFloat() : 0;
-                bigTephra.shoot(targetVec.x, targetVec.y + 0.5F + d4 * 0.75F + d5, targetVec.z,  (float) (d4 * 0.1F + d5), 1 + level.random.nextFloat() * 0.5F);
+                double d5 = nearestPlayer == null ? level.getRandom().nextFloat() : 0;
+                bigTephra.shoot(targetVec.x, targetVec.y + 0.5F + d4 * 0.75F + d5, targetVec.z,  (float) (d4 * 0.1F + d5), 1 + level.getRandom().nextFloat() * 0.5F);
                 level.addFreshEntity(bigTephra);
             }
-            for(int smalls = 0; smalls < 3 + level.random.nextInt(3); smalls++){
+            for(int smalls = 0; smalls < 3 + level.getRandom().nextInt(3); smalls++){
                 TephraEntity smallTephra = ACEntityRegistry.TEPHRA.get().create(level);
                 smallTephra.setPos(volcanoVec);
-                smallTephra.setMaxScale(0.6F + 0.6F * level.random.nextFloat());
-                Vec3 targetVec = new Vec3(level.random.nextFloat() - 0.5F, 0, level.random.nextFloat() - 0.5F).normalize().scale(level.random.nextInt(30) + 30);
+                smallTephra.setMaxScale(0.6F + 0.6F * level.getRandom().nextFloat());
+                Vec3 targetVec = new Vec3(level.getRandom().nextFloat() - 0.5F, 0, level.getRandom().nextFloat() - 0.5F).normalize().scale(level.getRandom().nextInt(30) + 30);
                 double d4 = Math.sqrt(targetVec.x * targetVec.x + targetVec.z * targetVec.z);
-                smallTephra.shoot(targetVec.x, targetVec.y + 0.5F + d4 * 0.75F + level.random.nextFloat(), targetVec.z, (float) (d4 * 0.1F + level.random.nextFloat()), 1);
+                smallTephra.shoot(targetVec.x, targetVec.y + 0.5F + d4 * 0.75F + level.getRandom().nextFloat(), targetVec.z, (float) (d4 * 0.1F + level.getRandom().nextFloat()), 1);
                 level.addFreshEntity(smallTephra);
             }
         }

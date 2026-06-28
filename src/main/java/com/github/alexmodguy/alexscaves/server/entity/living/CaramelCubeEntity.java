@@ -220,7 +220,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
             }
             jiggleTime--;
         }
-        if(level().isClientSide){
+        if(level().isClientSide()){
             spawnPossessedParticles(getRandomX(0.5D), getRandomY(), getRandomZ(0.5D), this.level());
         }
     }
@@ -299,7 +299,7 @@ public class CaramelCubeEntity extends Monster implements PossessedByLicowitch {
 
     public void remove(Entity.RemovalReason reason) {
         int ourSize = this.getSlimeSize();
-        if (!this.level().isClientSide && ourSize > 0 && this.isDeadOrDying()) {
+        if (!this.level().isClientSide() && ourSize > 0 && this.isDeadOrDying()) {
             Component component = this.getCustomName();
             boolean flag = this.isNoAi();
             float f = (float) ourSize / 4.0F;

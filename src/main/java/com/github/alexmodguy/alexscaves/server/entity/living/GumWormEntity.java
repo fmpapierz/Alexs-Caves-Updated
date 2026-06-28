@@ -216,7 +216,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         this.yBodyRot = this.getYRot();
         this.yHeadRot = this.getYRot();
         Entity target = this.getTarget();
-        if(!level().isClientSide && (!this.isLeaping() || (target == null || !target.isAlive())) && !this.isRidingMode() && !isReturningToGround()){
+        if(!level().isClientSide() && (!this.isLeaping() || (target == null || !target.isAlive())) && !this.isRidingMode() && !isReturningToGround()){
             this.setTargetDigPitch((float) (-(Mth.atan2(this.getDeltaMovement().y, this.getDeltaMovement().horizontalDistance()) * (180F / (float) Math.PI))));
         }
         if (screenShakeAmount > 0) {
@@ -227,14 +227,14 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         this.digPitch = Mth.approachDegrees(digPitch, getTargetDigPitch(), pitchSpeed);
         if (this.isMoving()) {
             this.zRot += (this.entityData.get(Z_ROT_DIRECTION) ? -10 : 10);
-            if (random.nextInt(300) == 0 && !level().isClientSide) {
+            if (random.nextInt(300) == 0 && !level().isClientSide()) {
                 this.entityData.set(Z_ROT_DIRECTION, random.nextBoolean());
             }
             screenShakeAmount = 1.5F;
         } else {
             this.zRot = Mth.approachDegrees(this.zRot, 0, 2);
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -274,13 +274,13 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             
             // CLIENT SIDE: Force digPitch to match the synced targetDigPitch immediately
             // Don't use local deltaMovement as it may not match server's direction
-            if (level().isClientSide) {
+            if (level().isClientSide()) {
                 // Directly set digPitch to targetDigPitch (synced from server)
                 this.digPitch = getTargetDigPitch();
             }
             
             // SERVER SIDE: Handle the actual movement logic
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 // Target is FIXED at returnTargetX/Y/Z - calculated when return mode started
                 int targetWorldHeight = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) returnTargetX, (int) returnTargetZ);
                 double horizontalDistance = Math.sqrt((returnTargetX - this.getX()) * (returnTargetX - this.getX()) + (returnTargetZ - this.getZ()) * (returnTargetZ - this.getZ()));
@@ -337,7 +337,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             }
             
             flag = true;
-        } else if (!level().isClientSide && !isRidingMode() && postRidingDigDownTicks <= 0 && !isLeaping()) {
+        } else if (!level().isClientSide() && !isRidingMode() && postRidingDigDownTicks <= 0 && !isLeaping()) {
             // Only detect stuck state when NOT leaping - leaping worms are under Goal control and will naturally fall
             // IMPORTANT: Don't detect stuck state during postRidingDigDownTicks - worm is intentionally staying underground
             BlockPos gobthumperPos = getGobthumperPos();
@@ -755,7 +755,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
     }
 
     public Entity getRidingSegment() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             final UUID id = getRidingSegmentUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {

@@ -151,7 +151,7 @@ public class NotorEntity extends PathfinderMob {
             this.setDeltaMovement(this.getDeltaMovement().multiply(0.9F, 0.9F, 0.9F));
             propellerRot += Math.max(speed * 10, 3) * 20;
             if(flyingSoundTimer++ >= 10){
-                if(!level().isClientSide && !this.isSilent()){
+                if(!level().isClientSide() && !this.isSilent()){
                     this.playSound(ACSoundRegistry.NOTOR_FLYING.get(), 0.4F, 1.0F);
                 }
                 flyingSoundTimer = 0;
@@ -160,7 +160,7 @@ public class NotorEntity extends PathfinderMob {
             flyingSoundTimer = 0;
             propellerRot = Mth.approachDegrees(propellerRot, 0, 15);
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (hologram != null) {
                 this.entityData.set(HOLOGRAM_ENTITY_ID, hologram.getId());
             } else {
@@ -222,7 +222,7 @@ public class NotorEntity extends PathfinderMob {
     }
 
     public Entity getHologramEntity() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getHologramUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {

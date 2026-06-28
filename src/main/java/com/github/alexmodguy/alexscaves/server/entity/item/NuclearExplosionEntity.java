@@ -71,7 +71,7 @@ public class NuclearExplosionEntity extends Entity {
         if (tickCount > 40 && destroyingChunks.isEmpty()) {
             this.remove(RemovalReason.DISCARDED);
         } else {
-            if (!level().isClientSide && !isNoGriefing()) {
+            if (!level().isClientSide() && !isNoGriefing()) {
                 if (!loadingChunks && !this.isRemoved()) {
                     loadingChunks = true;
                     loadChunksAround(true);
@@ -131,7 +131,7 @@ public class NuclearExplosionEntity extends Entity {
 
     @Override
     public void remove(Entity.RemovalReason removalReason) {
-        if (!level().isClientSide && loadingChunks) {
+        if (!level().isClientSide() && loadingChunks) {
             loadingChunks = false;
             loadChunksAround(false);
         }

@@ -240,7 +240,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                 BlockPos ground = BlockPos.containing(ACMath.getGroundBelowPosition(level(), new Vec3(Mth.floor(this.getX() + extraX), Mth.floor(this.getY() + extraY), Mth.floor(this.getZ() + extraZ))));
                 BlockState groundState = this.level().getBlockState(ground.below());
                 if (groundState.isSolid()) {
-                    if (level().isClientSide) {
+                    if (level().isClientSide()) {
                         level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, this.getX() + extraX, ground.getY(), this.getZ() + extraZ, motionX, motionY, motionZ);
                     }
                 }
@@ -254,7 +254,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
             }else {
                 options = ACParticleRegistry.DINOSAUR_TRANSFORMATION_TECTONIC.get();
             }
-            for (int i = 0; i < 15 + level().random.nextInt(5); i++) {
+            for (int i = 0; i < 15 + level().getRandom().nextInt(5); i++) {
                 this.level().addParticle(options, this.getX(), this.getY(0.5F), this.getZ(), this.getId(), 0, 0);
             }
         } else {
@@ -293,7 +293,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
             if (altSkinFromItem > 0) {
                 this.usePlayerItem(player, hand, itemstack);
                 this.playSound(altSkinFromItem == 2 ? ACSoundRegistry.TECTONIC_SHARD_TRANSFORM.get() : ACSoundRegistry.AMBER_MONOLITH_SUMMON.get());
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     if(altSkinFromItem == this.getAltSkin()){
                         this.setAltSkin(0);
                     }else{
@@ -320,7 +320,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
                     if (this.getType() == ACEntityRegistry.SUBTERRANODON.get() && this.canAddPassenger(player)) {
                         this.moveTo(this.getX(), this.getY() + player.getBbHeight() + 0.5F, this.getZ());
                     }
-                    if (!level().isClientSide && player.startRiding(this)) {
+                    if (!level().isClientSide() && player.startRiding(this)) {
                         return InteractionResult.CONSUME;
                     }
                     return InteractionResult.SUCCESS;

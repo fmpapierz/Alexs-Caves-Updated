@@ -48,11 +48,11 @@ public class BeholderBlockEntity extends BlockEntity  {
             entity.eyeYRot = Mth.approach(entity.eyeYRot, currentlyUsing.getYRot(), 10F);
         }
         if(entity.soundCooldown-- <= 0){
-            entity.soundCooldown = level.random.nextInt(100) + 100;
+            entity.soundCooldown = level.getRandom().nextInt(100) + 100;
             Vec3 vec3 = entity.getBlockPos().getCenter();
             level.playSound((Player)null, vec3.x, vec3.y, vec3.z, entity.currentlyUsingEntityId == -1 ? ACSoundRegistry.BEHOLDER_IDLE.get() : ACSoundRegistry.BEHOLDER_VIEW_IDLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
-        if(!level.isClientSide){
+        if(!level.isClientSide()){
             if(entity.prevUsingEntityId != entity.currentlyUsingEntityId){
                 level.sendBlockUpdated(entity.getBlockPos(), entity.getBlockState(), entity.getBlockState(), 2);
                 entity.prevUsingEntityId = entity.currentlyUsingEntityId;

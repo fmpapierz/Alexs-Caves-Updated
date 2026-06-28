@@ -13,8 +13,8 @@ public class BigBlockDustParticle extends TextureSheetParticle {
     protected BigBlockDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, BlockState state) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
         this.setSize(0.5F, 0.5F);
-        this.quadSize = 1.5F + world.random.nextFloat() * 0.4F;
-        this.lifetime = 10 + world.random.nextInt(4);
+        this.quadSize = 1.5F + world.getRandom().nextFloat() * 0.4F;
+        this.lifetime = 10 + world.getRandom().nextInt(4);
         this.friction = 0.96F;
         this.setColor(BlockColorFinder.getBlockColor(state, world, BlockPos.containing(x, y, z)));
         this.initialAlpha = 0.0F;

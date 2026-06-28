@@ -76,7 +76,7 @@ public class SugarFlakeParticle extends TextureSheetParticle {
         }
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            Vec3 startPos = MagneticCavesAmbientParticle.getStartPosition(worldIn, false, x, y, z).add(0, 0.15F + 0.5F * worldIn.random.nextFloat(), 0);
+            Vec3 startPos = MagneticCavesAmbientParticle.getStartPosition(worldIn, false, x, y, z).add(0, 0.15F + 0.5F * worldIn.getRandom().nextFloat(), 0);
             SugarFlakeParticle particle = new SugarFlakeParticle(worldIn, x, startPos.y, z, spriteSet);
             return particle;
         }

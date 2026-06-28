@@ -148,7 +148,7 @@ public class TrilocarisEntity extends WaterAnimal implements Bucketable {
                 biteProgress--;
             }
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             float delta = (float) this.getDeltaMovement().horizontalDistance();
             if (crawling || !this.isInWaterOrBubble()) {
                 timeSwimming = 0;

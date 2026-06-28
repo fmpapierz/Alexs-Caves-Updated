@@ -56,7 +56,7 @@ public class QuarrySmasherItem extends Item {
                 if (!level.noCollision(smasherEntity, smasherEntity.getBoundingBox())) {
                     return InteractionResultHolder.fail(itemstack);
                 } else {
-                    if (!level.isClientSide) {
+                    if (!level.isClientSide()) {
                         level.addFreshEntity(smasherEntity);
                         level.gameEvent(player, GameEvent.ENTITY_PLACE, vec31);
                         if (!player.getAbilities().instabuild) {
@@ -64,7 +64,7 @@ public class QuarrySmasherItem extends Item {
                         }
                     }
                     player.awardStat(Stats.ITEM_USED.get(this));
-                    return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+                    return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
                 }
             } else {
                 return InteractionResultHolder.pass(itemstack);

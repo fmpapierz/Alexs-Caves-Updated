@@ -75,7 +75,7 @@ public class NuclearFurnaceBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos blockPos, Player player, BlockHitResult result) {
         if(!player.isShiftKeyDown()){
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 return InteractionResult.SUCCESS;
             } else if(canSurvive(state, level, blockPos)){
                 BlockEntity blockentity = level.getBlockEntity(blockPos);

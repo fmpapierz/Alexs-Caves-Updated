@@ -28,7 +28,7 @@ public interface PossessedByLicowitch {
     }
 
     default void spawnPossessedParticles(double randomX, double randomY, double randomZ, Level level){
-        if(getPossessedByLicowitchId() != -1 && level.random.nextFloat() < 0.2F){
+        if(getPossessedByLicowitchId() != -1 && level.getRandom().nextFloat() < 0.2F){
             LicowitchEntity possessing = getPossessingLicowitch(level);
             if(possessing != null && possessing.isAlive()){
                 Vec3 particleTo = possessing.position().add(0.0F, possessing.getBbHeight() * 0.5F, 0);

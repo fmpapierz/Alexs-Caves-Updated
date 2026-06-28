@@ -45,7 +45,7 @@ public class CaveBookProgress {
         CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(player);
         tag.put(PLAYER_CAVE_BOOK_PROGRESS_TAG, savedTag);
         CitadelEntityData.setCitadelTag(player, tag);
-        if (!player.level().isClientSide) {
+        if (!player.level().isClientSide()) {
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
         } else {
             PacketDistributor.sendToServer(new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));

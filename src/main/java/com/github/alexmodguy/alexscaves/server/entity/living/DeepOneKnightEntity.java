@@ -90,7 +90,7 @@ public class DeepOneKnightEntity extends DeepOneBaseEntity {
     public void tick() {
         super.tick();
         LivingEntity target = getTarget();
-        if ((target == null || !target.isAlive()) && !level().isClientSide && lastThrownTrident != null) {
+        if ((target == null || !target.isAlive()) && !level().isClientSide() && lastThrownTrident != null) {
             pickUpTrident();
         }
     }
@@ -120,7 +120,7 @@ public class DeepOneKnightEntity extends DeepOneBaseEntity {
     }
 
     protected boolean pickUpTrident() {
-        if (lastThrownTrident != null && !level().isClientSide) {
+        if (lastThrownTrident != null && !level().isClientSide()) {
             if (((ServerLevel) level()).getEntity(lastThrownTrident) instanceof ThrownTrident trident) {
                 if (this.distanceTo(trident) < 2.0D) {
                     if (this.getAnimation() == NO_ANIMATION) {

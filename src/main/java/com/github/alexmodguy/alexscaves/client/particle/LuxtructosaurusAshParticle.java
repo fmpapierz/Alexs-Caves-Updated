@@ -151,7 +151,7 @@ public class LuxtructosaurusAshParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             LuxtructosaurusAshParticle particle = new LuxtructosaurusAshParticle(worldIn, x, y, z, (int) xSpeed, spriteSet);
-            float hue = worldIn.random.nextFloat() * 0.1F;
+            float hue = worldIn.getRandom().nextFloat() * 0.1F;
             particle.setColor(0.9F + hue, 0.4F + hue, hue);
             return particle;
         }

@@ -76,7 +76,7 @@ public class OccultGemItem extends Item {
         if (isActive(itemstack)) {
             CompoundTag tag = itemstack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             GlobalPos globalPos = getBeholderPosition(tag);
-            if (globalPos != null && globalPos.dimension() != null && globalPos.dimension().equals(level.dimension()) && !level.isClientSide && level instanceof ServerLevel serverLevel) {
+            if (globalPos != null && globalPos.dimension() != null && globalPos.dimension().equals(level.dimension()) && !level.isClientSide() && level instanceof ServerLevel serverLevel) {
                 ServerLevel dimensionLevel = serverLevel.getServer().getLevel(globalPos.dimension());
                 if (dimensionLevel != null) {
                     loadChunksAround(dimensionLevel, player.getUUID(), globalPos.pos(), true);
@@ -105,7 +105,7 @@ public class OccultGemItem extends Item {
 
 
     public void inventoryTick(ItemStack itemStack, Level level, Entity entity, int i, boolean b) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (isActive(itemStack)) {
                 CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
                 if (compoundtag.contains("BeholderTracked") && !compoundtag.getBoolean("BeholderTracked")) {
@@ -161,7 +161,7 @@ public class OccultGemItem extends Item {
                 }
             }
 
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide());
         }
     }
 

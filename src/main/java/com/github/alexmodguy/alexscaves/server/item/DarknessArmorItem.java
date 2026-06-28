@@ -74,7 +74,7 @@ public class DarknessArmorItem extends ArmorItem implements CustomArmorPostRende
         if (stack.is(ACItemRegistry.CLOAK_OF_DARKNESS.get()) && entity instanceof LivingEntity living) {
             // Moved from onArmorTick - handle charging when worn on chest
             if (living.getItemBySlot(EquipmentSlot.CHEST) == stack && entity instanceof Player player) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
                     CompoundTag tag = customData.copyTag();
                     int charge = tag.getInt("CloakCharge");
@@ -93,7 +93,7 @@ public class DarknessArmorItem extends ArmorItem implements CustomArmorPostRende
             if (living.getItemBySlot(EquipmentSlot.CHEST) == stack) {
                 CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
                 CompoundTag tag = customData.copyTag();
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     long lastLightTimestamp = tag.getLong("LastLightTimestamp");
                     long lastEquipMessageTime = tag.getLong("LastEquipMessageTime");
                     boolean modified = false;
@@ -125,7 +125,7 @@ public class DarknessArmorItem extends ArmorItem implements CustomArmorPostRende
             tag.putInt("CloakCharge", 0);
             itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             living.addEffect(new MobEffectInstance(ACEffectRegistry.DARKNESS_INCARNATE, AlexsCaves.COMMON_CONFIG.darknessCloakFlightTime.get(), 0, false, false, false));
-        } else if (wearer instanceof Player player && !wearer.level().isClientSide) {
+        } else if (wearer instanceof Player player && !wearer.level().isClientSide()) {
             player.displayClientMessage(Component.translatable("item.alexscaves.cloak_of_darkness.requires_darkness"), true);
         }
     }

@@ -221,7 +221,7 @@ public class NuclearFurnaceComponentBlock extends Block implements WorldlyContai
         if(state.getValue(ACTIVE) && !player.isShiftKeyDown()){
             BlockPos corner = getCornerForFurnace(level, blockPos, true);
             if(corner != null && level.getBlockState(corner).is(ACBlockRegistry.NUCLEAR_FURNACE.get()) && isCornerForFurnace(level, corner, false, true) && level.getBlockEntity(corner) instanceof NuclearFurnaceBlockEntity nuclearFurnaceBlockEntity){
-                if (level.isClientSide) {
+                if (level.isClientSide()) {
                     return InteractionResult.SUCCESS;
                 } else if(canSurvive(state, level, blockPos)){
                     player.openMenu(nuclearFurnaceBlockEntity);

@@ -70,7 +70,7 @@ public class FallingFrostmintEntity extends FallingBlockEntity {
             }
             BlockPos blockpos = this.blockPosition();
             if(level().getFluidState(blockpos).getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get()){
-                if(!level().isClientSide){
+                if(!level().isClientSide()){
                     FrostmintExplosion explosion = new FrostmintExplosion(level(), this, this.getX(), this.getY() + 0.5F, this.getZ(), 4.0F, Explosion.BlockInteraction.DESTROY_WITH_DECAY, false);
                     explosion.explode();
                     explosion.finalizeExplosion(true);
@@ -82,9 +82,9 @@ public class FallingFrostmintEntity extends FallingBlockEntity {
                 return;
             }
             this.move(MoverType.SELF, this.getDeltaMovement());
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 if (!this.onGround()) {
-                    if (!this.level().isClientSide && (this.time > 100 && (blockpos.getY() <= this.level().getMinBuildHeight() || blockpos.getY() > this.level().getMaxBuildHeight()) || this.time > 600)) {
+                    if (!this.level().isClientSide() && (this.time > 100 && (blockpos.getY() <= this.level().getMinBuildHeight() || blockpos.getY() > this.level().getMaxBuildHeight()) || this.time > 600)) {
                         if (this.dropItem && this.level().getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
                             this.spawnAtLocation(block);
                         }

@@ -313,7 +313,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
             }
         }
         tickMultipart();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -354,11 +354,11 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         if (this.isAlive()) {
             if (this.isFiring()) {
                 tickBreath();
-            } else if (steamFromMouthFor > 0 && level().isClientSide) {
+            } else if (steamFromMouthFor > 0 && level().isClientSide()) {
                 level().addAlwaysVisibleParticle(ACParticleRegistry.TREMORZILLA_STEAM.get(), true, this.getX(), this.getEyeY(), this.getZ(), this.getId(), 0, 0);
             }
             if(!this.isFiring() && killCountFromBeam > 0){
-                if(killCountFromBeam > 20 && !this.level().isClientSide){
+                if(killCountFromBeam > 20 && !this.level().isClientSide()){
                     if(this.isVehicle()){
                         for(Entity passenger : this.getPassengers()){
                             ACAdvancementTriggerRegistry.TREMORZILLA_KILL_BEAM.get().triggerForEntity(passenger);
@@ -370,7 +370,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
             if ((this.getAnimation() == ANIMATION_RIGHT_SCRATCH || this.getAnimation() == ANIMATION_LEFT_SCRATCH) && this.getAnimationTick() == 18) {
                 Vec3 center = new Vec3(0, 5 * this.getScale(), 6 * this.getScale()).yRot(-this.yBodyRot * ((float) Math.PI / 180F)).add(position());
                 this.hurtEntitiesAround(center, 6.0F, 10.0F, 2.0F, false, true, true);
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     this.breakBlocksAround(center, 3.0F, false, false, 0.6F);
                 }
             }
@@ -380,7 +380,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                 this.hurtEntitiesAround(tailPart3.centeredPosition(), 4.0F, 10.0F, 2.0F, false, true, true);
                 this.hurtEntitiesAround(tailPart4.centeredPosition(), 3.0F, 10.0F, 2.0F, false, true, true);
                 this.hurtEntitiesAround(tailPart5.centeredPosition(), 3.0F, 10.0F, 2.0F, false, true, true);
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     this.breakBlocksAround(tailPart1.centeredPosition(), 2.0F, false, false, 0.6F);
                     this.breakBlocksAround(tailPart2.centeredPosition(), 2.0F, false, false, 0.6F);
                     this.breakBlocksAround(tailPart3.centeredPosition(), 2.0F, false, false, 0.6F);
@@ -395,13 +395,13 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
             if (this.getAnimation() == ANIMATION_BITE && this.getAnimationTick() == 10) {
                 Vec3 center = new Vec3(0, 7 * this.getScale(), 5 * this.getScale()).yRot(-this.yBodyRot * ((float) Math.PI / 180F)).add(position());
                 this.hurtEntitiesAround(center, 7.5F, 10.0F, 2.0F, false, true, true);
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     this.breakBlocksAround(center, 4.0F, false, false, 0.6F);
                 }
             }
             if (this.getAnimation() == ANIMATION_ROAR_1 && this.getAnimationTick() > 10 && this.getAnimationTick() < 50 || this.getAnimation() == ANIMATION_ROAR_2 && this.getAnimationTick() > 15 && this.getAnimationTick() < 50) {
                 screenShakeAmount = 8.0F;
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     scareMobs();
                 }
             }
@@ -409,7 +409,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                 actuallyPlayAmbientSound();
             }
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             LivingEntity target = this.getTarget();
             if (target == null || !target.isAlive()) {
                 timeWithoutTarget++;
@@ -525,7 +525,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
         }
         if(this.getAnimation() == ANIMATION_CHEW && this.getAnimationTick() % 6 == 0 && this.getAnimationTick() <= 30){
             this.playSound(ACSoundRegistry.TREMORZILLA_EAT.get(), 4.0F, this.getVoicePitch());
-            if(level().isClientSide){
+            if(level().isClientSide()){
                 BlockParticleOption particleOption1 = new BlockParticleOption(ParticleTypes.BLOCK, ACBlockRegistry.BLOCK_OF_URANIUM.get().defaultBlockState());
                 BlockParticleOption particleOption2 = new BlockParticleOption(ParticleTypes.BLOCK, ACBlockRegistry.WASTE_DRUM.get().defaultBlockState());
                 for(int i = 0; i < 8; i++){
@@ -534,7 +534,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
                 }
             }
         }
-        if(!level().isClientSide && this.getAnimation() == ANIMATION_CHEW && this.getAnimationTick() == 34 && lastFedPlayer != null){
+        if(!level().isClientSide() && this.getAnimation() == ANIMATION_CHEW && this.getAnimationTick() == 34 && lastFedPlayer != null){
             if(!this.isTame()){
                 this.setTameAttempts(this.getTameAttempts() + 1);
                 if (this.getTameAttempts() >= 4 && getRandom().nextInt(3) == 0) {
@@ -634,7 +634,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) && blockBreakCounter <= 0) {
                 this.breakBlocksInBoundingBox(0.1F);
                 blockBreakCounter = 10;
@@ -646,7 +646,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public void playAmbientSound() {
-        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide && !this.isFiring()) {
+        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide() && !this.isFiring()) {
             this.setAnimation(ANIMATION_SPEAK);
         }
     }
@@ -756,7 +756,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
 
     private void tickBreath() {
         Vec3 endBeamPos;
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             endBeamPos = this.getClientBeamEndPosition(1.0F);
             if (endBeamPos != null) {
                 Vec3 particleVec = endBeamPos.add((random.nextFloat() - 0.5F) * 3F, (random.nextFloat() - 0.5F) * 3F, (random.nextFloat() - 0.5F) * 3F);
@@ -812,7 +812,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     private void stompEffect(boolean left, float size, float hurtSize, float forwards, float damage) {
         float particleRadius = 0.3F + size * this.getScale();
         Vec3 center = this.position().add(new Vec3(left ? 2.2F : -2.2F, 0, forwards).yRot(-this.yBodyRot * ((float) Math.PI / 180F)));
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             for (int i = 0; i < 4; i++) {
                 for (int i1 = 0; i1 < 10 + random.nextInt(10); i1++) {
                     double motionX = getRandom().nextGaussian() * 0.07D;
@@ -881,7 +881,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksAround(Vec3 center, float radius, boolean square, boolean triggerExplosions, float dropChance) {
-        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide) {
+        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide()) {
             return false;
         }
         boolean flag = false;
@@ -909,7 +909,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksInBoundingBox(float dropChance) {
-        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide) {
+        if (this.isBaby() || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(this.level(), this) || level().isClientSide()) {
             return false;
         }
         boolean flag = false;

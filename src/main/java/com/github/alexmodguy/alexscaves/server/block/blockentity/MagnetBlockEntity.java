@@ -53,7 +53,7 @@ public class MagnetBlockEntity extends BlockEntity {
     public static void tick(Level level, BlockPos blockPos, BlockState state, MagnetBlockEntity entity) {
         entity.prevRangeVisuality = entity.rangeVisuality;
         entity.age++;
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             if (entity.showRangeBox(AlexsCaves.PROXY.getClientSidePlayer())) {
                 if (entity.rangeVisuality < 1.0F) {
                     entity.rangeVisuality += 0.2F;
@@ -111,17 +111,17 @@ public class MagnetBlockEntity extends BlockEntity {
                     entity.pushEntity(entity1);
                 }
             }
-            if (level.isClientSide && level.random.nextFloat() < 0.1F) {
+            if (level.isClientSide() && level.getRandom().nextFloat() < 0.1F) {
                 Direction dir = state.getValue(MagnetBlock.FACING);
                 Vec3 blockVec = Vec3.atCenterOf(entity.getBlockPos());
                 Vec3 edgeVec = blockVec.relative(dir, entity.getEffectiveRange() - 1.5F);
                 if (entity.isAzure()) {
-                    Vec3 directionVec = edgeVec.add(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F);
+                    Vec3 directionVec = edgeVec.add(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F);
                     level.addParticle(ACParticleRegistry.AZURE_MAGNETIC_FLOW.get(), blockVec.x, blockVec.y, blockVec.z, directionVec.x, directionVec.y, directionVec.z);
                 } else {
                     blockVec = blockVec.relative(dir, 2);
                     edgeVec = edgeVec.relative(dir, 2);
-                    Vec3 directionVec = edgeVec.add(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F);
+                    Vec3 directionVec = edgeVec.add(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F);
                     level.addParticle(ACParticleRegistry.SCARLET_MAGNETIC_FLOW.get(), directionVec.x, directionVec.y, directionVec.z, blockVec.x, blockVec.y, blockVec.z);
                 }
             }

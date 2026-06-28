@@ -195,7 +195,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
             this.setDeltaMovement(new Vec3(0, f, 0).add(new Vec3(0, 0, -backAmount).yRot((float) -Math.toRadians(this.getYRot()))));
             this.fallDistance = 0.0F;
         }
-        if (updateHeldItems && !level().isClientSide) {
+        if (updateHeldItems && !level().isClientSide()) {
             ItemStack main = ItemStack.EMPTY;
             ItemStack offhand = ItemStack.EMPTY;
             if (this.getAnimation() == ANIMATION_SPELL_0 || this.getAnimation() == ANIMATION_SPELL_1) {
@@ -215,7 +215,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
             boolean unfold = this.teleportingProgress > 0 || this.getAnimation() == ANIMATION_SPELL_0 || this.getAnimation() == ANIMATION_SPELL_1 || this.getAnimation() == ANIMATION_SWING_LEFT || this.getAnimation() == ANIMATION_SWING_RIGHT;
             this.setArmsCrossed(!unfold);
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             List<UUID> possessedIds = getPossessedUUIDs();
             if (level() instanceof ServerLevel) {
                 for (UUID possessedId : possessedIds) {
@@ -249,7 +249,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
         if (this.teleportingProgress >= 40 && this.getTeleportingToPos() != null) {
             Vec3 vec3 = this.getTeleportingToPos();
             this.setPos(vec3.x, vec3.y, vec3.z);
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 this.setTeleportingToPos(null);
             } else {
                 for (int i = 0; i < this.random.nextInt(8) + 8; ++i) {
@@ -293,7 +293,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
     }
 
     public void killAllPossessedEntities() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             List<UUID> possessedIds = getPossessedUUIDs();
             if (level() instanceof ServerLevel) {
                 for (UUID possessedId : possessedIds) {
@@ -483,7 +483,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
     @Override
     public void awardKillScore(Entity entity, int deathScore, DamageSource damageSource) {
         super.awardKillScore(entity, deathScore, damageSource);
-        this.level().playSound((Player) null, this.blockPosition(), ACSoundRegistry.LICOWITCH_CELEBRATE.get(), SoundSource.HOSTILE, 0.3F, 0.9F + this.level().random.nextFloat() * 0.2F);
+        this.level().playSound((Player) null, this.blockPosition(), ACSoundRegistry.LICOWITCH_CELEBRATE.get(), SoundSource.HOSTILE, 0.3F, 0.9F + this.level().getRandom().nextFloat() * 0.2F);
     }
 
         public boolean canReach(BlockPos pos) {

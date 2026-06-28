@@ -29,7 +29,7 @@ public class DeepsightEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide()) {
             return true;
         }
         MobEffectInstance instance = entity.getEffect(ACEffectRegistry.DEEPSIGHT);

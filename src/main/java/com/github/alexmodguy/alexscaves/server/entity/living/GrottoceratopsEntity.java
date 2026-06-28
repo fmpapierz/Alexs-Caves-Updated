@@ -124,7 +124,7 @@ public class GrottoceratopsEntity extends DinosaurEntity implements IAnimatedEnt
         }
         if (resetAttackerCooldown > 0) {
             resetAttackerCooldown--;
-        } else if (!level().isClientSide && !this.isBaby() && (this.getLastHurtByMob() == null || !this.getLastHurtByMob().isAlive())) {
+        } else if (!level().isClientSide() && !this.isBaby() && (this.getLastHurtByMob() == null || !this.getLastHurtByMob().isAlive())) {
             this.setTarget(this.getLastHurtByMob());
             resetAttackerCooldown = 600;
         }
@@ -184,7 +184,7 @@ public class GrottoceratopsEntity extends DinosaurEntity implements IAnimatedEnt
     }
 
     public void playAmbientSound() {
-        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide) {
+        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide()) {
             this.setAnimation(random.nextBoolean() ? ANIMATION_SPEAK_2 : ANIMATION_SPEAK_1);
         }
     }

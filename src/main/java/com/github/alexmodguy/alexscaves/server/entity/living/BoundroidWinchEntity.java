@@ -180,7 +180,7 @@ public class BoundroidWinchEntity extends Monster {
                 this.playSound(state.getSoundType().getStepSound(), 1F, 0.5F);
             }
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.isLatched() && !this.isUpsideDownNavigator) {
                 switchNavigator(true);
             }
@@ -190,7 +190,7 @@ public class BoundroidWinchEntity extends Monster {
         }
         Entity head = getHead();
         if (head instanceof BoundroidEntity boundroid) {
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 this.entityData.set(HEAD_ID, head.getId());
                 double distance = this.distanceTo(boundroid);
                 double distanceGoal = isLatched() ? 1.25F + Math.sin(tickCount * 0.1F) * 0.25F : 3.5F;
@@ -255,7 +255,7 @@ public class BoundroidWinchEntity extends Monster {
                 this.hurtTime = boundroid.hurtTime;
                 this.deathTime = boundroid.deathTime;
             }
-        } else if (!level().isClientSide) {
+        } else if (!level().isClientSide()) {
             this.remove(RemovalReason.KILLED);
         }
     }
@@ -314,7 +314,7 @@ public class BoundroidWinchEntity extends Monster {
     }
 
     public Entity getHead() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getHeadUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {

@@ -112,7 +112,7 @@ public class VesperAttackGoal extends Goal {
 
     protected void damageShieldFor(Player holder, float damage) {
         if (holder.getUseItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
-            if (!entity.level().isClientSide) {
+            if (!entity.level().isClientSide()) {
                 holder.awardStat(Stats.ITEM_USED.get(holder.getUseItem().getItem()));
             }
 
@@ -126,7 +126,7 @@ public class VesperAttackGoal extends Goal {
                     } else {
                         holder.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
                     }
-                    holder.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + entity.level().random.nextFloat() * 0.4F);
+                    holder.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
                 }
             }
 

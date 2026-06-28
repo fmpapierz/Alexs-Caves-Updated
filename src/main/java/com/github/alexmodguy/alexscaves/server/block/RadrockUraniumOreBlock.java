@@ -30,6 +30,6 @@ public class RadrockUraniumOreBlock extends Block {
     // In 1.21+, experience drops are handled via loot tables, not this method
     public int getExpDrop(BlockState state, Level level, BlockPos pos, BlockEntity blockEntity, Entity breaker, ItemStack tool) {
         int silkTouchLevel = tool.getEnchantmentLevel(level.holderLookup(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH));
-        return silkTouchLevel == 0 ? level.random.nextInt(2) : 0;
+        return silkTouchLevel == 0 ? level.getRandom().nextInt(2) : 0;
     }
 }

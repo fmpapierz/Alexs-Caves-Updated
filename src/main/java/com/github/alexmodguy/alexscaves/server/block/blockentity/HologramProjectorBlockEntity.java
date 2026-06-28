@@ -59,7 +59,7 @@ public class HologramProjectorBlockEntity extends BlockEntity {
                 entity.prevDisplayUUID = entity.displayUUID;
                 entity.markUpdated();
             }
-            if (!entity.isRemoved() && level.isClientSide) {
+            if (!entity.isRemoved() && level.isClientSide()) {
                 AlexsCaves.PROXY.playWorldSound(entity, (byte) 3);
             }
         }

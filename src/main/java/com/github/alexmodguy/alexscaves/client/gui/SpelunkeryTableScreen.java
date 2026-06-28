@@ -141,7 +141,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
     }
 
     private void renderTabletText(GuiGraphics guiGraphics) {
-        float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float x = getMagnifyPosX(partialTick);
         float y = getMagnifyPosY(partialTick);
         if (hasTablet()) {
@@ -254,7 +254,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX);
         Matrix4f matrix4f = guiGraphics.pose().last().pose();
-        float actualPartialTick = Minecraft.getInstance().getTimer().getRealtimeDeltaTicks();
+        float actualPartialTick = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
         float lerpX = getMagnifyPosX(actualPartialTick);
         float lerpY = getMagnifyPosY(actualPartialTick);
         float size = 38 / 256F;

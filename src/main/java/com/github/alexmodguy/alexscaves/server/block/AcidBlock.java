@@ -73,7 +73,7 @@ public class AcidBlock extends LiquidBlock {
             if (armor) {
                 ACAdvancementTriggerRegistry.ENTER_ACID_WITH_ARMOR.get().triggerForEntity(entity);
             }
-            if (level.random.nextFloat() < dmgMultiplier) {
+            if (level.getRandom().nextFloat() < dmgMultiplier) {
                 float golemAddition = entity.getType().is(ACTagRegistry.WEAK_TO_ACID) ? 10.0F : 0.0F;
                 hurtSound = entity.hurt(ACDamageTypes.causeAcidDamage(level.registryAccess()), dmgMultiplier * (float) (armor ? 0.01D : 1.0D) + golemAddition);
             }
@@ -86,7 +86,7 @@ public class AcidBlock extends LiquidBlock {
             Vec3 vec3 = entity.getDeltaMovement();
             float f1 = Math.min(1.0F, (float)vec3.length());
             if (f1 > 0.1F) {
-                entity.playSound(ACSoundRegistry.ACID_SWIM.get(), f1, 1.0F + (level.random.nextFloat() - level.random.nextFloat()) * 0.4F);
+                entity.playSound(ACSoundRegistry.ACID_SWIM.get(), f1, 1.0F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
             }
         }
     }

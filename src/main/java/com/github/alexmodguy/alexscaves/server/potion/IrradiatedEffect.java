@@ -26,7 +26,7 @@ public class IrradiatedEffect extends MobEffect {
         if (entity instanceof Player player && hazmat == 0) {
             player.causeFoodExhaustion(0.4F);
         }
-        if (!(entity instanceof RaycatEntity) && entity.level().random.nextFloat() < damageScale + 0.1F) {
+        if (!(entity instanceof RaycatEntity) && entity.level().getRandom().nextFloat() < damageScale + 0.1F) {
             entity.hurt(ACDamageTypes.causeRadiationDamage(entity.level().registryAccess()), damageScale);
         }
         return true;

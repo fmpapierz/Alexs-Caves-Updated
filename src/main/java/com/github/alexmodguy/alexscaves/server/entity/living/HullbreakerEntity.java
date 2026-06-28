@@ -161,7 +161,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
                 Vec3 yOnlyViewVector = new Vec3(this.getViewVector(1.0F).x, 0, this.getViewVector(1.0F).z);
                 Vec3 mouth = this.headPart.position().add(yOnlyViewVector.scale(-0.5F)).add(0, 0.5F, 0);
                 itementity.setPos(mouth);
-                itementity.setDeltaMovement(yOnlyViewVector.add(random.nextFloat() * 0.2F - 0.1F, random.nextFloat() * 0.2F - 0.1F, random.nextFloat() * 0.2F - 0.1F).normalize().scale(0.8F + level().random.nextFloat() * 0.3F));
+                itementity.setDeltaMovement(yOnlyViewVector.add(random.nextFloat() * 0.2F - 0.1F, random.nextFloat() * 0.2F - 0.1F, random.nextFloat() * 0.2F - 0.1F).normalize().scale(0.8F + level().getRandom().nextFloat() * 0.3F));
             }
             itementity.setGlowingTag(true);
             itementity.setDefaultPickUpDelay();
@@ -175,7 +175,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
         this.setAnimation(ANIMATION_DIE);
         this.setXRot(0.0F);
         this.setYHeadRot(this.getYRot());
-        if(!level().isClientSide){
+        if(!level().isClientSide()){
             if(!collectedLoot){
                 populateDeathLootForHullbreaker();
             }
@@ -185,7 +185,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
                 deathItems.remove(randomItem);
             }
         }
-        if (this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 45 && !this.level().isClientSide() && !this.isRemoved()) {
+        if (this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 45 && !this.level().isClientSide()() && !this.isRemoved()) {
             this.level().broadcastEntityEvent(this, (byte)60);
             this.remove(Entity.RemovalReason.KILLED);
         }
@@ -254,7 +254,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
         }
         float pulseBy = getInterestLevel() * 0.45F;
         pulseAmount += pulseBy;
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             double waterHeight = getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
             if (waterHeight > 0 && waterHeight < this.getBbHeight() - 1.0F) {
                 this.setDeltaMovement(this.getDeltaMovement().add(0, -0.05, 0));
@@ -299,7 +299,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
         }
         boolean flag = false;
         AABB damageBox = this.headPart.getBoundingBox().inflate(1.2F).move(this.calculateViewVector(this.getXRot(), this.getYRot()));
-        if (!level().isClientSide && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this) && this.getTarget() instanceof Player) {
+        if (!level().isClientSide() && net.neoforged.neoforge.event.EventHooks.canEntityGrief(level(), this) && this.getTarget() instanceof Player) {
             for (int a = (int) Math.round(damageBox.minX); a <= (int) Math.round(damageBox.maxX); a++) {
                 for (int b = (int) Math.round(damageBox.minY) - 1; (b <= (int) Math.round(damageBox.maxY) + 1) && (b <= 127); b++) {
                     for (int c = (int) Math.round(damageBox.minZ); c <= (int) Math.round(damageBox.maxZ); c++) {

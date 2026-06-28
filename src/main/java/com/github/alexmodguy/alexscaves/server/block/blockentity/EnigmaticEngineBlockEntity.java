@@ -26,7 +26,7 @@ public class EnigmaticEngineBlockEntity extends BlockEntity {
 
     public static void tick(Level level, BlockPos blockPos, BlockState state, EnigmaticEngineBlockEntity entity) {
         if (entity.checkTime-- <= 0) {
-            entity.checkTime = 30 + level.random.nextInt(30);
+            entity.checkTime = 30 + level.getRandom().nextInt(30);
             entity.attemptAssembly();
         }
     }
@@ -45,7 +45,7 @@ public class EnigmaticEngineBlockEntity extends BlockEntity {
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                 }
             }
-            if(!level.isClientSide){
+            if(!level.isClientSide()){
                 SubmarineEntity submarine = ACEntityRegistry.SUBMARINE.get().create(level);
                 Vec3 vec31 = Vec3.atCenterOf(this.getBlockPos()).add(0, -1, 0);
                 submarine.setYRot(assembleIn.toYRot());

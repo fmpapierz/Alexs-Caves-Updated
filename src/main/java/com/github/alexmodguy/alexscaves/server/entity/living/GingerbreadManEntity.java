@@ -185,7 +185,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         if (!isCarryingItem() && carryItemProgress > 0F) {
             carryItemProgress--;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (isStillEnough() && !isCarryingItem() && random.nextInt(150) == 0 && this.getAnimation() == NO_ANIMATION && !this.isDancing()) {
                 if (random.nextInt(3) == 0 && sitFor == 0) {
                     sitFor = 100 + random.nextInt(80);
@@ -572,7 +572,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         for(int i = 0; i < 5; i++){
             this.level().addParticle(itemParticleOption, vec31.x, vec31.y, vec31.z, ((double) this.random.nextFloat() - 0.5D) * 0.2D, ((double) this.random.nextFloat() - 0.5D) * 0.2D, ((double) this.random.nextFloat() - 0.5D) * 0.2D);
         }
-        if(!level().isClientSide){
+        if(!level().isClientSide()){
             if(!isOvenSpawned() && shouldDropLoot() && random.nextInt(2) == 0 && this.isAlive()){
                 this.spawnAtLocation(new ItemStack(ACItemRegistry.GINGERBREAD_CRUMBS.get()));
             }

@@ -90,7 +90,7 @@ public class SulfurBudBlock extends Block implements SimpleWaterloggedBlock {
         } else if (liquidType == 2) {
             levelAccessor.scheduleTick(blockPos, ACFluidRegistry.ACID_FLUID_SOURCE.get(), ACFluidRegistry.ACID_FLUID_SOURCE.get().getTickDelay(levelAccessor));
         }
-        if (!levelAccessor.isClientSide()) {
+        if (!levelAccessor.isClientSide()()) {
             levelAccessor.scheduleTick(blockPos, this, 1);
         }
 
@@ -123,7 +123,7 @@ public class SulfurBudBlock extends Block implements SimpleWaterloggedBlock {
     public boolean placeLiquid(LevelAccessor levelAccessor, BlockPos pos, BlockState blockState, FluidState fluidState) {
         int liquidType = blockState.getValue(LIQUID_LOGGED);
         if (liquidType == 0) {
-            if (!levelAccessor.isClientSide()) {
+            if (!levelAccessor.isClientSide()()) {
                 if (fluidState.getType() == Fluids.WATER) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 1), 3);
                 } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {

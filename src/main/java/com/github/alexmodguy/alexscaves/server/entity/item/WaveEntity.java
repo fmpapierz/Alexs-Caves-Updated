@@ -161,7 +161,7 @@ public class WaveEntity extends Entity {
         super.tick();
         prevSlamProgress = slamProgress;
         if(this.getWaitingTicks() > 0){
-            if(!level().isClientSide){
+            if(!level().isClientSide()){
                 this.setWaitingTicks(this.getWaitingTicks() - 1);
             }
             this.setInvisible(true);
@@ -182,7 +182,7 @@ public class WaveEntity extends Entity {
         }
         float f = Math.min(this.activeWaveTicks / 10F, 1F);
         Vec3 directionVec = new Vec3(0, 0, f * f * 0.2F).yRot((float) Math.toRadians(-this.getYRot()));
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -205,7 +205,7 @@ public class WaveEntity extends Entity {
             this.reapplyPosition();
             this.setRot(this.getYRot(), this.getXRot());
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             attackEntities(getSlamAmount(1.0F) * 2 + 1 + this.getWaveScale());
         }
         Vec3 vec3 = this.getDeltaMovement().scale(0.9F).add(directionVec);

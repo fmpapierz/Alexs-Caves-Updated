@@ -37,11 +37,11 @@ public class MeltedCaramelEntity extends Entity {
         prevDespawnsIn = despawnsIn;
         if(despawnsIn > 0){
             despawnsIn--;
-        }else if(!level().isClientSide){
+        }else if(!level().isClientSide()){
           this.discard();
         }
         BlockPos below = this.blockPosition().below();
-        if(!level().isClientSide && !this.level().getBlockState(below).isFaceSturdy(this.level(), below, Direction.UP, SupportType.CENTER)){
+        if(!level().isClientSide() && !this.level().getBlockState(below).isFaceSturdy(this.level(), below, Direction.UP, SupportType.CENTER)){
            this.discard();
         }
         slowEntities();

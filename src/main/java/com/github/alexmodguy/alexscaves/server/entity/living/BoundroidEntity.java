@@ -100,7 +100,7 @@ public class BoundroidEntity extends Monster {
     }
 
     public Entity getWinch() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getWinchUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -119,7 +119,7 @@ public class BoundroidEntity extends Monster {
         if (!this.onGround() && groundProgress > 0F) {
             groundProgress--;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             Entity winch = getWinch();
             if (winch == null) {
                 LivingEntity created = createWinch();
@@ -194,7 +194,7 @@ public class BoundroidEntity extends Monster {
                 BlockPos ground = BlockPos.containing(ACMath.getGroundBelowPosition(level(), new Vec3(Mth.floor(center.x + extraX), Mth.floor(center.y + extraY) - 1, Mth.floor(center.z + extraZ))));
                 BlockState state = this.level().getBlockState(ground);
                 if (state.isSolid()) {
-                    if (level().isClientSide) {
+                    if (level().isClientSide()) {
                         level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), true, center.x + extraX, ground.getY() + extraY, center.z + extraZ, motionX, motionY, motionZ);
                     }
                 }

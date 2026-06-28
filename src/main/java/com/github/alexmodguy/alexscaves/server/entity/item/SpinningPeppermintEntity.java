@@ -92,13 +92,13 @@ public class SpinningPeppermintEntity extends Entity {
         prevDespawnsIn = despawnsIn;
         if (despawnsIn > 0) {
             despawnsIn--;
-        } else if (!level().isClientSide) {
+        } else if (!level().isClientSide()) {
             this.discard();
         }
         this.setSpinRadius(3F);
         this.setSpinSpeed(7F);
         Vec3 encirclePos = this.getSpinAroundPosition();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -139,7 +139,7 @@ public class SpinningPeppermintEntity extends Entity {
             }
         }
         if (this.isStraight()) {
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 Vec3 vec3 = new Vec3(0, 0, -0.01F * this.getSpinSpeed()).yRot((float) -Math.toRadians(this.getYRot()));
                 this.setDeltaMovement(this.getDeltaMovement().add(vec3));
                 if (!this.isNoGravity()) {
@@ -153,7 +153,7 @@ public class SpinningPeppermintEntity extends Entity {
         } else {
             if (encirclePos == null) {
                 this.setSpinAroundPosition(this.position());
-            } else if (!level().isClientSide) {
+            } else if (!level().isClientSide()) {
                 this.move(MoverType.SELF, getDeltaMovement());
                 float f = Math.min(1.0F, tickCount / 30F);
                 Vec3 angle = new Vec3(0, 0, f * this.getSpinRadius()).yRot((float) -Math.toRadians(this.getStartAngle() + spinAngle));

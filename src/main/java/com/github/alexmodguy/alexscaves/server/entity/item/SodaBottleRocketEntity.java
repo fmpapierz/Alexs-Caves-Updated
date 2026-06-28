@@ -164,15 +164,15 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
 
         ++this.life;
         ++this.phageAge;
-        if (this.level().isClientSide && this.life % 2 < 2) {
+        if (this.level().isClientSide() && this.life % 2 < 2) {
             this.level().addParticle(ParticleTypes.FIREWORK, this.getX(), this.getY(), this.getZ(), this.random.nextGaussian() * 0.05D, -this.getDeltaMovement().y * 0.5D, this.random.nextGaussian() * 0.05D);
         }
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             for(int i = 0; i < 5; i++){
                 this.level().addParticle(ACParticleRegistry.PURPLE_SODA_BUBBLE.get(), this.getX(), this.getY() - 0.3D, this.getZ(), this.random.nextGaussian() * 0.25D, -this.getDeltaMovement().y * 0.5D, this.random.nextGaussian() * 0.25D);
             }
         }
-        if (!this.level().isClientSide && this.life > this.lifetime) {
+        if (!this.level().isClientSide() && this.life > this.lifetime) {
             this.explode();
         }
     }
@@ -187,7 +187,7 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.explode();
         }
     }
@@ -196,7 +196,7 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
     protected void onHitBlock(BlockHitResult result) {
         BlockPos blockpos = new BlockPos(result.getBlockPos());
         this.level().getBlockState(blockpos).entityInside(this.level(), blockpos, this);
-        if (!this.level().isClientSide() && this.hasExplosion()) {
+        if (!this.level().isClientSide()() && this.hasExplosion()) {
             this.explode();
         }
 

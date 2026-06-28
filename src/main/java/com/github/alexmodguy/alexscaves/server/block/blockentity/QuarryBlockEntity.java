@@ -40,7 +40,7 @@ public class QuarryBlockEntity extends BlockEntity {
     public static void tick(Level level, BlockPos blockPos, BlockState state, QuarryBlockEntity entity) {
         entity.previousRotation = entity.rotation;
         if (entity.checkTimer-- < 0) {
-            entity.checkTimer = 20 + level.random.nextInt(20);
+            entity.checkTimer = 20 + level.getRandom().nextInt(20);
             if (entity.searchForTorches(level, blockPos, state.getValue(QuarryBlock.FACING))) {
                 entity.hasMiningArea = true;
                 AABB aabb1 = new AABB(
@@ -52,7 +52,7 @@ public class QuarryBlockEntity extends BlockEntity {
                     entity.topRightTorch.getX(), entity.topRightTorch.getY(), entity.topRightTorch.getZ()
                 );
                 entity.miningBox = aabb1.minmax(aabb2);
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     entity.lastMineablePos = entity.findMinableBlock(level, blockPos.getY() + 3).orElse(null);
                     if (entity.serverSmasher == null) {
                         QuarrySmasherEntity closest = null;
@@ -69,7 +69,7 @@ public class QuarryBlockEntity extends BlockEntity {
                 entity.hasMiningArea = false;
             }
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             entity.spawnLightningBetween(level, entity.bottomLeftTorch, entity.bottomRightTorch);
             entity.spawnLightningBetween(level, entity.bottomLeftTorch, entity.topLeftTorch);
             entity.spawnLightningBetween(level, entity.bottomRightTorch, entity.topRightTorch);
@@ -167,10 +167,10 @@ public class QuarryBlockEntity extends BlockEntity {
     }
 
     private void spawnLightningBetween(Level level, BlockPos pos1, BlockPos pos2) {
-        if (pos1 != null && pos2 != null && level.random.nextInt(4) == 0) {
+        if (pos1 != null && pos2 != null && level.getRandom().nextInt(4) == 0) {
             Vec3 particleFrom;
             Vec3 particleTo;
-            if (level.random.nextBoolean()) {
+            if (level.getRandom().nextBoolean()) {
                 particleFrom = Vec3.upFromBottomCenterOf(pos1, 0.4F);
                 particleTo = Vec3.upFromBottomCenterOf(pos2, 0.4F);
             } else {

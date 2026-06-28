@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.client.particle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 
 public class MothDustParticle extends TextureSheetParticle {
@@ -13,13 +13,13 @@ public class MothDustParticle extends TextureSheetParticle {
     protected MothDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
         this.setSize(0.5F, 0.5F);
-        this.quadSize = 0.1F + world.random.nextFloat() * 0.7F;
-        this.lifetime = 20 + world.random.nextInt(20);
+        this.quadSize = 0.1F + world.getRandom().nextFloat() * 0.7F;
+        this.lifetime = 20 + world.getRandom().nextInt(20);
         this.friction = 0.96F;
-        float randCol = world.random.nextFloat() * 0.05F;
+        float randCol = world.getRandom().nextFloat() * 0.05F;
         this.sprites = sprites;
         int color1 = 0XEBD3BE;
-        this.setColor(Math.min(FastColor.ARGB32.red(color1) / 255F + randCol, 1), FastColor.ARGB32.green(color1) / 255F + randCol, FastColor.ARGB32.blue(color1) / 255F + randCol);
+        this.setColor(Math.min(ARGB.red(color1) / 255F + randCol, 1), ARGB.green(color1) / 255F + randCol, ARGB.blue(color1) / 255F + randCol);
     }
 
     public void tick() {
@@ -34,8 +34,8 @@ public class MothDustParticle extends TextureSheetParticle {
             this.remove();
         } else {
             int color1 = 0X625142;
-            float randCol = level.random.nextFloat() * 0.05F;
-            Vec3 targetColor = new Vec3(Math.min(FastColor.ARGB32.red(color1) / 255F + randCol, 1), FastColor.ARGB32.green(color1) / 255F + randCol, FastColor.ARGB32.blue(color1) / 255F + randCol);
+            float randCol = level.getRandom().nextFloat() * 0.05F;
+            Vec3 targetColor = new Vec3(Math.min(ARGB.red(color1) / 255F + randCol, 1), ARGB.green(color1) / 255F + randCol, ARGB.blue(color1) / 255F + randCol);
             this.rCol += (targetColor.x - rCol) * 0.1F;
             this.gCol += (targetColor.y - gCol) * 0.1F;
             this.bCol += (targetColor.z - bCol) * 0.1F;

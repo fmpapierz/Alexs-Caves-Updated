@@ -158,7 +158,7 @@ public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, Gi
         @Override
         protected void renderArmWithItem(LivingEntity livingEntity, ItemStack itemStack, ItemDisplayContext displayContext, HumanoidArm humanoidArm, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight) {
             if (!itemStack.isEmpty() && livingEntity instanceof GingerbreadManEntity gingerbreadMan) {
-                float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                float partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
                 float carryItemProgress = gingerbreadMan.getCarryItemProgress(partialTicks);
                 boolean flag = humanoidArm == HumanoidArm.LEFT;
                 poseStack.pushPose();

@@ -166,7 +166,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         if (this.getAnimation() == ANIMATION_ROAR && this.getAnimationTick() >= 5 && this.getAnimationTick() <= 40 && !this.isBaby()) {
             screenShakeAmount = 1F;
             roarScatterTime = 30;
-            if (this.getAnimationTick() % 5 == 0 && level().isClientSide) {
+            if (this.getAnimationTick() % 5 == 0 && level().isClientSide()) {
                 this.shakeWater();
             }
         }
@@ -177,7 +177,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         if (this.getAnimation() == ANIMATION_SPEAK && this.getAnimationTick() == 5) {
             actuallyPlayAmbientSound();
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.getDeltaMovement().horizontalDistance() < 0.05 && this.getAnimation() == NO_ANIMATION && !this.isDancing() && !this.isInSittingPose()) {
                 if (random.nextInt(180) == 0) {
                     this.setAnimation(ANIMATION_SNIFF);
@@ -289,7 +289,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
     }
 
     private void shakeWater() {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
             int radius = 8;
             for (int x = -radius; x <= radius; x++) {
@@ -408,7 +408,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
     }
 
     public void playAmbientSound() {
-        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide) {
+        if (this.getAnimation() == NO_ANIMATION && !level().isClientSide()) {
             this.setAnimation(ANIMATION_SPEAK);
         }
     }
@@ -551,7 +551,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         if (itemStack.is(ACItemRegistry.SERENE_SALAD.get()) && this.hasEffect(ACEffectRegistry.STUNNED)) {
             this.removeEffect(ACEffectRegistry.STUNNED);
             AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(this.getId(), this.getId(), 3, 0, true));
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 this.setTameAttempts(this.getTameAttempts() + 1);
                 if (this.getTameAttempts() > 3 && this.getRandom().nextInt(2) == 0 || this.getTameAttempts() > 8) {
                     this.tame(player);

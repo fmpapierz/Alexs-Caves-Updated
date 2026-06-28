@@ -231,7 +231,7 @@ public class SpelunkeryTableMenu extends AbstractContainerMenu {
     }
 
     public void makeStoneParticles(Level level, BlockPos blockPos) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             AlexsCaves.sendMSGToAll(new WorldEventMessage(5, blockPos.getX(), blockPos.getY(), blockPos.getZ()));
         }
     }

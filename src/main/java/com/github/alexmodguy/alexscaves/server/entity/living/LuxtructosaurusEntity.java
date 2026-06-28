@@ -162,7 +162,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
             enragedProgress--;
         }
 
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (this.isAlive()) {
                 if (this.isEnraged()) {
                     if (random.nextInt(8) == 0) {
@@ -217,9 +217,9 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                 tephraSpawnAt = tephraSpawnAt.below();
                 TephraEntity tephra = new TephraEntity(level(), this);
                 tephra.setPos(tephraSpawnAt.getCenter());
-                tephra.setMaxScale(1F + 2F * level().random.nextFloat());
-                Vec3 targetVec = new Vec3(level().random.nextFloat() - 0.5F, -1, level().random.nextFloat() - 0.5F).normalize().scale(level().random.nextInt(20) + 20);
-                tephra.shoot(targetVec.x, targetVec.y, targetVec.z, 5 + level().random.nextFloat() * 2F, 1 + level().random.nextFloat() * 0.5F);
+                tephra.setMaxScale(1F + 2F * level().getRandom().nextFloat());
+                Vec3 targetVec = new Vec3(level().getRandom().nextFloat() - 0.5F, -1, level().getRandom().nextFloat() - 0.5F).normalize().scale(level().getRandom().nextInt(20) + 20);
+                tephra.shoot(targetVec.x, targetVec.y, targetVec.z, 5 + level().getRandom().nextFloat() * 2F, 1 + level().getRandom().nextFloat() * 0.5F);
                 level().addFreshEntity(tephra);
             }
             if (this.getAnimation() == ANIMATION_STOMP && this.getAnimationTick() == 30 && postStopTicks <= 0) {
@@ -263,7 +263,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         }
         if (!this.isNoAi()) {
             if (tickCount % 60 == 0 && this.getAnimation() != ANIMATION_ROAR && this.isAlive()) {
-                if (this.level().isClientSide) {
+                if (this.level().isClientSide()) {
                     Vec3 headCenter = this.headPart.centeredPosition();
                     Vec3 nostilRightDelta = rotateOffsetVec(new Vec3(-0.25F, 0.5F, 0.75F), this.getXRot(), this.getYHeadRot());
                     Vec3 nostilRight = headCenter.add(nostilRightDelta);
@@ -278,7 +278,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                 this.playSound(ACSoundRegistry.LUXTRUCTOSAURUS_SNORT.get(), this.getSoundVolume(), this.getVoicePitch());
             }
             if (this.getAnimation() == ANIMATION_ROAR && this.getAnimationTick() > 10 && this.getAnimationTick() < 50) {
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     scareMobs();
                 }
             }
@@ -306,18 +306,18 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         screenShakeAmount = 0;
         this.setXRot(0.0F);
         this.setYHeadRot(this.getYRot());
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (!collectedLoot) {
                 populateDeathLootForLuxtructosaurus();
             }
         }
         if (this.getAnimation() == ANIMATION_EPIC_DEATH) {
-            if (this.getAnimationTick() >= 100 && this.getAnimationTick() <= 110 && level().isClientSide) {
+            if (this.getAnimationTick() >= 100 && this.getAnimationTick() <= 110 && level().isClientSide()) {
                 for (int i = 0; i < 50; i++) {
                     level().addAlwaysVisibleParticle(ACParticleRegistry.LUXTRUCTOSAURUS_ASH.get(), true, this.getX(), this.getY(), this.getZ(), this.getId(), 0, 0);
                 }
             }
-            if (this.getAnimationTick() > 110 && !this.level().isClientSide() & !this.isRemoved()) {
+            if (this.getAnimationTick() > 110 && !this.level().isClientSide()() & !this.isRemoved()) {
                 if (!deathItems.isEmpty()) {
                     ItemStack currentStack = ItemStack.EMPTY;
                     while (!deathItems.isEmpty() || !currentStack.isEmpty()) {
@@ -382,7 +382,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
             if (enragedFor > 0) {
                 enragedFor--;
@@ -482,7 +482,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
     }
 
     private void toggleServerEruptionStatus(boolean erupting) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             ACWorldData worldData = ACWorldData.get(level());
             if (worldData != null) {
                 worldData.trackPrimordialBoss(this.getId(), erupting);

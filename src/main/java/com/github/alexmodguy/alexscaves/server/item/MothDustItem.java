@@ -42,8 +42,8 @@ public class MothDustItem extends Item {
             HitResult realHitResult = ProjectileUtil.getHitResultOnViewVector(living, Entity::canBeHitByProjectile, distance);
             Vec3 vec31 = realHitResult.getLocation();
             for(int j = 0; j < Math.ceil(distance * 3); j++){
-                Vec3 vec32 = vec31.add(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F);
-                Vec3 vec34 = player.getEyePosition().add(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F);
+                Vec3 vec32 = vec31.add(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F);
+                Vec3 vec34 = player.getEyePosition().add(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F);
                 Vec3 vec33 = vec32.subtract(player.getEyePosition()).normalize().scale(strength * 5F);
                 level.addParticle(ACParticleRegistry.MOTH_DUST.get(), vec34.x, vec34.y, vec34.z, vec33.x, vec33.y, vec33.z);
             }

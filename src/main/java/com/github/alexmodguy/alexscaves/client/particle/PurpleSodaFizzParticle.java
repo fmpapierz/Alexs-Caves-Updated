@@ -21,7 +21,7 @@ public class PurpleSodaFizzParticle extends TextureSheetParticle {
         this.friction = 0.99F;
         this.setSize(0.5F, 0.5F);
         this.quadSize = 0.2F + random.nextFloat() * 0.1F;
-        this.lifetime = 4 + world.random.nextInt(2);
+        this.lifetime = 4 + world.getRandom().nextInt(2);
     }
 
     public void tick() {

@@ -180,7 +180,7 @@ public class LicowitchAttackGoal extends Goal {
                 licowitch.addPossessedUUID(summoned.getUUID());
                 AlexsCaves.sendMSGToAll(new WorldEventMessage(7, (int) summonSpot.x, (int) summonSpot.y, (int) summonSpot.z));
                 flag = true;
-                licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_SUMMON.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().random.nextFloat() * 0.2F);
+                licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_SUMMON.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().getRandom().nextFloat() * 0.2F);
             }
         }
         if (!flag) {
@@ -192,7 +192,7 @@ public class LicowitchAttackGoal extends Goal {
             Vec3 delta = groundThere.subtract(ground);
             sugarStaffHexEntity.setDeltaMovement(delta.multiply(0.25F, 0.0F, 0.25F));
             licowitch.level().addFreshEntity(sugarStaffHexEntity);
-            licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_HEX.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().random.nextFloat() * 0.2F);
+            licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_HEX.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().getRandom().nextFloat() * 0.2F);
         }
     }
 
@@ -224,6 +224,6 @@ public class LicowitchAttackGoal extends Goal {
             spinningPeppermintEntity.setStartAngle(i * 360 / (float) spawnIn);
             licowitch.level().addFreshEntity(spinningPeppermintEntity);
         }
-        licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_PEPPERMINT.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().random.nextFloat() * 0.2F);
+        licowitch.level().playSound((Player) null, licowitch.blockPosition(), ACSoundRegistry.LICOWITCH_CAST_PEPPERMINT.get(), SoundSource.HOSTILE, 0.3F, 0.9F + licowitch.level().getRandom().nextFloat() * 0.2F);
     }
 }

@@ -26,9 +26,9 @@ public class SundropParticle extends TextureSheetParticle {
         this.zd = zSpeed;
         this.blockPos = BlockPos.containing(x, y, z);
         this.setSize(2.5F, 2.5F);
-        this.initialSize = 1.1F + world.random.nextFloat() * 0.4F;
+        this.initialSize = 1.1F + world.getRandom().nextFloat() * 0.4F;
         this.quadSize = this.initialSize;
-        this.lifetime = 80 + world.random.nextInt(40);
+        this.lifetime = 80 + world.getRandom().nextInt(40);
         this.friction = 0.99F;
         this.setAlpha(0.0F);
     }

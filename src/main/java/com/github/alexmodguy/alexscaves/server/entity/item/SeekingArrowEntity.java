@@ -43,7 +43,7 @@ public class SeekingArrowEntity extends AbstractArrow {
         int id = this.getArcTowardsID();
         if (!inGround && !stopSeeking) {
             if (id == -1) {
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     Entity closest = null;
                     Entity owner = this.getOwner();
                     float boxExpandBy = Math.min(10, 3 + (this.tickCount / 4));
@@ -67,7 +67,7 @@ public class SeekingArrowEntity extends AbstractArrow {
                 }
             }
         }
-        if (this.level().isClientSide && !this.inGround) {
+        if (this.level().isClientSide() && !this.inGround) {
             Vec3 center = this.position().add(this.getDeltaMovement());
             Vec3 vec3 = center.add(new Vec3(random.nextFloat() - 0.5F, random.nextFloat() - 0.5F, random.nextFloat() - 0.5F));
             this.level().addParticle(ACParticleRegistry.SCARLET_SHIELD_LIGHTNING.get(), center.x, center.y, center.z, vec3.x, vec3.y, vec3.z);

@@ -153,7 +153,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
         // Handle lerp interpolation for non-local controlled entities
         this.tickLerp();
         
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             Player player = AlexsCaves.PROXY.getClientSidePlayer();
             if (player != null && player.isPassengerOfSameVehicle(this)) {
                 if (AlexsCaves.PROXY.isKeyDown(0) && controlUpTicks < 2) {
@@ -205,7 +205,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
         }
         
         // Server-side only: oxidization and danger alert
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             if (!isWaxed() && this.getOxidizationLevel() < 3) {
                 if (oxidizeTime > 0) {
                     oxidizeTime--;
@@ -481,7 +481,7 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
                 this.setDamageLevel(Math.max(this.getDamageLevel() - 1, 0));
                 this.damageSustained = 0;
                 return InteractionResult.CONSUME;
-            } else if (!this.level().isClientSide && this.getDamageLevel() < 4) {
+            } else if (!this.level().isClientSide() && this.getDamageLevel() < 4) {
                 return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
             } else {
                 return InteractionResult.SUCCESS;

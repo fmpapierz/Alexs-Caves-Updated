@@ -24,24 +24,24 @@ public class FertilizerItem extends Item {
         BlockPos blockpos1 = blockpos.relative(context.getClickedFace());
         ItemStack itemStack = context.getItemInHand();
         if (applyFertilizer(itemStack, level, blockpos, context.getPlayer())) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 level.levelEvent(1505, blockpos, 0);
             }
             if(!context.getPlayer().isCreative()){
                 itemStack.shrink(1);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.sidedSuccess(level.isClientSide());
         } else {
             BlockState blockstate = level.getBlockState(blockpos);
             boolean flag = blockstate.isFaceSturdy(level, blockpos, context.getClickedFace());
             if (flag && BoneMealItem.growWaterPlant(itemStack, level, blockpos1, context.getClickedFace())) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     level.levelEvent(1505, blockpos1, 0);
                 }
                 if(!context.getPlayer().isCreative()){
                     itemStack.shrink(1);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return InteractionResult.sidedSuccess(level.isClientSide());
             } else {
                 return InteractionResult.PASS;
             }
@@ -60,7 +60,7 @@ public class FertilizerItem extends Item {
             if (bonemealableblock.isValidBonemealTarget(level, blockPos, blockstate)) {
                 if (level instanceof ServerLevel) {
                     for (int boneMealAttempts = 0; boneMealAttempts < 4; boneMealAttempts++) {
-                        bonemealableblock.performBonemeal((ServerLevel) level, level.random, blockPos, blockstate);
+                        bonemealableblock.performBonemeal((ServerLevel) level, level.getRandom(), blockPos, blockstate);
                         blockstate = level.getBlockState(blockPos);
                         if (!(blockstate.getBlock() instanceof BonemealableBlock)) {
                             return true;

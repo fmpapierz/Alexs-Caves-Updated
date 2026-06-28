@@ -72,7 +72,7 @@ public class DarknessIncarnateEffect extends MobEffect {
 
 
     public void toggleFlight(LivingEntity living, boolean flight) {
-        if (!living.level().isClientSide && living instanceof ServerPlayer player) {
+        if (!living.level().isClientSide() && living instanceof ServerPlayer player) {
             boolean prevFlying = player.getAbilities().flying;
             boolean trueFlight = isCreativePlayer(living) || flight;
             player.getAbilities().mayfly = trueFlight;

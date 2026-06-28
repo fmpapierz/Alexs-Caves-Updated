@@ -176,7 +176,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
     }
 
     public Entity getPossessedEntity() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getPossessedEntityUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -232,7 +232,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
         if (possessedEntity instanceof Player) {
             this.yHeadRot = Mth.approachDegrees(this.yHeadRotO, yHeadRot, 3);
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (possessedEntity != null && possessedEntity.isAlive()) {
                 double dist = possessedEntity.distanceTo(this);
                 if (this.entityData.get(POSSESSED_ENTITY_ID) != possessedEntity.getId()) {

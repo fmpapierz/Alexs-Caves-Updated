@@ -114,7 +114,7 @@ public class TeletorEntity extends Monster {
     }
 
     public Entity getWeapon() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getWeaponUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -170,7 +170,7 @@ public class TeletorEntity extends Monster {
                 controlProgress--;
             }
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             tickVisual();
         }
         if(floatingTicks-- <= 0){

@@ -365,7 +365,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
         if(chargeParticleCooldown > 0){
             chargeParticleCooldown--;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.getDeltaMovement().horizontalDistance() < 0.02 && random.nextInt(200) == 0 && controllerForwardsTicks <= 0 && this.getAnimation() == NO_ANIMATION && !this.isNoAi() && !this.isInSittingPose()) {
                 Animation idle;
                 float rand = random.nextFloat();
@@ -405,7 +405,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
                     maneAngle = Mth.approach(maneAngle, 1F, 0.3F);
                 }
             }
-            if(!level().isClientSide) {
+            if(!level().isClientSide()) {
                 if(this.touchingWall()){
                     this.setRunning(false);
                     this.setCharging(false);
@@ -570,7 +570,7 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
                     }
                     return InteractionResult.SUCCESS;
                 } else if(this.isSaddled()){
-                    if (!level().isClientSide && player.startRiding(this)) {
+                    if (!level().isClientSide() && player.startRiding(this)) {
                         return InteractionResult.CONSUME;
                     }
                     return InteractionResult.SUCCESS;

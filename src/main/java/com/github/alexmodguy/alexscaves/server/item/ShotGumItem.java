@@ -185,7 +185,7 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
                     gumballEntity.shootFromRotation(entity, entity.getXRot(), entity.getYRot(), 0.0F, explosiveEnchant ? 0.5F : 1.5F, 5.0F);
                     gumballEntity.setMaximumBounces(maximumBounces);
                     gumballEntity.setDamage(4.0F);
-                    if(!level.isClientSide){
+                    if(!level.isClientSide()){
                         level.addFreshEntity(gumballEntity);
                     }
                 }

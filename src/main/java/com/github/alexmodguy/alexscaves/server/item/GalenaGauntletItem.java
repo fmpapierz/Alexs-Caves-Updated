@@ -120,7 +120,7 @@ public class GalenaGauntletItem extends Item {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
         super.inventoryTick(stack, level, entity, i, held);
         boolean using = entity instanceof LivingEntity living && living.getUseItem().equals(stack);
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             int useTime = getUseTime(stack);
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             if (tag.getInt("PrevUseTime") != tag.getInt("UseTime")) {

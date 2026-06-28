@@ -22,13 +22,13 @@ public class StunnedEffect extends MobEffect {
         if (entity.getDeltaMovement().y > 0) {
             entity.setDeltaMovement(entity.getDeltaMovement().multiply(1, 0.1D, 1));
         }
-        if (entity.level().random.nextFloat() < entity.getBbWidth() * 0.12F) {
-            entity.level().addParticle(ACParticleRegistry.STUN_STAR.get(), entity.getX(), entity.getEyeY(), entity.getZ(), entity.getId(), entity.level().random.nextFloat() * 360, 0);
+        if (entity.level().getRandom().nextFloat() < entity.getBbWidth() * 0.12F) {
+            entity.level().addParticle(ACParticleRegistry.STUN_STAR.get(), entity.getX(), entity.getEyeY(), entity.getZ(), entity.getId(), entity.level().getRandom().nextFloat() * 360, 0);
         }
         if (entity instanceof Mob mob) {
             entity.setXRot(30.0F);
             entity.xRotO = 30.0F;
-            if (!mob.level().isClientSide) {
+            if (!mob.level().isClientSide()) {
                 mob.goalSelector.setControlFlag(Goal.Flag.MOVE, false);
                 mob.goalSelector.setControlFlag(Goal.Flag.JUMP, false);
                 mob.goalSelector.setControlFlag(Goal.Flag.LOOK, false);

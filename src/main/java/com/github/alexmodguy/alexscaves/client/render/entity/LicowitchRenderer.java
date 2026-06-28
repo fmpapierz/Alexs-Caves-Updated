@@ -119,7 +119,7 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchMod
         @Override
         protected void renderArmWithItem(LivingEntity livingEntity, ItemStack itemStack, ItemDisplayContext displayContext, HumanoidArm humanoidArm, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight) {
             if (!itemStack.isEmpty() && livingEntity instanceof LicowitchEntity licowitch) {
-                float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+                float partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
                 boolean crossedArms = licowitch.areArmsVisuallyCrossed(partialTicks);
 
                 boolean staff = itemStack.is(ACItemRegistry.SUGAR_STAFF.get());

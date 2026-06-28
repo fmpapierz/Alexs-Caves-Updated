@@ -70,11 +70,11 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
 
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemstack = player.getItemInHand(interactionHand);
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             updateEntityIdFromServer(serverLevel, player, itemstack);
         }
         Entity controlledEntity = getControlledEntity(level, itemstack);
-        if (isBound(itemstack) && (controlledEntity == null || !controlledEntity.isAlive()) && !level.isClientSide) {
+        if (isBound(itemstack) && (controlledEntity == null || !controlledEntity.isAlive()) && !level.isClientSide()) {
             setPossessed(controlledEntity, false);
             resetBound(itemstack);
         }
@@ -93,7 +93,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
             controlledEntity.setGlowingTag(false);
         }
 
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             AlexsCaves.sendMSGToServer(new UpdateItemTagMessage(user.getId(), stack));
         }
         if (stack.getDamageValue() >= stack.getMaxDamage()) {
@@ -113,7 +113,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
             setPossessed(controlledEntity, false);
             resetBound(stack);
             user.stopUsingItem();
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 AlexsCaves.sendMSGToServer(new UpdateItemTagMessage(user.getId(), stack));
             }
             return;
@@ -121,13 +121,13 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
         if (!isBound(stack) || controlledEntity == null || !isEntityLookingAt(user, controlledEntity, 5F) && ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.SIGHTLESS, stack) == 0 || controlledEntity instanceof Player && !AlexsCaves.COMMON_CONFIG.totemOfPossessionPlayers.get()) {
 
             user.stopUsingItem();
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 AlexsCaves.sendMSGToServer(new UpdateItemTagMessage(user.getId(), stack));
             }
             return;
         }
 
-        if (timeUsing % 2 == 0 && level.isClientSide && !(user instanceof Player player && player.isCreative())) {
+        if (timeUsing % 2 == 0 && level.isClientSide() && !(user instanceof Player player && player.isCreative())) {
             stack.setDamageValue(stack.getDamageValue() + 1);
         }
 
@@ -156,7 +156,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
             float yaw = -((float) Mth.atan2(vec31.x, vec31.z)) * (180F / (float) Math.PI);
             if (vec31.length() > 1F) {
                 vec31 = vec31.normalize();
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     controlledEntity.setYRot(yaw);
                     controlledEntity.setYBodyRot(controlledEntity.getYRot());
                 }
@@ -167,7 +167,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
             }
             controlledEntity.setDeltaMovement(controlledEntity.getDeltaMovement().scale(0.8F).add(jumpAdd));
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             for (int particles = 0; particles < 1 + controlledEntity.getBbWidth() * 2; particles++) {
                 level.addParticle(DustParticleOptions.REDSTONE, (double) controlledEntity.getRandomX(0.75F), (double) controlledEntity.getRandomY(), (double) controlledEntity.getRandomZ(0.75F), 0.0D, 0.0D, 0.0D);
             }
@@ -260,7 +260,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
     }
 
     private Entity getControlledEntity(Level level, ItemStack itemStack) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             int id = tag.contains("ControllingEntityID") ? tag.getInt("ControllingEntityID") : -1;
             return id == -1 ? null : level.getEntity(id);

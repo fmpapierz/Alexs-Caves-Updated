@@ -44,10 +44,10 @@ public class CrushedBlockEntity  extends AbstractMovingBlockEntity {
         prevCrushProgress = this.crushProgress;
         if (this.crushProgress >= 1.0F) {
             BlockPos pos = BlockPos.containing(this.getX(), this.getBoundingBox().maxY, this.getZ());
-            if (!level().isClientSide && !droppedItems) {
+            if (!level().isClientSide() && !droppedItems) {
                 for (MovingBlockData dataBlock : this.getData()) {
                     BlockPos offset = dataBlock.getOffset();
-                    if (level().random.nextFloat() < this.getDropChance()) {
+                    if (level().getRandom().nextFloat() < this.getDropChance()) {
                         BlockPos dropAtPos = pos.offset(offset);
                         while (level().getBlockState(dropAtPos).isAir() && dropAtPos.getY() > level().getMinBuildHeight()) {
                             dropAtPos = dropAtPos.below();

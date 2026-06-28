@@ -84,7 +84,7 @@ public class MagneticWeaponEntity extends Entity {
         prevReturnProgress = returnProgress;
         Entity controller = getController();
         Entity target = getTarget();
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.comingBack || controller instanceof TeletorEntity && (target == null || !target.isAlive())) {
                 this.noPhysics = true;
             } else {
@@ -104,7 +104,7 @@ public class MagneticWeaponEntity extends Entity {
         if (controller instanceof TeletorEntity teletor) {
             this.entityData.set(CONTROLLER_ID, teletor.getId());
             teletor.setWeaponUUID(this.getUUID());
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 Entity e = teletor.getTarget();
                 this.entityData.set(TARGET_ID, e != null && e.isAlive() ? e.getId() : -1);
             }
@@ -196,7 +196,7 @@ public class MagneticWeaponEntity extends Entity {
                         float j = itemDestroySpeed / f / (float) (haste ? 8 : 10);
                         destroyBlockProgress += j;
                         this.level().destroyBlockProgress(player.getId(), lastSelectedBlock, (int) (destroyBlockProgress * 10F));
-                        if (destroyBlockProgress >= 1.0F && !level().isClientSide) {
+                        if (destroyBlockProgress >= 1.0F && !level().isClientSide()) {
                             damageItem(1);
                             ItemStack itemStack = getItemStack();
                             itemStack.mineBlock(this.level(), miningState, miningBlock, player);
@@ -444,7 +444,7 @@ public class MagneticWeaponEntity extends Entity {
     }
 
     public Entity getController() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             final UUID id = getControllerUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {

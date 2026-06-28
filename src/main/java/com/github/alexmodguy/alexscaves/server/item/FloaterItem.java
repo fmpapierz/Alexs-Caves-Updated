@@ -19,14 +19,14 @@ public class FloaterItem extends Item {
         if(player.isInWaterOrBubble() && !player.isShiftKeyDown()){
             FloaterEntity floaterEntity = ACEntityRegistry.FLOATER.get().create(level);
             floaterEntity.copyPosition(player);
-            if(!level.isClientSide){
+            if(!level.isClientSide()){
                 level.addFreshEntity(floaterEntity);
             }
             player.getRootVehicle().startRiding(floaterEntity);
             if(!player.isCreative()){
                 itemstack.shrink(1);
             }
-            return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+            return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
         }else{
             return InteractionResultHolder.pass(itemstack);
         }

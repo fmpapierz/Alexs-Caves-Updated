@@ -76,12 +76,12 @@ public class MushroomCloudParticle extends Particle {
             float life = (float) (Math.log(1 + (age - BALL_FOR) / (float) (lifetime - BALL_FOR))) * 2F;
             float explosionSpread = (12 * life + 4F) * scale;
             for (int i = 0; i < (1 + random.nextInt(2)) * scale; i++) {
-                Vec3 from = new Vec3(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F).scale(scale * 1.4F).add(this.x, this.y, this.z);
-                Vec3 away = new Vec3(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F).scale(2.34F);
+                Vec3 from = new Vec3(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F).scale(scale * 1.4F).add(this.x, this.y, this.z);
+                Vec3 away = new Vec3(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F).scale(2.34F);
                 this.level.addParticle(ACParticleRegistry.MUSHROOM_CLOUD_SMOKE.get(), from.x, from.y, from.z, away.x, away.y, away.z);
             }
             for (int j = 0; j < scale * scale; j++) {
-                Vec3 explosionBase = new Vec3((level.random.nextFloat() - 0.5F) * explosionSpread, (-0.6F + level.random.nextFloat() * 0.5F) * explosionSpread * 0.1F, (level.random.nextFloat() - 0.5F) * explosionSpread).add(this.x, this.y, this.z);
+                Vec3 explosionBase = new Vec3((level.getRandom().nextFloat() - 0.5F) * explosionSpread, (-0.6F + level.getRandom().nextFloat() * 0.5F) * explosionSpread * 0.1F, (level.getRandom().nextFloat() - 0.5F) * explosionSpread).add(this.x, this.y, this.z);
                 this.level.addParticle(ACParticleRegistry.MUSHROOM_CLOUD_EXPLOSION.get(), explosionBase.x, explosionBase.y, explosionBase.z, 0, 0, 0);
             }
             if(age > BALL_FOR){

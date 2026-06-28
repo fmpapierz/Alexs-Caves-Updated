@@ -64,7 +64,7 @@ public class UnderzealotMagicParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             UnderzealotMagicParticle spellparticle = new UnderzealotMagicParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.sprite);
-            float f = worldIn.random.nextFloat() * 0.15F + 0.85F;
+            float f = worldIn.getRandom().nextFloat() * 0.15F + 0.85F;
             spellparticle.setColor(0.1F * f, 0.1F * f, 0.1F * f);
             return spellparticle;
         }

@@ -72,7 +72,7 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
         if(entity.cooldown < 0){
             entity.cooldown++;
             entity.makeGingerbreadMen();
-            if(level.random.nextFloat() < 0.55F){
+            if(level.getRandom().nextFloat() < 0.55F){
                 makeParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, level, blockPos, state, true);
             }
             if(entity.cooldown == 0){
@@ -81,7 +81,7 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
             }
         }
         if(entity.cooldown > 0){
-            if(level.random.nextFloat() < 0.55F) {
+            if(level.getRandom().nextFloat() < 0.55F) {
                 makeParticles(ParticleTypes.SMOKE, level, blockPos, state, false);
             }
             entity.cooldown--;
@@ -101,11 +101,11 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
             gingerbreadMan.setPos(spawnVec.add(this.getBlockPos().getCenter()));
             gingerbreadMan.setDeltaMovement(spawnVec.scale(0.25F).add(0, 0.3, 0));
             gingerbreadMan.setYRot(facing.toYRot());
-            gingerbreadMan.setVariant(level.random.nextInt(GingerbreadManEntity.MAX_VARIANTS + 1));
+            gingerbreadMan.setVariant(level.getRandom().nextInt(GingerbreadManEntity.MAX_VARIANTS + 1));
             gingerbreadMan.setOvenSpawned(true);
             gingerbreadMan.setGingerbreadTeamColor(gingerbreadTeamColor);
             gingerbreadMan.setDespawnFromOvenCooldown(COOKING_TIME);
-            if(!level.isClientSide){
+            if(!level.isClientSide()){
                 gingerbreadMan.hasImpulse = true;
                 level.addFreshEntity(gingerbreadMan);
             }
@@ -183,9 +183,9 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
 
     private static void makeParticles(ParticleOptions particleOptions, Level level, BlockPos pos, BlockState blockState, boolean top){
         Direction facing = blockState.getValue(ConfectionOvenBlock.FACING);
-        Vec3 offset = top ? new Vec3(0.4F * (level.random.nextFloat() - 0.5F), 0.5F, 0.4F * 0.4F * (level.random.nextFloat() - 0.5F)) : new Vec3(0.4F * (level.random.nextFloat() - 0.5F), -0.15F, -0.5F - 0.1F * level.random.nextFloat());
+        Vec3 offset = top ? new Vec3(0.4F * (level.getRandom().nextFloat() - 0.5F), 0.5F, 0.4F * 0.4F * (level.getRandom().nextFloat() - 0.5F)) : new Vec3(0.4F * (level.getRandom().nextFloat() - 0.5F), -0.15F, -0.5F - 0.1F * level.getRandom().nextFloat());
         Vec3 rotate = rotateCenteredVec(offset, facing);
-        level.addParticle(particleOptions, rotate.x + 0.5F + pos.getX(), rotate.y + 0.5F + pos.getY(), rotate.z + 0.5F + pos.getZ(), 0, 0.025F + level.random.nextFloat() * 0.01F, 0);
+        level.addParticle(particleOptions, rotate.x + 0.5F + pos.getX(), rotate.y + 0.5F + pos.getY(), rotate.z + 0.5F + pos.getZ(), 0, 0.025F + level.getRandom().nextFloat() * 0.01F, 0);
     }
 
     private static Vec3 rotateCenteredVec(Vec3 offset, Direction facing){

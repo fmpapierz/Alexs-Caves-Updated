@@ -108,7 +108,7 @@ public class JellyBeanItem extends PotionItem {
     }
 
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity living) {
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
             if (potionContents != null) {
                 for (MobEffectInstance mobeffectinstance : potionContents.getAllEffects()) {

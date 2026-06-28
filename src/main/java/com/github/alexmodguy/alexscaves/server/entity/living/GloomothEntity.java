@@ -141,7 +141,7 @@ public class GloomothEntity extends PathfinderMob implements UnderzealotSacrific
                 switchNavigator(true);
             }
         }
-        if (lightPos != null && this.isAlive() && !level().isClientSide) {
+        if (lightPos != null && this.isAlive() && !level().isClientSide()) {
             if (refreshLightPosIn-- < 0) {
                 refreshLightPosIn = 40 + random.nextInt(100);
                 if (this.distanceToSqr(Vec3.atCenterOf(lightPos)) >= 256 || !level().getBlockState(lightPos).is(ACTagRegistry.GLOOMOTH_LIGHT_SOURCES) || level().getLightEmission(lightPos) <= 0) {
@@ -150,7 +150,7 @@ public class GloomothEntity extends PathfinderMob implements UnderzealotSacrific
             }
         }
         tickRotation(yMov * 2.5F * -(float) (180F / (float) Math.PI));
-        if (isBeingSacrificed && !level().isClientSide) {
+        if (isBeingSacrificed && !level().isClientSide()) {
             sacrificeTime--;
             if (sacrificeTime < 10) {
                 this.level().broadcastEntityEvent(this, (byte) 61);

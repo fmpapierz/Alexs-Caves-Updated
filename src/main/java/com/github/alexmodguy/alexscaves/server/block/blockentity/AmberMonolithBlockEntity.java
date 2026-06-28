@@ -74,9 +74,9 @@ public class AmberMonolithBlockEntity extends BlockEntity {
 
             }
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (entity.spawnType == null && entity.findSpawnsCooldown-- <= 0 || !entity.hasDonePostBossSpawn && entity.isMigration()) {
-                entity.findSpawnsCooldown = 40 + level.random.nextInt(50);
+                entity.findSpawnsCooldown = 40 + level.getRandom().nextInt(50);
                 entity.generateSpawnData();
                 if(!entity.hasDonePostBossSpawn && entity.isMigration()){
                     entity.hasDonePostBossSpawn = true;
@@ -128,7 +128,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                         continue;
                     }
 
-                    entity.moveTo(d0, (double) blockpos.getY(), d1, level.random.nextFloat() * 360.0F, 0.0F);
+                    entity.moveTo(d0, (double) blockpos.getY(), d1, level.getRandom().nextFloat() * 360.0F, 0.0F);
                     if (entity instanceof Mob) {
                         Mob mob = (Mob) entity;
                         if (net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(mob, (ServerLevelAccessor) level, MobSpawnType.CHUNK_GENERATION)) {
@@ -141,7 +141,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                             Vec3 distance = target.subtract(center);
                             int maxDist = (int) (distance.length() * 1.5);
                             for (int i = 0; i < maxDist; i++) {
-                                Vec3 vec3 = center.add(distance.normalize().scale(distance.length() * (i / (float) maxDist))).add(level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F, level.random.nextFloat() - 0.5F);
+                                Vec3 vec3 = center.add(distance.normalize().scale(distance.length() * (i / (float) maxDist))).add(level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F, level.getRandom().nextFloat() - 0.5F);
                                 ((ServerLevel) level).sendParticles(ACParticleRegistry.AMBER_MONOLITH.get(), vec3.x, vec3.y, vec3.z, 0, target.x, target.y, target.z, 1D);
                             }
                             for (int i = 0; i < 5; i++) {
@@ -182,11 +182,11 @@ public class AmberMonolithBlockEntity extends BlockEntity {
         if(isMigration() && !this.hasDonePostBossSpawn){
             forcedEntityList.add(ACEntityRegistry.ATLATITAN.get());
         }
-        MobSpawnSettings.SpawnerData spawnerData = getDepopulatedEntitySpawnData(level, this.getBlockPos(), 4 + level.random.nextInt(8), 64, forcedEntityList);
+        MobSpawnSettings.SpawnerData spawnerData = getDepopulatedEntitySpawnData(level, this.getBlockPos(), 4 + level.getRandom().nextInt(8), 64, forcedEntityList);
         if (spawnerData != null) {
             spawnType = spawnerData.type;
             int j = Math.max(spawnerData.maxCount - spawnerData.minCount, 0);
-            spawnCount = j <= 0 ? spawnerData.minCount : level.random.nextInt(j) + spawnerData.minCount;
+            spawnCount = j <= 0 ? spawnerData.minCount : level.getRandom().nextInt(j) + spawnerData.minCount;
         }
         int i = Math.max(1000, AlexsCaves.COMMON_CONFIG.amberMonolithMeanTime.get());
         spawnsMobIn = i / 2 + level.getRandom().nextInt(i);
@@ -225,7 +225,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                 }
             }
             if (!spawnList.isEmpty()) {
-                return spawnList.getRandom(level.random).get();
+                return spawnList.getRandom(level.getRandom()).get();
             }
         }
         return null;

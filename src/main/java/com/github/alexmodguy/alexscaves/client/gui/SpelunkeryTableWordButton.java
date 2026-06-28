@@ -10,7 +10,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringDecomposer;
 
@@ -36,7 +36,7 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
         if (!parent.hasTablet()) {
             return;
         }
-        float revealWordsAmount = parent.getRevealWordsAmount(Minecraft.getInstance().getTimer().getRealtimeDeltaTicks());
+        float revealWordsAmount = parent.getRevealWordsAmount(Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
         int textColor = active ? 4210752 : 0XBFBFBF;
         int revealTextColor = parent.isTargetWord(this) ? parent.getHighlightColor() : 0XBFBFBF;
         int alpha = (int) ((1F - revealWordsAmount) * 255);
@@ -48,10 +48,10 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
         int revealG = (int) (revealTextColor >> 8 & 255);
         int revealB = (int) (revealTextColor & 255);
         if (alpha >= 1) {
-            drawEquidistantWord(font, guiGraphics, this.glyphText, this.getX(), this.getY(), FastColor.ARGB32.color(alpha, r, g, b));
+            drawEquidistantWord(font, guiGraphics, this.glyphText, this.getX(), this.getY(), ARGB.color(alpha, r, g, b));
         }
         if (revealAlpha >= 1) {
-            drawEquidistantWord(font, guiGraphics, this.normalText, this.getX(), this.getY(), FastColor.ARGB32.color(revealAlpha, revealR, revealG, revealB));
+            drawEquidistantWord(font, guiGraphics, this.normalText, this.getX(), this.getY(), ARGB.color(revealAlpha, revealR, revealG, revealB));
         }
     }
 
@@ -95,12 +95,12 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
         if (!this.active) {
             guiGraphics.pose().pushPose();
             guiGraphics.enableScissor((int) magnifyingXMin, (int) magnifyingYMin, (int) magnifyingXMax, (int) magnifyingYMax);
-            float age = (float) (Math.sin((tickCount + Minecraft.getInstance().getTimer().getRealtimeDeltaTicks()) * 0.2F) + 1F) * 0.5F;
+            float age = (float) (Math.sin((tickCount + Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks()) * 0.2F) + 1F) * 0.5F;
             int alpha = (int) (Mth.clamp(age, 0.1F, 1F) * 255);
             int r = (int) (textColor >> 16 & 255);
             int g = (int) (textColor >> 8 & 255);
             int b = (int) (textColor & 255);
-            drawEquidistantWord(font, guiGraphics, this.normalText, this.getX(), this.getY(), FastColor.ARGB32.color(alpha, r, g, b));
+            drawEquidistantWord(font, guiGraphics, this.normalText, this.getX(), this.getY(), ARGB.color(alpha, r, g, b));
             guiGraphics.disableScissor();
             guiGraphics.pose().popPose();
         }

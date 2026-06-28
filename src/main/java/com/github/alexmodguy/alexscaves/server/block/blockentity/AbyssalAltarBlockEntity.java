@@ -54,7 +54,7 @@ public class AbyssalAltarBlockEntity extends BaseContainerBlockEntity implements
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, AbyssalAltarBlockEntity entity) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             ItemStack itemStack = entity.getItem(0);
             if (!ItemStack.matches(itemStack, entity.displayCopyStack) || entity.slideImpulse) {
                 if (entity.slideProgress > 0.0F) {
@@ -67,7 +67,7 @@ public class AbyssalAltarBlockEntity extends BaseContainerBlockEntity implements
                 }
             }
         }
-        if (entity.popStack != null && !level.isClientSide) {
+        if (entity.popStack != null && !level.isClientSide()) {
             if (entity.popDelay++ > 6) {
                 ItemStack drop = entity.popStack.copy();
                 Vec3 angleAdd = new Vec3(0, 0, 1).yRot(entity.itemAngle * ((float) Math.PI / 180F));
@@ -128,7 +128,7 @@ public class AbyssalAltarBlockEntity extends BaseContainerBlockEntity implements
         lastInteracter = entity;
         popDelay = 0;
         resetSlideAnimation();
-        if(!level.isClientSide){
+        if(!level.isClientSide()){
             BlockPos blockPos = this.getBlockPos();
             AlexsCaves.sendMSGToAll(new WorldEventMessage(6, blockPos.getX(), blockPos.getY(), blockPos.getZ()));
         }

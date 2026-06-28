@@ -106,7 +106,7 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
         }
         Entity thisEntity = (Entity) (Object) this;
         // Only sync from server side
-        if (!thisEntity.level().isClientSide) {
+        if (!thisEntity.level().isClientSide()) {
             MagneticEntityData data = thisEntity.getData(ACAttachmentRegistry.MAGNETIC_DATA);
             // Send sync packet to all tracking players
             com.github.alexmodguy.alexscaves.server.message.UpdateMagneticDataMessage msg = 

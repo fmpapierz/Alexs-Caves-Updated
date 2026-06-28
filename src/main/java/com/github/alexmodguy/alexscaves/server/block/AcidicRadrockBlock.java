@@ -26,7 +26,7 @@ public class AcidicRadrockBlock extends Block {
     public void playerDestroy(Level level, Player player, BlockPos blockPos, BlockState state, @Nullable BlockEntity entity, ItemStack itemStack) {
         super.playerDestroy(level, player, blockPos, state, entity, itemStack);
         var silkTouchEnchantment = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
-        if (EnchantmentHelper.getItemEnchantmentLevel(silkTouchEnchantment, itemStack) == 0 && level.random.nextInt(3) == 0) {
+        if (EnchantmentHelper.getItemEnchantmentLevel(silkTouchEnchantment, itemStack) == 0 && level.getRandom().nextInt(3) == 0) {
             level.setBlockAndUpdate(blockPos, ACBlockRegistry.ACID.get().defaultBlockState());
         }
     }

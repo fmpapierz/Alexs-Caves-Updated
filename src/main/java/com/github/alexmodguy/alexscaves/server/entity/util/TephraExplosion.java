@@ -126,7 +126,7 @@ public class TephraExplosion {
                         d0 /= d3;
                         d1 /= d3;
                         d2 /= d3;
-                        float f = this.radius * (0.7F + this.level.random.nextFloat() * 0.6F);
+                        float f = this.radius * (0.7F + this.level.getRandom().nextFloat() * 0.6F);
                         double d4 = this.x;
                         double d6 = this.y;
                         double d8 = this.z;
@@ -206,10 +206,10 @@ public class TephraExplosion {
     }
 
     public void finalizeExplosion(boolean particles) {
-        this.level.playSound(null, this.x, this.y, this.z, ACSoundRegistry.TEPHRA_HIT.get(), SoundSource.BLOCKS, 4.0F, (1.0F + (this.level.random.nextFloat() - this.level.random.nextFloat()) * 0.2F) * 0.7F);
+        this.level.playSound(null, this.x, this.y, this.z, ACSoundRegistry.TEPHRA_HIT.get(), SoundSource.BLOCKS, 4.0F, (1.0F + (this.level.getRandom().nextFloat() - this.level.getRandom().nextFloat()) * 0.2F) * 0.7F);
 
         boolean flag = this.interactsWithBlocks();
-        if (particles && !level.isClientSide && level instanceof ServerLevel serverLevel) {
+        if (particles && !level.isClientSide() && level instanceof ServerLevel serverLevel) {
             for (int i = 0; i < 5 + radius * 10; i++) {
                 float particleX = random.nextFloat() * radius * 2 - radius;
                 float particleY = random.nextFloat() * radius * 2 - radius;
@@ -221,7 +221,7 @@ public class TephraExplosion {
         if (flag) {
             ObjectArrayList<Pair<ItemStack, BlockPos>> objectarraylist = new ObjectArrayList<>();
             boolean flag1 = this.getIndirectSourceEntity() instanceof Player;
-            Util.shuffle(this.toBlow, this.level.random);
+            Util.shuffle(this.toBlow, this.level.getRandom());
 
             for (BlockPos blockpos : this.toBlow) {
                 BlockState blockstate = this.level.getBlockState(blockpos);

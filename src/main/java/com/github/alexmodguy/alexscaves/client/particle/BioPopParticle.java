@@ -12,16 +12,16 @@ public class BioPopParticle extends TextureSheetParticle {
 
     protected BioPopParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
-        this.quadSize *= 0.75F + world.random.nextFloat() * 1.2F;
-        this.gravity = -0.02F - 0.03F * level.random.nextFloat();
+        this.quadSize *= 0.75F + world.getRandom().nextFloat() * 1.2F;
+        this.gravity = -0.02F - 0.03F * level.getRandom().nextFloat();
         this.speedUpWhenYMotionIsBlocked = true;
         this.hasPhysics = true;
-        this.xd = xSpeed + level.random.nextFloat() * 0.1F - 0.05F;
-        this.yd = ySpeed + 0.05F + level.random.nextFloat() * 0.05F;
-        this.zd = zSpeed + level.random.nextFloat() * 0.1F - 0.05F;
+        this.xd = xSpeed + level.getRandom().nextFloat() * 0.1F - 0.05F;
+        this.yd = ySpeed + 0.05F + level.getRandom().nextFloat() * 0.05F;
+        this.zd = zSpeed + level.getRandom().nextFloat() * 0.1F - 0.05F;
         this.spriteSet = spriteSet;
         this.friction = 0.8F;
-        this.lifetime = 6 + world.random.nextInt(12);
+        this.lifetime = 6 + world.getRandom().nextInt(12);
     }
 
     public void tick() {

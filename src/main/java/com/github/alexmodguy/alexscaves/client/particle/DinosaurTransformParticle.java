@@ -97,8 +97,8 @@ public class DinosaurTransformParticle extends AbstractTrailParticle {
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             DinosaurTransformParticle particle = new DinosaurTransformParticle(worldIn, x, y, z, (int)xSpeed);
             particle.trailR = 1.0F;
-            particle.trailG = 0.69F + worldIn.random.nextFloat() * 0.025F;
-            particle.trailB = 0.11F + worldIn.random.nextFloat() * 0.025F;
+            particle.trailG = 0.69F + worldIn.getRandom().nextFloat() * 0.025F;
+            particle.trailB = 0.11F + worldIn.getRandom().nextFloat() * 0.025F;
             return particle;
         }
     }
@@ -111,7 +111,7 @@ public class DinosaurTransformParticle extends AbstractTrailParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             DinosaurTransformParticle particle = new DinosaurTransformParticle(worldIn, x, y, z, (int)xSpeed);
-            particle.trailR = 0.9F + worldIn.random.nextFloat() * 0.05F;
+            particle.trailR = 0.9F + worldIn.getRandom().nextFloat() * 0.05F;
             particle.trailG = 0.1F;
             particle.trailB = 0.1F;
             return particle;

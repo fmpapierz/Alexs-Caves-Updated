@@ -54,7 +54,7 @@ public class AnimalLayEggGoal extends MoveToBlockGoal {
             laysEggs.onLayEggTick(this.blockPos.above(), layEggCounter);
             if (this.layEggCounter++ > this.maxTime) {
                 Level level = this.mob.level();
-                level.playSound((Player) null, blockPos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 0.3F, 0.9F + level.random.nextFloat() * 0.2F);
+                level.playSound((Player) null, blockPos, SoundEvents.TURTLE_LAY_EGG, SoundSource.BLOCKS, 0.3F, 0.9F + level.getRandom().nextFloat() * 0.2F);
                 BlockPos blockpos1 = this.blockPos.above();
                 BlockState blockstate = laysEggs.createEggBlockState();
                 level.setBlockAndUpdate(blockpos1, blockstate);

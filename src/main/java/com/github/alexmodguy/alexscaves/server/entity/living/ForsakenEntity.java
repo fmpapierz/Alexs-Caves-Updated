@@ -161,7 +161,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
         } else {
             timeLeaping = 0;
             this.leapPitch = Mth.approachDegrees(leapPitch, 0, 5);
-            if (this.getAnimation() == ANIMATION_PREPARE_JUMP && this.onGround() && !level().isClientSide && this.getAnimationTick() >= 8 && this.getAnimationTick() <= 10) {
+            if (this.getAnimation() == ANIMATION_PREPARE_JUMP && this.onGround() && !level().isClientSide() && this.getAnimationTick() >= 8 && this.getAnimationTick() <= 10) {
                 this.setLeaping(true);
                 this.playSound(ACSoundRegistry.FORSAKEN_LEAP.get(), this.getSoundVolume(), this.getVoicePitch());
             }
@@ -192,7 +192,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
             screenShakeAmount = Math.max(0, screenShakeAmount - 0.34F);
         }
         this.legSolver.update(this, this.yBodyRot, this.getScale());
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (random.nextInt(6) == 0) {
                 level().addParticle(ACParticleRegistry.FORSAKEN_SPIT.get(), this.getX(), this.getY() + 0.5F, this.getZ(), this.getId(), 0, 0);
             }
@@ -240,7 +240,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
                         BlockPos ground = BlockPos.containing(ACMath.getGroundBelowPosition(level(), new Vec3(Mth.floor(smashPos.x + extraX), Mth.floor(smashPos.y + extraY) + 2, Mth.floor(smashPos.z + extraZ))));
                         BlockState groundState = this.level().getBlockState(ground);
                         if (groundState.isSolid()) {
-                            if (level().isClientSide) {
+                            if (level().isClientSide()) {
                                 level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, smashPos.x + extraX, ground.getY() + extraY, smashPos.z + extraZ, motionX, motionY, motionZ);
                             }
                         }
@@ -257,7 +257,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
             } else if (getHeldMobId() != -1) {
                 this.setHeldMobId(-1);
             }
-            if (this.getHealth() < this.getMaxHealth() * 0.5F && !level().isClientSide) {
+            if (this.getHealth() < this.getMaxHealth() * 0.5F && !level().isClientSide()) {
                 int lightLevel = getLightLevel();
                 if (lightLevel <= LIGHT_THRESHOLD) {
                     this.setDarknessTime(30);

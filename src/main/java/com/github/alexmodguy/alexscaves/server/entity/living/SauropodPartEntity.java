@@ -51,7 +51,7 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
             return InteractionResult.PASS;
         } else {
             this.playSound(SoundEvents.ITEM_BREAK);
-            if (player.level().isClientSide) {
+            if (player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 0));
             }
             return parent.interact(player, hand);
@@ -112,7 +112,7 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
         }
         if (!this.isInvulnerableTo(source) && parent != null) {
             Entity player = source.getEntity();
-            if (player != null && !parent.isAlliedTo(player) && player.level().isClientSide) {
+            if (player != null && !parent.isAlliedTo(player) && player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
             }
         }

@@ -133,25 +133,25 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
         entity.age++;
         if (entity.getCriticality() >= 3) {
             Vec3 vec3 = entity.getExhaustPos();
-            if (!level.isClientSide && level.random.nextFloat() < 0.2) {
+            if (!level.isClientSide() && level.getRandom().nextFloat() < 0.2) {
                 entity.spreadFire(level, 6);
             }
-            level.addAlwaysVisibleParticle(level.random.nextInt(3) == 0 ? ParticleTypes.LAVA : ACParticleRegistry.MUSHROOM_CLOUD_SMOKE.get(), true, vec3.x, vec3.y + 1, vec3.z, (level.random.nextFloat() - 0.5F) * 0.2F, 0.1F + level.random.nextFloat() * 0.2F, (level.random.nextFloat() - 0.5F) * 0.2F);
+            level.addAlwaysVisibleParticle(level.getRandom().nextInt(3) == 0 ? ParticleTypes.LAVA : ACParticleRegistry.MUSHROOM_CLOUD_SMOKE.get(), true, vec3.x, vec3.y + 1, vec3.z, (level.getRandom().nextFloat() - 0.5F) * 0.2F, 0.1F + level.getRandom().nextFloat() * 0.2F, (level.getRandom().nextFloat() - 0.5F) * 0.2F);
         } else if (entity.getCriticality() == 2) {
             Vec3 vec3 = entity.getExhaustPos();
-            if (!level.isClientSide && level.random.nextFloat() < 0.05) {
+            if (!level.isClientSide() && level.getRandom().nextFloat() < 0.05) {
                 entity.spreadFire(level, 2);
             }
-            level.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, vec3.x, vec3.y, vec3.z, (level.random.nextFloat() - 0.5F) * 0.1F, level.random.nextFloat() * 0.1F, (level.random.nextFloat() - 0.5F) * 0.1F);
-        } else if (entity.isUndergoingFission() && level.random.nextFloat() < entity.getCriticality() * 0.35F + 0.15F) {
+            level.addAlwaysVisibleParticle(ParticleTypes.LARGE_SMOKE, true, vec3.x, vec3.y, vec3.z, (level.getRandom().nextFloat() - 0.5F) * 0.1F, level.getRandom().nextFloat() * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.1F);
+        } else if (entity.isUndergoingFission() && level.getRandom().nextFloat() < entity.getCriticality() * 0.35F + 0.15F) {
             Vec3 vec3 = entity.getExhaustPos();
             ParticleOptions particleOptions = ACParticleRegistry.HAZMAT_BREATHE.get();
-            if (entity.getCriticality() == 1 && level.random.nextFloat() < 0.1F) {
+            if (entity.getCriticality() == 1 && level.getRandom().nextFloat() < 0.1F) {
                 particleOptions = ParticleTypes.LARGE_SMOKE;
             }
-            level.addAlwaysVisibleParticle(particleOptions, true, vec3.x, vec3.y, vec3.z, (level.random.nextFloat() - 0.5F) * 0.7F, level.random.nextFloat() * 0.1F, (level.random.nextFloat() - 0.5F) * 0.7F);
+            level.addAlwaysVisibleParticle(particleOptions, true, vec3.x, vec3.y, vec3.z, (level.getRandom().nextFloat() - 0.5F) * 0.7F, level.getRandom().nextFloat() * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.7F);
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             boolean flag = false;
             ItemStack cookStack = entity.items.get(0);
             ItemStack rodStack = entity.items.get(1);
@@ -252,7 +252,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
             if (fallingblockentity instanceof FallingBlockEntityAccessor accessor) {
                 accessor.setBlockState(waste);
             }
-            fallingblockentity.setPos(vec3.add(level.random.nextFloat() * 6 - 3, level.random.nextFloat() * 3, level.random.nextFloat() * 6 - 3));
+            fallingblockentity.setPos(vec3.add(level.getRandom().nextFloat() * 6 - 3, level.getRandom().nextFloat() * 3, level.getRandom().nextFloat() * 6 - 3));
             fallingblockentity.setDeltaMovement(fallingblockentity.position().subtract(vec3).normalize().scale(0.75F));
             level.addFreshEntity(fallingblockentity);
         }
@@ -277,7 +277,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
     private void spreadFire(Level level, int range) {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < 5; i++) {
-            mutableBlockPos.set(this.getBlockPos().getX() + 1 + range - level.random.nextInt(range * 2), this.getBlockPos().getY() + 1 + range - level.random.nextInt(range * 2), this.getBlockPos().getZ() + 1 + range - level.random.nextInt(range * 2));
+            mutableBlockPos.set(this.getBlockPos().getX() + 1 + range - level.getRandom().nextInt(range * 2), this.getBlockPos().getY() + 1 + range - level.getRandom().nextInt(range * 2), this.getBlockPos().getZ() + 1 + range - level.getRandom().nextInt(range * 2));
             if (level.isEmptyBlock(mutableBlockPos)) {
                 level.setBlockAndUpdate(mutableBlockPos, BaseFireBlock.getState(level, mutableBlockPos));
                 break;

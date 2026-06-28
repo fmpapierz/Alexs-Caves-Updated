@@ -61,7 +61,7 @@ public class BeholderEyeEntity extends Entity implements PossessesCamera {
         super.tick();
         Entity usingPlayer = getUsingPlayer();
         if (usingPlayer == null) {
-            if (!level().isClientSide && loadingChunks) {
+            if (!level().isClientSide() && loadingChunks) {
                 loadingChunks = false;
                 loadChunksAround(false);
             }
@@ -69,7 +69,7 @@ public class BeholderEyeEntity extends Entity implements PossessesCamera {
                 this.discard();
             }
         } else {
-            if (!level().isClientSide && hasTakenFullControlOfCamera && !loadingChunks) {
+            if (!level().isClientSide() && hasTakenFullControlOfCamera && !loadingChunks) {
                 loadingChunks = true;
                 loadChunksAround(true);
             }
@@ -78,7 +78,7 @@ public class BeholderEyeEntity extends Entity implements PossessesCamera {
                 living.yya = 0;
                 living.xxa = 0;
             }
-            if (level().isClientSide) {
+            if (level().isClientSide()) {
                 Player clientSidePlayer = AlexsCaves.PROXY.getClientSidePlayer();
                 if (usingPlayer == clientSidePlayer) {
                     if (AlexsCaves.PROXY.isKeyDown(4)) {
@@ -185,7 +185,7 @@ public class BeholderEyeEntity extends Entity implements PossessesCamera {
         if (id == null) {
             return null;
         } else {
-            if (level().isClientSide) {
+            if (level().isClientSide()) {
                 return level().getPlayerByUUID(id);
             } else {
                 return level().getServer().getPlayerList().getPlayer(id);

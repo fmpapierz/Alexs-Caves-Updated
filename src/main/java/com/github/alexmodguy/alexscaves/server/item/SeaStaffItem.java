@@ -40,7 +40,7 @@ public class SeaStaffItem extends Item {
         level.playSound((Player) null, player.getX(), player.getY(), player.getZ(), ACSoundRegistry.SEA_STAFF_CAST.get(), SoundSource.PLAYERS, 0.5F, (level.getRandom().nextFloat() * 0.45F + 0.75F));
         player.swing(hand);
         float seekAmount = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.SOAK_SEEKING, itemstack);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             double dist = 128;
             Entity closestValid = getClosestLookingAtEntityFor(level, player, dist);
             int bolts = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.TRIPLE_SPLASH, itemstack) > 0 ? 3 : 1;
@@ -68,7 +68,7 @@ public class SeaStaffItem extends Item {
         if (!player.getAbilities().instabuild) {
             itemstack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
     }
 
     public static Entity getClosestLookingAtEntityFor(Level level, Player player, double dist) {
@@ -107,9 +107,9 @@ public class SeaStaffItem extends Item {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
         super.inventoryTick(stack, level, entity, i, held);
         boolean using = entity instanceof LivingEntity living && living.getUseItem().equals(stack);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.SEAPAIRING, stack) > 0 && !using) {
-                if (level.random.nextFloat() < 0.02F) {
+                if (level.getRandom().nextFloat() < 0.02F) {
                     if (entity.isInWaterRainOrBubble()) {
                         stack.setDamageValue(Math.min(0, stack.getDamageValue() - 1));
                     }

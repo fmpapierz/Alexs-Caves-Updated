@@ -71,7 +71,7 @@ public class WaterBoltEntity extends Projectile {
 
     public void tick() {
         super.tick();
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             Entity arcTowards = getArcingTowards();
             if (arcTowards != null && (tickCount > 3 || seekAmount > 0.3) && dieIn == -1 && this.distanceTo(arcTowards) > 1.5F && (tickCount < 20 || seekAmount > 0.3 && tickCount < 40)) {
                 Vec3 arcVec = arcTowards.position().add(0, 0.85F * arcTowards.getBbHeight(), 0).subtract(this.position()).normalize();
@@ -84,7 +84,7 @@ public class WaterBoltEntity extends Projectile {
             }
         }
         if(wooshSoundTime <= 0){
-            wooshSoundTime = 30 + level().random.nextInt(30);
+            wooshSoundTime = 30 + level().getRandom().nextInt(30);
             this.playSound(ACSoundRegistry.SEA_STAFF_WOOSH.get());
         }
         Vec3 vec3 = this.getDeltaMovement();
@@ -101,7 +101,7 @@ public class WaterBoltEntity extends Projectile {
             if (!this.isNoGravity()) {
                 this.setDeltaMovement(this.getDeltaMovement().add(0.0D, (double) -0.07F, 0.0D));
             }
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 if (this.lSteps > 0) {
                     double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                     double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -189,7 +189,7 @@ public class WaterBoltEntity extends Projectile {
             playedSplashSound = true;
             this.playSound(ACSoundRegistry.SEA_STAFF_HIT.get());
         }
-        if (!this.level().isClientSide && !ownedBy(hitResult.getEntity()) && tickCount > 2) {
+        if (!this.level().isClientSide() && !ownedBy(hitResult.getEntity()) && tickCount > 2) {
             damageMobs();
             if (dieIn == -1) {
                 dieIn = 5;
@@ -253,7 +253,7 @@ public class WaterBoltEntity extends Projectile {
             playedSplashSound = true;
             this.playSound(ACSoundRegistry.SEA_STAFF_HIT.get());
         }
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             damageMobs();
             if (dieIn == -1) {
                 dieIn = 5;

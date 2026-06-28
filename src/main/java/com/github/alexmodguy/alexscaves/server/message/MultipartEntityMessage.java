@@ -48,7 +48,7 @@ public class MultipartEntityMessage implements CustomPacketPayload {
         // This packet is sent from client to server
         context.enqueueWork(() -> {
             Player player = context.player();
-            if (player != null && !player.level().isClientSide) {
+            if (player != null && !player.level().isClientSide()) {
                 Entity parent = player.level().getEntity(message.parentId);
                 if (parent != null && parent.isMultipartEntity() && player.distanceTo(parent) < 16) {
                     if (message.type == 0) {

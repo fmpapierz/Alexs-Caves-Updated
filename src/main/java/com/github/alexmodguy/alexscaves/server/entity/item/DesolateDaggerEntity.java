@@ -51,7 +51,7 @@ public class DesolateDaggerEntity extends Entity {
 
     public DesolateDaggerEntity(EntityType<?> entityType, Level level) {
         super(entityType, level);
-        orbitFor = 20 + level.random.nextInt(10);
+        orbitFor = 20 + level.getRandom().nextInt(10);
     }
 
     @Override
@@ -59,7 +59,7 @@ public class DesolateDaggerEntity extends Entity {
         super.tick();
         prevStab = this.getStab();
         Entity entity = getTargetEntity();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             level().addParticle(DustParticleOptions.REDSTONE, (double) this.getRandomX(0.75F), (double) this.getRandomY(), (double) this.getRandomZ(0.75F), 0.0D, 0.0D, 0.0D);
         }
         if (!playedSummonNoise) {
@@ -76,7 +76,7 @@ public class DesolateDaggerEntity extends Entity {
             }
             Vec3 orbitAdd = new Vec3(0, (orbitRandom.nextFloat() + entity.getBbHeight()) * invStab, (orbitRandom.nextFloat() + entity.getBbWidth()) * invStab).yRot((float) Math.toRadians((orbitOffset)));
             this.setDeltaMovement(orbitAround.add(orbitAdd).subtract(this.position()));
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 if (orbitFor > 0 && entity.isAlive()) {
                     orbitFor--;
                 } else {
@@ -109,7 +109,7 @@ public class DesolateDaggerEntity extends Entity {
         this.move(MoverType.SELF, this.getDeltaMovement());
         this.setDeltaMovement(this.getDeltaMovement().scale(0.9F));
 
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;

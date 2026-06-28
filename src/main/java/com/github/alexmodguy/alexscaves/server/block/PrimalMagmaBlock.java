@@ -116,7 +116,7 @@ public class PrimalMagmaBlock extends Block {
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         // Schedule a tick to check for boss active state when the block is placed
-        level.scheduleTick(pos, this, 20 + level.random.nextInt(20));
+        level.scheduleTick(pos, this, 20 + level.getRandom().nextInt(20));
     }
 
     public static boolean isBossActive(Level level) {

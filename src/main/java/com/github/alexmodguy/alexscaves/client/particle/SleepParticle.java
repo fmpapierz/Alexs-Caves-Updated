@@ -24,8 +24,8 @@ public class SleepParticle extends TextureSheetParticle {
         this.yd = ySpeed;
         this.zd = zSpeed;
         this.setSize(0.5F, 0.5F);
-        this.quadSize = 0.1F + world.random.nextFloat() * 0.1F;
-        this.lifetime = 10 + world.random.nextInt(20);
+        this.quadSize = 0.1F + world.getRandom().nextFloat() * 0.1F;
+        this.lifetime = 10 + world.getRandom().nextInt(20);
         this.friction = 0.95F;
     }
 

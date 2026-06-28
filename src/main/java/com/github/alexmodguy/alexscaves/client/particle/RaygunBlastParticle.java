@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -34,12 +34,12 @@ public class RaygunBlastParticle extends TextureSheetParticle {
         this.hasPhysics = false;
         this.setSize(1.0F, 1.0F);
         this.setColor(1F, 1F, 1F);
-        this.lifetime = world.random.nextInt(20) + 20;
+        this.lifetime = world.getRandom().nextInt(20) + 20;
         this.xo = this.x;
         this.yo = this.y;
         this.zo = this.z;
-        this.randomRot = (float) (Math.PI * 2F * world.random.nextFloat());
-        this.quadSize = 0.2F + world.random.nextFloat() * 0.4F;
+        this.randomRot = (float) (Math.PI * 2F * world.getRandom().nextFloat());
+        this.quadSize = 0.2F + world.getRandom().nextFloat() * 0.4F;
         this.friction = 0F;
     }
 
@@ -106,7 +106,7 @@ public class RaygunBlastParticle extends TextureSheetParticle {
         float f4 = this.getV0();
         float f5 = this.getV1();
         int j = this.getLightColor(partialTicks);
-        int packedColor = FastColor.ARGB32.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
+        int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
         consumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(packedColor).setLight(j);
         consumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(packedColor).setLight(j);
         consumer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setUv(f6, f4).setColor(packedColor).setLight(j);
@@ -142,8 +142,8 @@ public class RaygunBlastParticle extends TextureSheetParticle {
             Direction direction = Direction.from3DDataValue((int)xSpeed);
             RaygunBlastParticle particle = new RaygunBlastParticle(worldIn, x, y, z, direction);
             particle.pickSprite(spriteSet);
-            particle.quadSize = 1.0F + worldIn.random.nextFloat() * 0.5F;
-            particle.lifetime = 60 + worldIn.random.nextInt(20);
+            particle.quadSize = 1.0F + worldIn.getRandom().nextFloat() * 0.5F;
+            particle.lifetime = 60 + worldIn.getRandom().nextInt(20);
             return particle;
         }
     }

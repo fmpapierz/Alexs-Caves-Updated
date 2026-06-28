@@ -24,7 +24,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -121,7 +121,7 @@ public class ConversionCrucibleBlockRenderer<T extends ConversionCrucibleBlockEn
                 poseStack.mulPose(Axis.XP.rotationDegrees(180));
                 poseStack.scale(0.02F, 0.02F, 0.02F);
                 float f = (float)(-Minecraft.getInstance().font.width(text) / 2);
-                Minecraft.getInstance().font.drawInBatch8xOutline(text.getVisualOrderText(), f, 0.0F, FastColor.ARGB32.color(Mth.clamp((int) (showItemProgress * 255), 4, 255), 255, 255, 255), FastColor.ARGB32.color((int) (Mth.clamp((int) (showItemProgress * 200), 4, 255)), (int) (r * 255), (int) (g * 255), (int) (b * 255)), poseStack.last().pose(), bufferIn, 240);
+                Minecraft.getInstance().font.drawInBatch8xOutline(text.getVisualOrderText(), f, 0.0F, ARGB.color(Mth.clamp((int) (showItemProgress * 255), 4, 255), 255, 255, 255), ARGB.color((int) (Mth.clamp((int) (showItemProgress * 200), 4, 255)), (int) (r * 255), (int) (g * 255), (int) (b * 255)), poseStack.last().pose(), bufferIn, 240);
                 poseStack.popPose();
             }
             poseStack.pushPose();

@@ -58,7 +58,7 @@ public abstract class AbstractMovingBlockEntity extends Entity {
             moveEntitiesOnTop();
         }
         this.move(MoverType.SELF, this.getDeltaMovement());
-        if (!level().isClientSide && canBePlaced()) {
+        if (!level().isClientSide() && canBePlaced()) {
             if (placementCooldown > 0) {
                 placementCooldown--;
             } else {

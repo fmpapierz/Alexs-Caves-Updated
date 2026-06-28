@@ -155,7 +155,7 @@ public class UnderzealotEntity extends Monster implements PackAnimal, IAnimatedE
         if (!isPraying() && prayingProgress > 0.0F) {
             prayingProgress--;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.isCarrying() && this.isPackFollower()) {
                 for (Entity passenger : this.getPassengers()) {
                     passenger.stopRiding();

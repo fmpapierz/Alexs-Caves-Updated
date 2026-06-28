@@ -149,7 +149,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
         float pitchTarget;
         if (isDeepOneSwimming()) {
             pitchTarget = (float) this.getDeltaMovement().y * getPitchScale();
-            if (!level().isClientSide && this.getNavigation().isDone() && this.onGround()) {
+            if (!level().isClientSide() && this.getNavigation().isDone() && this.onGround()) {
                 this.setDeepOneSwimming(false);
             }
         } else {
@@ -159,7 +159,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
             if (this.getSummonTime() > 0) {
                 if (summonedProgress < 20.0F) {
                     if (summonedProgress == 0) {
-                        if (!level().isClientSide) {
+                        if (!level().isClientSide()) {
                             this.level().broadcastEntityEvent(this, (byte) 61);
                         }
                         this.playSound(ACSoundRegistry.MAGIC_CONCH_SUMMON.get());
@@ -172,17 +172,17 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
                 }
             }
             if (getSummonTime() > 0) {
-                if (!level().isClientSide) {
+                if (!level().isClientSide()) {
                     setSummonTime(getSummonTime() - 1);
                 }
                 if (getSummonTime() == 0) {
-                    if (!level().isClientSide) {
+                    if (!level().isClientSide()) {
                         this.level().broadcastEntityEvent(this, (byte) 61);
                     }
                     this.playSound(ACSoundRegistry.MAGIC_CONCH_SUMMON.get());
                 }
             } else {
-                if (!level().isClientSide && this.summonedProgress <= 0) {
+                if (!level().isClientSide() && this.summonedProgress <= 0) {
                     this.remove(RemovalReason.DISCARDED);
                 }
             }
@@ -204,7 +204,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
         if (tradingLockedTime > 0) {
             tradingLockedTime--;
         }
-        if (!level().isClientSide && this.getAnimation() == getTradingAnimation() && this.getMainHandItem().is(ACTagRegistry.DEEP_ONE_BARTERS)) {
+        if (!level().isClientSide() && this.getAnimation() == getTradingAnimation() && this.getMainHandItem().is(ACTagRegistry.DEEP_ONE_BARTERS)) {
             BlockPos altarPos = getLastAltarPos();
             if (altarPos != null) {
                 Vec3 center = Vec3.atCenterOf(altarPos);
@@ -460,7 +460,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
     }
 
     public int getReputationOf(UUID playerUUID) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             ACWorldData worldData = ACWorldData.get(level());
             return worldData == null ? 0 : worldData.getDeepOneReputation(playerUUID);
         }
@@ -468,7 +468,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
     }
 
     public void setReputationOf(UUID playerUUID, int amount) {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             ACWorldData worldData = ACWorldData.get(level());
             if (worldData != null) {
                 worldData.setDeepOneReputation(playerUUID, amount);
@@ -536,7 +536,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
     @Override
     public boolean hurt(DamageSource damageSource, float damageValue) {
         boolean sup = super.hurt(damageSource, damageValue);
-        if (sup && damageSource.getEntity() instanceof Player player && !level().isClientSide && !damageSource.is(ACTagRegistry.DEEP_ONE_IGNORES)) {
+        if (sup && damageSource.getEntity() instanceof Player player && !level().isClientSide() && !damageSource.is(ACTagRegistry.DEEP_ONE_IGNORES)) {
             int decrease = -5;
             if (!this.isAlive()) {
                 decrease = -15;

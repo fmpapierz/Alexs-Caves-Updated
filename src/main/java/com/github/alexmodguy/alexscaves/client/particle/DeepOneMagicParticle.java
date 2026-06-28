@@ -54,7 +54,7 @@ public class DeepOneMagicParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             DeepOneMagicParticle spellparticle = new DeepOneMagicParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.sprite);
-            float f = worldIn.random.nextFloat() * 0.15F + 0.85F;
+            float f = worldIn.getRandom().nextFloat() * 0.15F + 0.85F;
             spellparticle.setColor(0.1F * f, 0.9F * f, 1.0F * f);
             return spellparticle;
         }

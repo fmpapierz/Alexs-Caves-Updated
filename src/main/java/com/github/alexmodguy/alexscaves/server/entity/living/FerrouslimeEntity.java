@@ -138,7 +138,7 @@ public class FerrouslimeEntity extends Monster {
                 attackProgress--;
             }
         }
-        if (level().isClientSide && isAlive()) {
+        if (level().isClientSide() && isAlive()) {
             float slimeSize = getSlimeSize(1);
             for (int i = 0; i < Math.ceil(slimeSize); i++) {
                 double particleX = this.getX() + (random.nextDouble() - 0.5F) * (slimeSize + 1.5F);

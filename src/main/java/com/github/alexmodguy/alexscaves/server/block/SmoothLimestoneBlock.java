@@ -57,9 +57,9 @@ public class SmoothLimestoneBlock extends Block {
             if (!player.isCreative()) {
                 itemstack.shrink(1);
             }
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 boolean isMystery = false;
-                if(level.random.nextFloat() < 0.3F && attemptPlaceMysteryCavePainting(level, blockPos, blockHitResult.getDirection(), true)){
+                if(level.getRandom().nextFloat() < 0.3F && attemptPlaceMysteryCavePainting(level, blockPos, blockHitResult.getDirection(), true)){
                     isMystery = attemptPlaceMysteryCavePainting(level, blockPos, blockHitResult.getDirection(), false);
                 }
                 if(!isMystery){

@@ -217,7 +217,7 @@ public class SubterranodonEntity extends DinosaurEntity implements PackAnimal, F
                 this.setHovering(false);
                 this.setFlying(false);
             }
-            if (!level().isClientSide && this.onGround()) {
+            if (!level().isClientSide() && this.onGround()) {
                 LivingEntity target = this.getTarget();
                 if (target != null && target.isAlive()) {
                     this.setHovering(false);
@@ -240,7 +240,7 @@ public class SubterranodonEntity extends DinosaurEntity implements PackAnimal, F
                 }
             }
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             this.setHovering(isHoveringFromServer() && isFlying());
             if (this.isHovering() && isFlying() && this.isAlive() && !this.isVehicle()) {
                 if (timeFlying < 30) {

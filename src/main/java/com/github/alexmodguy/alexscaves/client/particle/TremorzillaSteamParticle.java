@@ -66,7 +66,7 @@ public class TremorzillaSteamParticle  extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             TremorzillaSteamParticle particle = new TremorzillaSteamParticle(worldIn, x, y, z, (int) xSpeed, spriteSet);
-            float color = 0.2F * worldIn.random.nextFloat() + 0.6F;
+            float color = 0.2F * worldIn.getRandom().nextFloat() + 0.6F;
             particle.setColor(color, color, color);
             return particle;
         }

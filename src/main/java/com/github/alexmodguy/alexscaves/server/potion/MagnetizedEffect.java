@@ -15,7 +15,7 @@ public class MagnetizedEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int tick) {
-        if (!entity.level().isClientSide && entity.tickCount % 20 == 0) {
+        if (!entity.level().isClientSide() && entity.tickCount % 20 == 0) {
             MobEffectInstance instance = entity.getEffect(ACEffectRegistry.MAGNETIZING);
             if (instance != null) {
                 AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), entity.getId(), 2, instance.getDuration()));
@@ -31,7 +31,7 @@ public class MagnetizedEffect extends MobEffect {
 
     @Override
     public void onEffectStarted(LivingEntity entity, int amplifier) {
-        if (!entity.level().isClientSide) {
+        if (!entity.level().isClientSide()) {
             MobEffectInstance instance = entity.getEffect(ACEffectRegistry.MAGNETIZING);
             if (instance != null) {
                 AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), entity.getId(), 2, instance.getDuration()));

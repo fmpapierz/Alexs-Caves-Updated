@@ -69,7 +69,7 @@ public class ExtinctionSpearEntity extends AbstractArrow {
         Entity entity = this.getOwner();
         if ((this.inGround || this.isNoPhysics()) && entity != null) {
             if (!this.isAcceptibleReturnOwner()) {
-                if (!this.level().isClientSide && this.pickup == AbstractArrow.Pickup.ALLOWED) {
+                if (!this.level().isClientSide() && this.pickup == AbstractArrow.Pickup.ALLOWED) {
                     this.spawnAtLocation(this.getDefaultPickupItem(), 0.1F);
                 }
 
@@ -85,14 +85,14 @@ public class ExtinctionSpearEntity extends AbstractArrow {
                     this.setDeltaMovement(Vec3.ZERO);
                 }
                 this.setNoPhysics(true);
-                if (this.level().isClientSide) {
+                if (this.level().isClientSide()) {
                     this.yOld = this.getY();
                 }
                 double d0 = 0.3D;
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.95D).add(vec3.normalize().scale(d0)));
             }
         }
-        if (this.level().isClientSide && !this.inGround) {
+        if (this.level().isClientSide() && !this.inGround) {
             Vec3 center = this.position().add(0, 0.25F, 0);
             Vec3 vec3 = this.getDeltaMovement().scale(-0.2F);
             this.level().addAlwaysVisibleParticle(ACParticleRegistry.TEPHRA_FLAME.get(), true, center.x, center.y, center.z, vec3.x, vec3.y, vec3.z);

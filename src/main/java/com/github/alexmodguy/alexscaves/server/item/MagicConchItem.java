@@ -46,7 +46,7 @@ public class MagicConchItem extends Item {
             }
             RandomSource randomSource = player.getRandom();
             int time = 1200 + ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.LASTING_MORALE, stack) * 400;
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 int chartingLevel = ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.CHARTING_CALL, stack);
                 DeepOneBaseEntity lastSummonedDeepOne = null;
                 int maxNormal = 3 + randomSource.nextInt(1);

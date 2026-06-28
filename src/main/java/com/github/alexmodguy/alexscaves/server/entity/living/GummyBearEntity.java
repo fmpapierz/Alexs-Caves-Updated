@@ -446,7 +446,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
                 digestingEffect = null;
             }
         }
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (this.isBearSleeping()) {
                 int sleepDiv = tickCount % 50;
                 if (sleepDiv == 2 || sleepDiv == 10 || sleepDiv == 18) {
@@ -510,7 +510,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
             if (tickCount % 15 == 0) {
                 heldMob.hurt(this.damageSources().mobAttack(this), random.nextBoolean() ? 0.0F : 1.0F);
             }
-        } else if (!level().isClientSide) {
+        } else if (!level().isClientSide()) {
             this.setHeldMobId(-1);
         }
         AnimationHandler.INSTANCE.updateAnimations(this);

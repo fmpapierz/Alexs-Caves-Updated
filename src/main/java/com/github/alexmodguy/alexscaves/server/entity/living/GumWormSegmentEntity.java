@@ -115,7 +115,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     public Entity getHeadEntity() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getHeadUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -125,7 +125,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     public Entity getFrontEntity() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getFrontEntityUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -135,7 +135,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     public Entity getBackEntity() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             UUID id = getBackEntityUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {
@@ -259,7 +259,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
         Entity head = getHeadEntity();
         Entity front = getFrontEntity();
         Entity back = getBackEntity();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             if (head instanceof GumWormEntity gumWorm) {
                 this.renderHurtFlag = gumWorm.hurtTime > 0 || gumWorm.deathTime > 0;
                 lastZRotDirection = gumWorm.getZRotDirection();
@@ -351,7 +351,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     private void pushEntities() {
-        if (this.level().isClientSide()) {
+        if (this.level().isClientSide()()) {
             this.level().getEntities(EntityTypeTest.forClass(Player.class), this.getBoundingBox(), EntitySelector.pushableBy(this)).forEach(this::push);
         } else {
             List<Entity> list = this.level().getEntities(this, this.getBoundingBox(), EntitySelector.pushableBy(this));

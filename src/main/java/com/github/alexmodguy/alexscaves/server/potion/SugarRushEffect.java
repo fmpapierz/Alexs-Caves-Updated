@@ -29,14 +29,14 @@ public class SugarRushEffect extends MobEffect {
 
     @Override
     public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if(entity.level().isClientSide){
+        if(entity.level().isClientSide()){
             AlexsCaves.PROXY.playWorldSound(entity, (byte)18);
         }
         return true;
     }
 
     public static void enterSlowMotion(Player entity, Level level, int duration, float speed) {
-        if (!level.isClientSide && level instanceof ServerLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel) {
             ServerTickRateTracker tracker = ServerTickRateTracker.getForServer(level.getServer());
             for (TickRateModifier modifier : tracker.tickRateModifierList) {
                 if (modifier instanceof LocalEntityTickRateModifier entityTick && entityTick.getEntityId() == entity.getId()) {
@@ -49,7 +49,7 @@ public class SugarRushEffect extends MobEffect {
     }
 
     public static void leaveSlowMotion(Player entity, Level level) {
-        if (!level.isClientSide && level instanceof ServerLevel) {
+        if (!level.isClientSide() && level instanceof ServerLevel) {
             ServerTickRateTracker tracker = ServerTickRateTracker.getForServer(level.getServer());
             TickRateModifier toRemove = null;
             for (TickRateModifier modifier : tracker.tickRateModifierList) {

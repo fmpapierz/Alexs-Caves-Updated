@@ -32,7 +32,7 @@ public class RageEffect extends MobEffect {
             removeRageModifier(entity);
             attributeinstance.addTransientModifier(new AttributeModifier(RAGE_ATTACK_DAMAGE_ID, (double) f, AttributeModifier.Operation.ADD_VALUE));
         }
-        if (!entity.level().isClientSide && entity instanceof Mob mob && mob.getTarget() == null && entity.tickCount % 10 == 0 && entity.getRandom().nextInt(2) == 0) {
+        if (!entity.level().isClientSide() && entity instanceof Mob mob && mob.getTarget() == null && entity.tickCount % 10 == 0 && entity.getRandom().nextInt(2) == 0) {
             AABB aabb = mob.getBoundingBox().inflate(80);
             LivingEntity randomTarget = null;
             for (LivingEntity living : mob.level().getEntitiesOfClass(LivingEntity.class, aabb, EntitySelector.LIVING_ENTITY_STILL_ALIVE)) {

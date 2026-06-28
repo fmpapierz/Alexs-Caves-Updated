@@ -91,7 +91,7 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
         }
         if(frostmintFreezingFlag){
             if(this.getTicksFrozen() > 0 && this.canFreeze()){
-                if(!level().isClientSide && this.getTicksFrozen() > this.getTicksRequiredToFreeze() && level() instanceof ServerLevel serverLevel){
+                if(!level().isClientSide() && this.getTicksFrozen() > this.getTicksRequiredToFreeze() && level() instanceof ServerLevel serverLevel){
                     serverLevel.sendParticles(ParticleTypes.SNOWFLAKE, this.getRandomX(1.0F), this.getRandomY(), this.getRandomZ(1.0F), 0, 0, 0, 0, 1D);
                 }
             }else{

@@ -114,18 +114,18 @@ public class SackOfSatingItem extends Item {
         super.inventoryTick(stack, level, entity, i, held);
         int hungerValue = getHunger(stack);
         long timestamp = getFeedTimestamp(stack);
-        if(!level.isClientSide && hungerValue > 0 && entity instanceof Player player && !player.getAbilities().invulnerable && player.tickCount % 100 == 0 && player.canEat(false) && (timestamp == -1 || player.level().getGameTime() - timestamp > 40)){
+        if(!level.isClientSide() && hungerValue > 0 && entity instanceof Player player && !player.getAbilities().invulnerable && player.tickCount % 100 == 0 && player.canEat(false) && (timestamp == -1 || player.level().getGameTime() - timestamp > 40)){
             player.getFoodData().eat(1, 0.05F);
             setHunger(stack, hungerValue - 1);
             setFeedTimestamp(stack, player.level().getGameTime());
             level.gameEvent(player, GameEvent.EAT, player.blockPosition());
-            level.playSound((Player)null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+            level.playSound((Player)null, player.getX(), player.getY(), player.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
         }
         if(isChewing(stack, level.getGameTime()) && entity.tickCount % 6 == 0){
-            level.playSound((Player)null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.5F, level.random.nextFloat() * 0.3F + 1.3F);
+            level.playSound((Player)null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.5F, level.getRandom().nextFloat() * 0.3F + 1.3F);
         }
         if(isExploding(stack)){
-            if(!level.isClientSide){
+            if(!level.isClientSide()){
                 NuclearExplosionEntity explosion = ACEntityRegistry.NUCLEAR_EXPLOSION.get().create(level);
                 explosion.setPos(entity.position().add(0, 4, 0));
                 explosion.setSize(0.5F);

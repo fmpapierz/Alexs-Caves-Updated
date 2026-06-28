@@ -38,13 +38,13 @@ public class HazmatArmorItem extends ArmorItem {
         if (entity instanceof Player player && player.getItemBySlot(EquipmentSlot.HEAD) == stack) {
             if (stack.is(ACItemRegistry.HAZMAT_MASK.get()) && Math.cos(player.tickCount * 0.05F) >= 0.9F) {
                 Vec3 eyes = player.getEyePosition();
-                if (level.random.nextBoolean()) {
+                if (level.getRandom().nextBoolean()) {
                     Vec3 leftOffset = new Vec3(0.25F, -0.3F, 0.25F).xRot((float) Math.toRadians(-player.getXRot())).yRot((float) Math.toRadians(-player.getYHeadRot()));
-                    level.addParticle(ACParticleRegistry.HAZMAT_BREATHE.get(), eyes.x + leftOffset.x, eyes.y + leftOffset.y, eyes.z + leftOffset.z, (level.random.nextFloat() - 0.5F) * 0.1F, (level.random.nextFloat() - 0.5F) * 0.1F, (level.random.nextFloat() - 0.5F) * 0.1F);
+                    level.addParticle(ACParticleRegistry.HAZMAT_BREATHE.get(), eyes.x + leftOffset.x, eyes.y + leftOffset.y, eyes.z + leftOffset.z, (level.getRandom().nextFloat() - 0.5F) * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.1F);
                 }
-                if (level.random.nextBoolean()) {
+                if (level.getRandom().nextBoolean()) {
                     Vec3 rightOffset = new Vec3(-0.25F, -0.3F, 0.25F).xRot((float) Math.toRadians(-player.getXRot())).yRot((float) Math.toRadians(-player.getYHeadRot()));
-                    level.addParticle(ACParticleRegistry.HAZMAT_BREATHE.get(), eyes.x + rightOffset.x, eyes.y + rightOffset.y, eyes.z + rightOffset.z, (level.random.nextFloat() - 0.5F) * 0.1F, (level.random.nextFloat() - 0.5F) * 0.1F, (level.random.nextFloat() - 0.5F) * 0.1F);
+                    level.addParticle(ACParticleRegistry.HAZMAT_BREATHE.get(), eyes.x + rightOffset.x, eyes.y + rightOffset.y, eyes.z + rightOffset.z, (level.getRandom().nextFloat() - 0.5F) * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.1F, (level.getRandom().nextFloat() - 0.5F) * 0.1F);
                 }
             }
         }

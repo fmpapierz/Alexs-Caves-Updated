@@ -48,7 +48,7 @@ public class FallingTreeBlockEntity extends AbstractMovingBlockEntity {
         prevFallProgress = this.getFallProgress();
         if (this.getFallProgress() >= 1.0F) {
             BlockPos pos = BlockPos.containing(this.getX(), this.getBoundingBox().maxY, this.getZ());
-            if (!level().isClientSide && !droppedItems) {
+            if (!level().isClientSide() && !droppedItems) {
                 for (MovingBlockData dataBlock : this.getData()) {
                     BlockPos offset = dataBlock.getOffset();
                     if (!offset.equals(BlockPos.ZERO)) {

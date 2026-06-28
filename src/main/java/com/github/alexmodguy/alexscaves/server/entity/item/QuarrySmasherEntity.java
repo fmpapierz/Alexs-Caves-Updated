@@ -107,7 +107,7 @@ public class QuarrySmasherEntity extends Entity {
         if (damageSustained > 0 && tickCount % 500 == 0) {
             damageSustained--;
         }
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             if (this.lSteps > 0) {
                 double d5 = this.getX() + (this.lx - this.getX()) / (double) this.lSteps;
                 double d6 = this.getY() + (this.ly - this.getY()) / (double) this.lSteps;
@@ -149,7 +149,7 @@ public class QuarrySmasherEntity extends Entity {
                 }
             }
             BlockPos targetPos = getTargetPos();
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 if (targetPos == null) {
                     this.setTargetPos(findTarget());
                 } else {
@@ -200,7 +200,7 @@ public class QuarrySmasherEntity extends Entity {
             if (flag && quarry != null) {
                 if (level().getBlockEntity(quarry) instanceof QuarryBlockEntity quarryBlockEntity) {
                     quarryBlockEntity.spinFor = 13;
-                    level().playSound((Player) null, quarry, ACSoundRegistry.QUARRY_CRUSH.get(), SoundSource.BLOCKS, 1.0F, 0.9F + level().random.nextFloat() * 0.2F);
+                    level().playSound((Player) null, quarry, ACSoundRegistry.QUARRY_CRUSH.get(), SoundSource.BLOCKS, 1.0F, 0.9F + level().getRandom().nextFloat() * 0.2F);
                 }
             }
             if (i == 0) {

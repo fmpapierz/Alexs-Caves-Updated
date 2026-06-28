@@ -47,7 +47,7 @@ public class BlockItemWithScaffolding extends BlockItemWithSupplier {
             BlockPos.MutableBlockPos blockpos$mutableblockpos = blockpos.mutable().move(direction);
 
             while (i < MetalScaffoldingBlock.STABILITY_MAX_DISTANCE) {
-                if (!level.isClientSide && !level.isInWorldBounds(blockpos$mutableblockpos)) {
+                if (!level.isClientSide() && !level.isInWorldBounds(blockpos$mutableblockpos)) {
                     Player player = context.getPlayer();
                     int j = level.getMaxBuildHeight();
                     if (player instanceof ServerPlayer && blockpos$mutableblockpos.getY() >= j) {

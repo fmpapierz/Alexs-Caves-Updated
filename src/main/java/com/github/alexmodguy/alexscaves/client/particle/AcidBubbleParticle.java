@@ -12,14 +12,14 @@ public class AcidBubbleParticle extends TextureSheetParticle {
 
     protected AcidBubbleParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
-        this.quadSize *= 0.9F + world.random.nextFloat() * 0.5F;
+        this.quadSize *= 0.9F + world.getRandom().nextFloat() * 0.5F;
         this.hasPhysics = true;
         this.xd = xSpeed;
         this.yd = ySpeed;
         this.zd = zSpeed;
         this.spriteSet = spriteSet;
         this.friction = 0.95F;
-        this.lifetime = 10 + world.random.nextInt(10);
+        this.lifetime = 10 + world.getRandom().nextInt(10);
     }
 
     public void tick() {

@@ -10,8 +10,8 @@ public class CaramelDropParticle extends TextureSheetParticle {
 
     protected CaramelDropParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
         super(world, x, y, z, xSpeed, ySpeed, zSpeed);
-        this.quadSize = 0.15F + world.random.nextFloat() * 0.05F;
-        this.lifetime = 8 + world.random.nextInt(8);
+        this.quadSize = 0.15F + world.getRandom().nextFloat() * 0.05F;
+        this.lifetime = 8 + world.getRandom().nextInt(8);
         this.sprites = sprites;
         this.setSpriteFromAge(this.sprites);
         this.friction = 0.6F;

@@ -23,12 +23,12 @@ public class FalloutParticle extends TextureSheetParticle {
         this.xd += xMotion;
         this.yd += yMotion;
         this.zd += zMotion;
-        initialColor = level.random.nextFloat() * 0.5F;
+        initialColor = level.getRandom().nextFloat() * 0.5F;
         this.rCol = initialColor;
         this.gCol = initialColor;
         this.bCol = initialColor;
         this.quadSize *= 0.75F + random.nextFloat() * 0.5F;
-        this.lifetime = (int) ((double) 30 / ((double) level.random.nextFloat() * 0.8D + 0.2D));
+        this.lifetime = (int) ((double) 30 / ((double) level.getRandom().nextFloat() * 0.8D + 0.2D));
         this.lifetime = Math.max(this.lifetime, 1);
         this.setSpriteFromAge(sprites);
         greenOff = this.random.nextFloat();

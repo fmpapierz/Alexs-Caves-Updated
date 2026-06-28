@@ -149,7 +149,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
         if (!this.isAfraid() && fearProgress > 0F) {
             fearProgress--;
         }
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (this.isDigging()) {
                 timeDigging++;
                 if (this.isLandNavigator) {
@@ -188,7 +188,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
             surfacePosition = calculateLightAbovePosition();
         }
         if (isDigging() && surfacePosition != null) {
-            if (level().isClientSide && isMoving()) {
+            if (level().isClientSide() && isMoving()) {
                 BlockState surfaceState = this.level().getBlockState(BlockPos.containing(surfacePosition).below());
                 BlockState onState = this.getBlockStateOn();
                 if (surfaceState.isSolid()) {
@@ -228,7 +228,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
                 BlockPos ground = BlockPos.containing(ACMath.getGroundBelowPosition(level(), new Vec3(Mth.floor(this.getX() + extraX), Mth.floor(this.getY() + extraY) + 2, Mth.floor(this.getZ() + extraZ))));
                 BlockState groundState = this.level().getBlockState(ground);
                 if (groundState.isSolid()) {
-                    if (level().isClientSide) {
+                    if (level().isClientSide()) {
                         level().addParticle(new BlockParticleOption(ParticleTypes.BLOCK, groundState), true, this.getX() + extraX, ground.getY() + extraY, this.getZ() + extraZ, motionX, motionY, motionZ);
                     }
                 }

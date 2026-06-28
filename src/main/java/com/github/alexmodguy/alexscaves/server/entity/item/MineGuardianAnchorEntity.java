@@ -50,7 +50,7 @@ public class MineGuardianAnchorEntity extends Entity {
         }
         this.move(MoverType.SELF, this.getDeltaMovement().scale(0.9F));
         this.setDeltaMovement(this.getDeltaMovement().multiply(0.9F, 0.9F, 0.9F));
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (guardian == null && this.tickCount > 20) {
                 this.remove(RemovalReason.DISCARDED);
             }
@@ -93,7 +93,7 @@ public class MineGuardianAnchorEntity extends Entity {
     }
 
     public Entity getGuardian() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             final UUID id = getGuardianUUID();
             return id == null ? null : ((ServerLevel) level()).getEntity(id);
         } else {

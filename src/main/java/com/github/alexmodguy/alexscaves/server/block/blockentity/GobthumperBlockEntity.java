@@ -44,7 +44,7 @@ public class GobthumperBlockEntity extends BlockEntity {
     }
 
     private void thumpTick(Level level) {
-        if(level.isClientSide){
+        if(level.isClientSide()){
             level.addAlwaysVisibleParticle(ACParticleRegistry.GOBTHUMPER.get(), true, this.getBlockPos().getX() + 0.5F, this.getBlockPos().getY() + 0.15F, this.getBlockPos().getZ() + 0.5F, particleColor, 0, 0);
             particleColor = (particleColor + 1) % 3;
         }else{

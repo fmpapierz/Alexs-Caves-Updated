@@ -50,7 +50,7 @@ public class CaveMapItem extends Item implements UpdatesStackTags {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack itemstack = player.getItemInHand(hand);
         if (!isLoading(itemstack) && !isFilled(itemstack)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 CompoundTag tag = getOrCreateCustomTag(itemstack);
                 UUID uuid;
                 if (!tag.contains("MapUUID")) {
@@ -110,7 +110,7 @@ public class CaveMapItem extends Item implements UpdatesStackTags {
 
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
         super.inventoryTick(stack, level, entity, i, held);
-        if (!level.isClientSide() && held && !isLoading(stack) && isFilled(stack) && (entity.tickCount + entity.getId()) % CHECK_REGEN_TICKS == 0 && entity instanceof Player) {
+        if (!level.isClientSide()() && held && !isLoading(stack) && isFilled(stack) && (entity.tickCount + entity.getId()) % CHECK_REGEN_TICKS == 0 && entity instanceof Player) {
             BlockPos biomePos = getBiomeBlockPos(stack);
             double xD = biomePos.getX() - entity.blockPosition().getX();
             double zD = biomePos.getZ() - entity.blockPosition().getZ();

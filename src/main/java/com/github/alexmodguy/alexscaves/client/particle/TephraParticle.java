@@ -24,8 +24,8 @@ public class TephraParticle extends TextureSheetParticle {
         this.yd = ySpeed;
         this.zd = zSpeed;
         this.setSize(0.5F, 0.5F);
-        this.quadSize = 1.0F + world.random.nextFloat() * 0.5F;
-        this.lifetime = 10 + world.random.nextInt(20);
+        this.quadSize = 1.0F + world.getRandom().nextFloat() * 0.5F;
+        this.lifetime = 10 + world.getRandom().nextInt(20);
         this.friction = 0.99F;
         this.spinning = spinning;
         if (spinning) {
@@ -94,8 +94,8 @@ public class TephraParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             TephraParticle particle = new TephraParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet, false);
-            particle.quadSize = 0.5F + worldIn.random.nextFloat() * 0.25F;
-            particle.lifetime = 10 + worldIn.random.nextInt(10);
+            particle.quadSize = 0.5F + worldIn.getRandom().nextFloat() * 0.25F;
+            particle.lifetime = 10 + worldIn.getRandom().nextInt(10);
             return particle;
         }
     }
@@ -110,8 +110,8 @@ public class TephraParticle extends TextureSheetParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
             TephraParticle particle = new TephraParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet, true);
-            particle.quadSize = 0.5F + worldIn.random.nextFloat() * 0.25F;
-            particle.lifetime = 20 + worldIn.random.nextInt(10);
+            particle.quadSize = 0.5F + worldIn.getRandom().nextFloat() * 0.25F;
+            particle.lifetime = 20 + worldIn.getRandom().nextInt(10);
             return particle;
         }
     }

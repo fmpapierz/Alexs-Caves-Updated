@@ -33,11 +33,11 @@ public class FloaterEntity extends Entity {
         }
         if (this.wasEyeInWater) {
             this.setDeltaMovement(this.getDeltaMovement().add(0.0D, 0.2D, 0.0D));
-            if (this.level().isClientSide) {
+            if (this.level().isClientSide()) {
                 Vec3 center = this.position();
                 this.level().addParticle(ParticleTypes.CURRENT_DOWN, center.x, center.y, center.z, 0, 0, 0);
             }
-        } else if (!level().isClientSide() && timeOutOfWater++ > 5) {
+        } else if (!level().isClientSide()() && timeOutOfWater++ > 5) {
             this.level().broadcastEntityEvent(this, (byte) 3);
             this.discard();
         }
@@ -89,7 +89,7 @@ public class FloaterEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
         } else {
             return InteractionResult.SUCCESS;
