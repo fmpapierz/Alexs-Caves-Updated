@@ -110,7 +110,7 @@ public class CaveMapItem extends Item implements UpdatesStackTags {
 
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
         super.inventoryTick(stack, level, entity, i, held);
-        if (!level.isClientSide()() && held && !isLoading(stack) && isFilled(stack) && (entity.tickCount + entity.getId()) % CHECK_REGEN_TICKS == 0 && entity instanceof Player) {
+        if (!level.isClientSide() && held && !isLoading(stack) && isFilled(stack) && (entity.tickCount + entity.getId()) % CHECK_REGEN_TICKS == 0 && entity instanceof Player) {
             BlockPos biomePos = getBiomeBlockPos(stack);
             double xD = biomePos.getX() - entity.blockPosition().getX();
             double zD = biomePos.getZ() - entity.blockPosition().getZ();

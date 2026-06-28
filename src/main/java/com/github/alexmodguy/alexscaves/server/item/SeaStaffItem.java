@@ -68,7 +68,7 @@ public class SeaStaffItem extends Item {
         if (!player.getAbilities().instabuild) {
             itemstack.hurtAndBreak(1, player, hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
     }
 
     public static Entity getClosestLookingAtEntityFor(Level level, Player player, double dist) {

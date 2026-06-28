@@ -26,7 +26,7 @@ public class FloaterItem extends Item {
             if(!player.isCreative()){
                 itemstack.shrink(1);
             }
-            return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+            return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
         }else{
             return InteractionResultHolder.pass(itemstack);
         }

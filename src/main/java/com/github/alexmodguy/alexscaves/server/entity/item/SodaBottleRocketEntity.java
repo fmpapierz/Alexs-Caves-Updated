@@ -196,7 +196,7 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
     protected void onHitBlock(BlockHitResult result) {
         BlockPos blockpos = new BlockPos(result.getBlockPos());
         this.level().getBlockState(blockpos).entityInside(this.level(), blockpos, this);
-        if (!this.level().isClientSide()() && this.hasExplosion()) {
+        if (!this.level().isClientSide() && this.hasExplosion()) {
             this.explode();
         }
 

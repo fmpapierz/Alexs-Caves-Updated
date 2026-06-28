@@ -33,6 +33,6 @@ public class InkBombItem extends Item {
         }
         player.awardStat(Stats.ITEM_USED.get(this));
         itemstack.consume(1, player);
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
     }
 }

@@ -82,7 +82,7 @@ public class SugarStaffItem extends Item {
             }
             itemstack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
     }
 
     @Override

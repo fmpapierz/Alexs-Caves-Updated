@@ -65,7 +65,7 @@ public class CandyCaneHookItem extends Item {
                         }
                         level.playSound(null, player.getX(), player.getY(), player.getZ(), ACSoundRegistry.CANDY_CANE_HOOK_REEL.get(), SoundSource.NEUTRAL, 1.0F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
                         player.gameEvent(GameEvent.ITEM_INTERACT_FINISH);
-                        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+                        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
                     }
                 }
             }

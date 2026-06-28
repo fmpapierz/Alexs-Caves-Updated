@@ -42,6 +42,6 @@ public class ThrownProjectileItem extends Item {
         if (!player.getAbilities().instabuild) {
             itemstack.shrink(1);
         }
-        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+        return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
     }
 }

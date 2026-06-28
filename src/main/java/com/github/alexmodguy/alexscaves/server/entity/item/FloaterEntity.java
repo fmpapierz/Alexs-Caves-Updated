@@ -37,7 +37,7 @@ public class FloaterEntity extends Entity {
                 Vec3 center = this.position();
                 this.level().addParticle(ParticleTypes.CURRENT_DOWN, center.x, center.y, center.z, 0, 0, 0);
             }
-        } else if (!level().isClientSide()() && timeOutOfWater++ > 5) {
+        } else if (!level().isClientSide() && timeOutOfWater++ > 5) {
             this.level().broadcastEntityEvent(this, (byte) 3);
             this.discard();
         }

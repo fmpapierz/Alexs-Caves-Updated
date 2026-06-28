@@ -64,7 +64,7 @@ public class QuarrySmasherItem extends Item {
                         }
                     }
                     player.awardStat(Stats.ITEM_USED.get(this));
-                    return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide()());
+                    return InteractionResultHolder.sidedSuccess(itemstack, level.isClientSide());
                 }
             } else {
                 return InteractionResultHolder.pass(itemstack);

@@ -185,7 +185,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
                 deathItems.remove(randomItem);
             }
         }
-        if (this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 45 && !this.level().isClientSide()() && !this.isRemoved()) {
+        if (this.getAnimation() == ANIMATION_DIE && this.getAnimationTick() > 45 && !this.level().isClientSide() && !this.isRemoved()) {
             this.level().broadcastEntityEvent(this, (byte)60);
             this.remove(Entity.RemovalReason.KILLED);
         }

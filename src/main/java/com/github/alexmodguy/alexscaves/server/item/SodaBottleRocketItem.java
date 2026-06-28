@@ -43,7 +43,7 @@ public class SodaBottleRocketItem extends Item {
                 }
             }
 
-            return InteractionResultHolder.sidedSuccess(playerIn.getItemInHand(handIn), worldIn.isClientSide()());
+            return InteractionResultHolder.sidedSuccess(playerIn.getItemInHand(handIn), worldIn.isClientSide());
         } else {
             return InteractionResultHolder.pass(playerIn.getItemInHand(handIn));
         }

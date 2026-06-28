@@ -317,7 +317,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                     level().addAlwaysVisibleParticle(ACParticleRegistry.LUXTRUCTOSAURUS_ASH.get(), true, this.getX(), this.getY(), this.getZ(), this.getId(), 0, 0);
                 }
             }
-            if (this.getAnimationTick() > 110 && !this.level().isClientSide()() & !this.isRemoved()) {
+            if (this.getAnimationTick() > 110 && !this.level().isClientSide() & !this.isRemoved()) {
                 if (!deathItems.isEmpty()) {
                     ItemStack currentStack = ItemStack.EMPTY;
                     while (!deathItems.isEmpty() || !currentStack.isEmpty()) {
