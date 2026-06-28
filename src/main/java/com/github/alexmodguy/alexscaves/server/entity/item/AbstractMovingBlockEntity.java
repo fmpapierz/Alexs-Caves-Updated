@@ -28,7 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class AbstractMovingBlockEntity extends Entity {
-    private static final EntityDataAccessor<CompoundTag> BLOCK_DATA_TAG = SynchedEntityData.defineId(AbstractMovingBlockEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> BLOCK_DATA_TAG = SynchedEntityData.defineId(AbstractMovingBlockEntity.class, com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry.COMPOUND_TAG.get());
     private List<MovingBlockData> data;
     private VoxelShape shape = null;
     private int placementCooldown = 40;
