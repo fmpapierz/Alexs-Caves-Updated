@@ -2,11 +2,12 @@ package com.github.alexmodguy.alexscaves.server.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -25,7 +26,7 @@ public class DepthGlassBlock extends TransparentBlock {
     public static final BooleanProperty SOUTH = BooleanProperty.create("south");
 
     protected DepthGlassBlock() {
-        super(Properties.of().mapColor(MapColor.METAL).friction(0.97F).strength(0.2F).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor(DepthGlassBlock::noOption).isSuffocating(DepthGlassBlock::noOption).isViewBlocking(DepthGlassBlock::noOption).emissiveRendering(DepthGlassBlock::yes));
+        super(Properties.of().mapColor(MapColor.METAL).friction(0.97F).strength(0.2F).sound(SoundType.GLASS).noOcclusion().isRedstoneConductor(DepthGlassBlock::noOption).isSuffocating(DepthGlassBlock::noOption).isViewBlocking(DepthGlassBlock::noOption).emissiveRendering((state) -> false));
         this.registerDefaultState(this.stateDefinition.any().setValue(UP, Boolean.valueOf(false))
                 .setValue(DOWN, Boolean.valueOf(false))
                 .setValue(EAST, Boolean.valueOf(false))
@@ -56,7 +57,7 @@ public class DepthGlassBlock extends TransparentBlock {
         return defaultBlockState().setValue(NORTH, northState.is(this)).setValue(NORTH, northState.is(this)).setValue(EAST, eastState.is(this)).setValue(SOUTH, southState.is(this)).setValue(WEST, westState.is(this)).setValue(UP, upState.is(this)).setValue(DOWN, downState.is(this));
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state2, LevelAccessor levelreader, BlockPos blockpos, BlockPos pos2) {
+    public BlockState updateShape(BlockState state, LevelReader levelreader, ScheduledTickAccess ticks, BlockPos blockpos, Direction direction, BlockPos pos2, BlockState state2, RandomSource random) {
         BlockPos n = blockpos.north();
         BlockPos e = blockpos.east();
         BlockPos s = blockpos.south();

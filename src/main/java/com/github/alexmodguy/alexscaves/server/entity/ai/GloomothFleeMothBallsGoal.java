@@ -38,7 +38,7 @@ public class GloomothFleeMothBallsGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return blockPos != null && this.gloomoth.distanceToSqr(blockPos.getCenter()) < 32;
+        return blockPos != null && this.gloomoth.distanceToSqr(Vec3.atCenterOf(blockPos)) < 32;
     }
 
     @Override
@@ -57,7 +57,7 @@ public class GloomothFleeMothBallsGoal extends Goal {
         super.tick();
         if(retreatTo == null || gloomoth.distanceToSqr(retreatTo) < 4){
             for (int i = 0; i < 15; i++) {
-                Vec3 vec3 = DefaultRandomPos.getPosAway(gloomoth, 32, 15, blockPos.getCenter());
+                Vec3 vec3 = DefaultRandomPos.getPosAway(gloomoth, 32, 15, Vec3.atCenterOf(blockPos));
                 if (vec3 != null) {
                     retreatTo = vec3;
                     break;

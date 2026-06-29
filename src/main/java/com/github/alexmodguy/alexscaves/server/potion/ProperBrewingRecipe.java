@@ -19,20 +19,8 @@ class ProperBrewingRecipe extends BrewingRecipe {
     public boolean isInput(@Nonnull ItemStack stack) {
         if (stack == null) {
             return false;
-        } else {
-            ItemStack[] matchingStacks = input.getItems();
-            if (matchingStacks.length == 0) {
-                return stack.isEmpty();
-            } else {
-                for (ItemStack itemstack : matchingStacks) {
-                    if (ItemStack.isSameItemSameComponents(itemstack, stack)) {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
         }
+        return input.test(stack);
     }
 
 }

@@ -44,7 +44,7 @@ public class HullbreakerPartEntity extends PartEntity<HullbreakerEntity> {
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         HullbreakerEntity parent = this.getParent();
         if (parent == null) {
             return InteractionResult.PASS;
@@ -53,7 +53,7 @@ public class HullbreakerPartEntity extends PartEntity<HullbreakerEntity> {
             if (player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 0));
             }
-            return parent.interact(player, hand);
+            return parent.interact(player, hand, location);
         }
     }
 
@@ -63,9 +63,9 @@ public class HullbreakerPartEntity extends PartEntity<HullbreakerEntity> {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@org.jetbrains.annotations.Nullable Entity other) {
         HullbreakerEntity parent = this.getParent();
-        return parent != null && parent.canBeCollidedWith();
+        return parent != null && parent.canBeCollidedWith(other);
     }
 
 

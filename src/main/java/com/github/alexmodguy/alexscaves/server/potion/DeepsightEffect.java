@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.server.potion;
 
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -28,10 +29,8 @@ public class DeepsightEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if (!entity.level().isClientSide()) {
-            return true;
-        }
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
+        // Server-side: max-duration tracking for the deepsight intensity ramp.
         MobEffectInstance instance = entity.getEffect(ACEffectRegistry.DEEPSIGHT);
         if (instance != null) {
             int duration = instance.getDuration();

@@ -2,9 +2,11 @@ package com.github.alexmodguy.alexscaves.server.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
@@ -29,7 +31,7 @@ public class AmbersolLightBlock extends Block {
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter getter, BlockPos blockPos) {
+    public boolean propagatesSkylightDown(BlockState state) {
         return true;
     }
 
@@ -54,21 +56,21 @@ public class AmbersolLightBlock extends Block {
     }
 
     public BlockPos getTopOfColumn(BlockPos current, LevelReader levelReader, Predicate<BlockState> predicate) {
-        while (current.getY() < levelReader.getMaxBuildHeight() && predicate.test(levelReader.getBlockState(current))) {
+        while (current.getY() < levelReader.getMaxY() && predicate.test(levelReader.getBlockState(current))) {
             current = current.above();
         }
         return current;
     }
 
     public BlockPos getTopOfColumnLight(BlockPos current, LevelReader levelReader) {
-        while (current.getY() < levelReader.getMaxBuildHeight() && testSkylight(levelReader, levelReader.getBlockState(current), current)) {
+        while (current.getY() < levelReader.getMaxY() && testSkylight(levelReader, levelReader.getBlockState(current), current)) {
             current = current.above();
         }
         return current;
     }
 
     public static boolean testSkylight(LevelReader levelReader, BlockState blockState, BlockPos current) {
-        return blockState.propagatesSkylightDown(levelReader, current);
+        return blockState.propagatesSkylightDown();
     }
 
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
@@ -76,18 +78,18 @@ public class AmbersolLightBlock extends Block {
         return level.getBlockState(top).is(ACBlockRegistry.AMBERSOL.get());
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        if (levelAccessor.getBlockState(blockPos.below()).getBlock() != this) {
-            BlockPos top = getTopOfColumn(blockPos, levelAccessor, state2 -> !state2.is(ACBlockRegistry.AMBERSOL.get()));
-            levelAccessor.scheduleTick(new BlockPos(top), ACBlockRegistry.AMBERSOL.get(), 3);
+        if (level.getBlockState(pos.below()).getBlock() != this) {
+            BlockPos top = getTopOfColumn(pos, level, state2 -> !state2.is(ACBlockRegistry.AMBERSOL.get()));
+            ticks.scheduleTick(new BlockPos(top), ACBlockRegistry.AMBERSOL.get(), 3);
         }
-        if (!state.canSurvive(levelAccessor, blockPos)) {
+        if (!state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
     }
 
 }

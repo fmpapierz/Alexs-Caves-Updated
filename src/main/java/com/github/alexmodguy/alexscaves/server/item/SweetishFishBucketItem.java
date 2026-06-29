@@ -12,10 +12,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.material.Fluid;
 
-import java.util.List;
-import java.util.function.Supplier;
+import java.util.function.Consumer;
 
 public class SweetishFishBucketItem extends ModFishBucketItem{
 
@@ -27,9 +27,9 @@ public class SweetishFishBucketItem extends ModFishBucketItem{
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, tooltip, flagIn);
-        tooltip.add(Component.translatable("item.alexscaves.sweetish_fish_bucket.desc_" + color.name().toLowerCase()).withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
+        tooltip.accept(Component.translatable("item.alexscaves.sweetish_fish_bucket.desc_" + color.name().toLowerCase()).withStyle(ChatFormatting.GRAY));
     }
 
     protected void addExtraAttributes(Entity entity, ItemStack stack) {

@@ -197,7 +197,8 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
     }
 
     private boolean isInAcid() {
-        return this.getFluidTypeHeight(ACFluidRegistry.ACID_FLUID_TYPE.get()) > 0;
+        return this.level().getFluidState(this.blockPosition()).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()
+                || this.level().getFluidState(BlockPos.containing(this.getX(), this.getEyeY(), this.getZ())).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
     }
 
     public void calculateEntityAnimation(boolean flying) {

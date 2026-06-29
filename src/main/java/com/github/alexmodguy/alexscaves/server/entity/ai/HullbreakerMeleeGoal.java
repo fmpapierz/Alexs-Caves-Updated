@@ -67,8 +67,9 @@ public class HullbreakerMeleeGoal extends Goal {
     private void checkAndDealDamage(LivingEntity target, float multiplier) {
         if (hullbreaker.hasLineOfSight(target) && hullbreaker.distanceTo(target) < hullbreaker.getBbWidth() + target.getBbWidth() + 5.0D) {
             float f = (float) hullbreaker.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
-            target.hurt(target.damageSources().mobAttack(hullbreaker), f);
-            target.knockback(0.8D + 0.5D * multiplier, hullbreaker.getX() - target.getX(), hullbreaker.getZ() - target.getZ());
+            net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(hullbreaker);
+            target.hurt(damageSource, f);
+            target.knockback(0.8D + 0.5D * multiplier, hullbreaker.getX() - target.getX(), hullbreaker.getZ() - target.getZ(), damageSource, f);
             Entity entity = target.getVehicle();
             if (entity != null) {
                 entity.setDeltaMovement(target.getDeltaMovement());
@@ -80,7 +81,7 @@ public class HullbreakerMeleeGoal extends Goal {
     private boolean tryAnimation(Animation animation) {
         if (hullbreaker.getAnimation() == IAnimatedEntity.NO_ANIMATION) {
             hullbreaker.setAnimation(animation);
-            if(hullbreaker.isInWaterOrBubble()){
+            if(hullbreaker.isInWater()){
                 hullbreaker.playSound(ACSoundRegistry.HULLBREAKER_ATTACK.get());
             }
             return true;

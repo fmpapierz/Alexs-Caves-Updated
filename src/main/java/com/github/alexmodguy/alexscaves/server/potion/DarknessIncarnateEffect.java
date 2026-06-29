@@ -3,7 +3,9 @@ package com.github.alexmodguy.alexscaves.server.potion;
 import com.github.alexmodguy.alexscaves.server.entity.util.DarknessIncarnateUserAccessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -26,7 +28,7 @@ public class DarknessIncarnateEffect extends MobEffect {
 
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
         toggleFlight(entity, true);
         if (entity.onGround()) {
             entity.setDeltaMovement(entity.getDeltaMovement().add(0, 0.1, 0));
@@ -116,7 +118,9 @@ public class DarknessIncarnateEffect extends MobEffect {
     public static boolean isInLight(LivingEntity living, int threshold) {
         BlockPos samplePos = living.getRootVehicle().blockPosition();
         int lightLevel = living.level().getBrightness(LightLayer.BLOCK, samplePos);
-        float timeOfDay = living.level().getTimeOfDay(1.0F); //night starts at 0.259 and ends at 0.74
+        double frac = Mth.frac((double) (living.level().getOverworldClockTime() % 24000L) / 24000.0 - 0.25);
+        double smooth = 0.5 - Math.cos(frac * Math.PI) / 2.0;
+        float timeOfDay = (float) ((frac * 2.0 + smooth) / 3.0); //night starts at 0.259 and ends at 0.74
         if (living.level().canSeeSky(samplePos) && (timeOfDay < 0.259 || timeOfDay > 0.74)) {
             lightLevel = 15;
         }

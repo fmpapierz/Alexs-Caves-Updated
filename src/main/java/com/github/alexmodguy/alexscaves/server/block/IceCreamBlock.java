@@ -9,6 +9,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,7 +48,7 @@ public class IceCreamBlock extends Block {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    protected BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState state1, RandomSource random) {
         return state.setValue(TYPE, getType(levelAccessor, blockPos));
     }
 
@@ -58,7 +60,7 @@ public class IceCreamBlock extends Block {
         blockStateBuilder.add(TYPE);
     }
 
-    public int getType(LevelAccessor levelAccessor, BlockPos iceCreamPos) {
+    public int getType(LevelReader levelAccessor, BlockPos iceCreamPos) {
         BlockState beneathState = levelAccessor.getBlockState(iceCreamPos.below());
         if (beneathState.is(this)) {
             return 0;
@@ -104,7 +106,7 @@ public class IceCreamBlock extends Block {
     }
 
     @Override
-    public VoxelShape getOcclusionShape(BlockState state, BlockGetter getter, BlockPos blockPos) {
+    protected VoxelShape getOcclusionShape(BlockState state) {
         return state.getValue(TYPE) == 2 ? DRIPPING_SHAPE : ABOVE_OCCLUDE_SHAPE;
     }
 }

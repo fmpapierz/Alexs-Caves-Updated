@@ -81,7 +81,7 @@ public class GumWormDestroyGobthumperGoal extends Goal {
                 entity.setBiting(true);
             }
             if(distance < 200.0F){
-                Vec3 wiggleExtraVec = gobthumperPos.getCenter().subtract(entity.position()).normalize().scale(0.1F);
+                Vec3 wiggleExtraVec = Vec3.atCenterOf(gobthumperPos).subtract(entity.position()).normalize().scale(0.1F);
                 entity.setDeltaMovement(entity.getDeltaMovement().add(wiggleExtraVec));
             }
         }else if(continueLeapFor > 0 && entity.isLeaping()){

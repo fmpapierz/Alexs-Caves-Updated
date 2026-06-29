@@ -87,7 +87,7 @@ public class RemoteDetonatorItem extends Item {
                     BlockState blockState = dimensionLevel.getBlockState(globalPos.pos());
                     if(blockState.is(ACTagRegistry.REMOTE_DETONATOR_ACTIVATES)){
                         blockState.onCaughtFire(dimensionLevel, globalPos.pos(), Direction.UP, player);
-                        if(player.distanceToSqr(globalPos.pos().getCenter()) > 1000){
+                        if(player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(globalPos.pos())) > 1000){
                             ACAdvancementTriggerRegistry.REMOTE_DETONATION.get().triggerForEntity(player);
                         }
                         tag.remove("BombDimension");
@@ -104,10 +104,10 @@ public class RemoteDetonatorItem extends Item {
 
 
     private static void loadChunksAround(ServerLevel serverLevel, UUID ticket, BlockPos center, boolean load){
-        ChunkPos chunkPos = new ChunkPos(center);
+        ChunkPos chunkPos = ChunkPos.containing(center);
         for(int i = -1; i <= 1; i++){
             for(int j = -1; j <= 1; j++){
-                TICKET_CONTROLLER.forceChunk(serverLevel, center, chunkPos.x + i, chunkPos.z + j, load, true);
+                TICKET_CONTROLLER.forceChunk(serverLevel, center, chunkPos.x() + i, chunkPos.z() + j, load, true);
             }
         }
     }

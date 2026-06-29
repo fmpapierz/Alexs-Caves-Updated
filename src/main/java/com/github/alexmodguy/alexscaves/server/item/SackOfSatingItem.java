@@ -31,22 +31,22 @@ public class SackOfSatingItem extends Item {
 
     public static int getHunger(ItemStack itemStack) {
         CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getInt("HungerValue");
+        return compoundtag.getIntOr("HungerValue", 0);
     }
 
     public static boolean isChewing(ItemStack itemStack, long gameTimeIn) {
         CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.contains("ChewTimestamp") && gameTimeIn - compoundtag.getLong("ChewTimestamp") < 30;
+        return compoundtag.contains("ChewTimestamp") && gameTimeIn - compoundtag.getLongOr("ChewTimestamp", 0L) < 30;
     }
 
     public static boolean isExploding(ItemStack itemStack) {
         CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.getBoolean("Exploding");
+        return compoundtag.getBooleanOr("Exploding", false);
     }
 
     public static long getFeedTimestamp(ItemStack itemStack) {
         CompoundTag compoundtag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        return compoundtag.contains("FeedTimestamp") ? compoundtag.getLong("FeedTimestamp") : -1;
+        return compoundtag.contains("FeedTimestamp") ? compoundtag.getLongOr("FeedTimestamp", -1L) : -1L;
     }
 
     public static void setHunger(ItemStack stack, int hunger) {
@@ -90,13 +90,14 @@ public class SackOfSatingItem extends Item {
                 }
                 int wholeHunger = calculateWholeStackHungerValue(foodStack, player);
                 setHunger(sackStack, getHunger(sackStack) + wholeHunger);
-                ItemStack containerItem = foodStack.getItem().getCraftingRemainingItem() != null ? new ItemStack(foodStack.getItem().getCraftingRemainingItem(), foodStack.getCount()) : ItemStack.EMPTY;
+                ItemStackTemplate craftingRemainder = foodStack.getItem().getCraftingRemainder();
+                ItemStack containerItem = craftingRemainder != null ? craftingRemainder.withCount(foodStack.getCount()).create() : ItemStack.EMPTY;
                 if(!containerItem.isEmpty() && containerItem.is(Items.BOWL)){
                     if(!player.addItem(containerItem)){
                         player.drop(containerItem, false);
                     }
                 }
-                if(foodStack.getItem() instanceof HoneyBottleItem || foodStack.getItem() instanceof DrinkableBottledItem){
+                if(foodStack.is(Items.HONEY_BOTTLE) || foodStack.getItem() instanceof DrinkableBottledItem){
                     ItemStack bowlStack = new ItemStack(Items.GLASS_BOTTLE, foodStack.getCount());
                     if(!player.addItem(bowlStack)){
                         player.drop(bowlStack, false);
@@ -110,11 +111,11 @@ public class SackOfSatingItem extends Item {
         }
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
+    public void inventoryTick(ItemStack stack, net.minecraft.server.level.ServerLevel level, Entity entity, @javax.annotation.Nullable net.minecraft.world.entity.EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
         int hungerValue = getHunger(stack);
         long timestamp = getFeedTimestamp(stack);
-        if(!level.isClientSide() && hungerValue > 0 && entity instanceof Player player && !player.getAbilities().invulnerable && player.tickCount % 100 == 0 && player.canEat(false) && (timestamp == -1 || player.level().getGameTime() - timestamp > 40)){
+        if(hungerValue > 0 && entity instanceof Player player && !player.getAbilities().invulnerable && player.tickCount % 100 == 0 && player.canEat(false) && (timestamp == -1 || player.level().getGameTime() - timestamp > 40)){
             player.getFoodData().eat(1, 0.05F);
             setHunger(stack, hungerValue - 1);
             setFeedTimestamp(stack, player.level().getGameTime());
@@ -125,8 +126,8 @@ public class SackOfSatingItem extends Item {
             level.playSound((Player)null, entity.getX(), entity.getY(), entity.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.5F, level.getRandom().nextFloat() * 0.3F + 1.3F);
         }
         if(isExploding(stack)){
-            if(!level.isClientSide()){
-                NuclearExplosionEntity explosion = ACEntityRegistry.NUCLEAR_EXPLOSION.get().create(level);
+            {
+                NuclearExplosionEntity explosion = ACEntityRegistry.NUCLEAR_EXPLOSION.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 explosion.setPos(entity.position().add(0, 4, 0));
                 explosion.setSize(0.5F);
                 explosion.setIntentionalGameDesign(true);
@@ -138,7 +139,7 @@ public class SackOfSatingItem extends Item {
     }
 
      public static int calculateWholeStackHungerValue(ItemStack foodStack, LivingEntity eater){
-        FoodProperties foodProperties = foodStack.getFoodProperties(eater);
+        FoodProperties foodProperties = foodStack.get(DataComponents.FOOD);
         if(foodProperties != null && !foodStack.is(ACTagRegistry.RESTRICTED_FROM_SACK_OF_SATING)){
             return foodProperties.nutrition() * foodStack.getCount();
         }

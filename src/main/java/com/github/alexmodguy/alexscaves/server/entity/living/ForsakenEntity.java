@@ -85,7 +85,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
     private int destroyBlocksTick = 10;
 
     public static final TargetingConditions.Selector TARGETING = (mob, level) -> {
-        return !mob.getType().is(ACTagRegistry.FORSAKEN_IGNORES);
+        return !mob.is(ACTagRegistry.FORSAKEN_IGNORES);
     };
 
     public ForsakenEntity(EntityType entityType, Level level) {
@@ -506,7 +506,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
     }
 
     public float getSonicDamageAgainst(LivingEntity target) {
-        return target.getType().is(ACTagRegistry.WEAK_TO_FORSAKEN_SONIC_ATTACK) ? 45.0F : 4.0F;
+        return target.is(ACTagRegistry.WEAK_TO_FORSAKEN_SONIC_ATTACK) ? 45.0F : 4.0F;
     }
 
     public float getStepHeight() {

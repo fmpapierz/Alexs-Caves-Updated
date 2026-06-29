@@ -17,6 +17,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -43,7 +45,7 @@ public class VolcanicCoreBlock extends BaseEntityBlock {
             return 8;
         }).strength(55.0F, 1200.0F).isValidSpawn((state, getter, pos, entityType) -> {
             return entityType.fireImmune();
-        }).hasPostProcess((state, getter, pos) -> true).emissiveRendering((state, getter, pos) -> true).sound(ACSoundTypes.FLOOD_BASALT));
+        }).postProcess((state, getter, pos) -> pos).emissiveRendering((state) -> true).sound(ACSoundTypes.FLOOD_BASALT));
     }
 
     public void stepOn(Level level, BlockPos blockPos, BlockState blockState, Entity entity) {
@@ -57,12 +59,12 @@ public class VolcanicCoreBlock extends BaseEntityBlock {
         super.stepOn(level, blockPos, blockState, entity);
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState blockState, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState blockState, RandomSource random) {
         if (!this.scanForLava(levelAccessor, blockPos)) {
-            levelAccessor.scheduleTick(blockPos, this, 60 + levelAccessor.getRandom().nextInt(40));
+            ticks.scheduleTick(blockPos, this, 60 + random.nextInt(40));
         }
 
-        return super.updateShape(state, direction, blockState, levelAccessor, blockPos, blockPos1);
+        return super.updateShape(state, levelAccessor, ticks, blockPos, direction, blockPos1, blockState, random);
     }
 
     public void tick(BlockState state, ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {

@@ -7,8 +7,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -36,7 +38,7 @@ public class MothBallBlock extends Block implements SimpleWaterloggedBlock {
     public static final IntegerProperty BALLS = IntegerProperty.create("balls", 1, 5);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public MothBallBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).noCollission().strength(0.5F).sound(ACSoundTypes.MOTH_BALL));
+        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_GRAY).noCollision().strength(0.5F).sound(ACSoundTypes.MOTH_BALL));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(BALLS, 1));
     }
 
@@ -46,14 +48,14 @@ public class MothBallBlock extends Block implements SimpleWaterloggedBlock {
         return belowState.isFaceSturdy(level, pos.below(), Direction.UP, SupportType.FULL);
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    protected BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState state1, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
         }
         if(!state.canSurvive(levelAccessor, blockPos)){
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1);
+        return super.updateShape(state, levelAccessor, ticks, blockPos, direction, blockPos1, state1, random);
     }
 
     public VoxelShape getShape(BlockState state, BlockGetter worldIn, BlockPos pos, CollisionContext context) {

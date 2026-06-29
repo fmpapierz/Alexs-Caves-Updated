@@ -93,6 +93,11 @@ public class WaveEntity extends Entity {
         return (prevSlamProgress + (slamProgress - prevSlamProgress) * partialTicks) * 0.1F;
     }
 
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
+    }
+
     protected void readAdditionalSaveData(ValueInput input) {
         this.ownerUUID = input.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
         input.getInt("Lifespan").ifPresent(value -> this.setLifespan(value));

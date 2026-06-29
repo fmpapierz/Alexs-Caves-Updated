@@ -76,7 +76,7 @@ public class BurrowingArrowEntity extends AbstractArrow {
             if (miningTime % 8 == 0) {
                 this.playSound(state.getSoundType().getHitSound());
             }
-            Vec3 centerOf = hitPos.getCenter().subtract(this.position());
+            Vec3 centerOf = Vec3.atCenterOf(hitPos).subtract(this.position());
             if (miningTime++ > hardness) {
                 this.level().destroyBlock(hitPos, true);
                 this.setDugBlockCount(this.getDugBlockCount() + 1);

@@ -5,6 +5,8 @@ import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRe
 import com.github.alexmodguy.alexscaves.server.block.blockentity.TeslaBulbBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.DyeColor;
@@ -42,7 +44,7 @@ public class TeslaBulbBlock extends BaseEntityBlock implements SimpleWaterlogged
     public static final VoxelShape SHAPE_UP = Block.box(3, 1, 3, 11, 15, 11);
 
     public TeslaBulbBlock() {
-        super(Properties.of().mapColor(DyeColor.WHITE).strength(3.0F, 10.0F).sound(SoundType.GLASS).lightLevel((i) -> 15).emissiveRendering((state, level, pos) -> true));
+        super(Properties.of().mapColor(DyeColor.WHITE).strength(3.0F, 10.0F).sound(SoundType.GLASS).lightLevel((i) -> 15).emissiveRendering((state) -> true));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(DOWN, Boolean.valueOf(false)));
     }
 
@@ -88,11 +90,11 @@ public class TeslaBulbBlock extends BaseEntityBlock implements SimpleWaterlogged
 
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState state1, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
         }
-        return state.canSurvive(levelAccessor, blockPos) ? super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1) : Blocks.AIR.defaultBlockState();
+        return state.canSurvive(levelAccessor, blockPos) ? super.updateShape(state, levelAccessor, ticks, blockPos, direction, blockPos1, state1, random) : Blocks.AIR.defaultBlockState();
     }
 
 

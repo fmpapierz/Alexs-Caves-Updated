@@ -57,7 +57,7 @@ public class UnderzealotMeleeGoal extends Goal {
         if (entity.hasLineOfSight(target) && entity.distanceTo(target) < entity.getBbWidth() + target.getBbWidth() + 1.0D) {
             float f = (float) entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
             target.hurt(target.damageSources().mobAttack(entity), f);
-            target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ());
+            target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ(), target.damageSources().mobAttack(entity), 0.0F);
             shouldBurrow = entity.level().getRandom().nextBoolean();
             Entity vehicle = target.getVehicle();
             if (vehicle != null) {

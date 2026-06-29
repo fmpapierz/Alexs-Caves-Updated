@@ -7,7 +7,6 @@ import com.github.alexmodguy.alexscaves.server.misc.ACDamageTypes;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,11 +14,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableProjectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.*;
 
 import java.util.ArrayList;
@@ -72,7 +74,6 @@ public class GumballEntity extends ThrowableProjectile {
         builder.define(EXPLOSIVE, false);
     }
 
-    @Override
     public void lerpTo(double x, double y, double z, float yr, float xr, int steps) {
         this.lx = x;
         this.ly = y;
@@ -84,10 +85,10 @@ public class GumballEntity extends ThrowableProjectile {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 
@@ -278,7 +279,7 @@ public class GumballEntity extends ThrowableProjectile {
         }
         if(splitsOnHit()){
             for(int i = 0; i < 3; i++){
-                GumballEntity gumballEntity = ACEntityRegistry.GUMBALL.get().create(level());
+                GumballEntity gumballEntity = ACEntityRegistry.GUMBALL.get().create(level(), EntitySpawnReason.MOB_SUMMONED);
                 Vec3 vec3 = this.getDeltaMovement().normalize();
                 float f = -((float) Mth.atan2(vec3.x, vec3.z)) * 180.0F / (float) Math.PI;
                 Vec3 vec31 = new Vec3(0, 0, this.isExplosive() ? 0.7F : 1.5F).yRot((float) -Math.toRadians(f + 30.0F - 30.0F * i));
@@ -295,14 +296,14 @@ public class GumballEntity extends ThrowableProjectile {
         }
     }
 
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        super.addAdditionalSaveData(compoundTag);
-        compoundTag.putInt("Color", this.getColor());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putInt("Color", this.getColor());
     }
 
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        super.readAdditionalSaveData(compoundTag);
-        this.setColor(compoundTag.getInt("Color"));
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setColor(input.getIntOr("Color", 0));
     }
 
     public float getExplodeProgress(float partialTicks) {

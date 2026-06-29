@@ -12,6 +12,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -56,7 +58,6 @@ public class TeslaBulbBlockEntity extends BlockEntity {
             } else if (entity.explodeProgress % 1.0F == 0) {
                 if (entity.dummyBolt == null) {
                     entity.dummyBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
-                    entity.dummyBolt.setDamage(1);
                     entity.dummyBolt.setVisualOnly(true);
                 }
                 BlockPos min = blockPos.offset(-5, -5, -5);
@@ -78,7 +79,6 @@ public class TeslaBulbBlockEntity extends BlockEntity {
                     AABB aabb = new AABB(entity.lightningPos.subtract(1, 1, 1), entity.lightningPos.add(1, 1, 1));
                     if (entity.dummyBolt == null) {
                         entity.dummyBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
-                        entity.dummyBolt.setDamage(1);
                         entity.dummyBolt.setVisualOnly(true);
                     }
                     for (LivingEntity entity1 : level.getEntitiesOfClass(LivingEntity.class, aabb)) {
@@ -116,15 +116,15 @@ public class TeslaBulbBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.exploding = tag.getBoolean("Exploding");
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.exploding = input.getBooleanOr("Exploding", false);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("Exploding", this.exploding);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putBoolean("Exploding", this.exploding);
     }
 
     public float getExplodeProgress(float partialTicks) {

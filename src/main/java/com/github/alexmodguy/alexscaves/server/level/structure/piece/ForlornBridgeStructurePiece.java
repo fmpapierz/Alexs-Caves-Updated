@@ -42,10 +42,10 @@ public class ForlornBridgeStructurePiece extends StructurePiece {
 
     public ForlornBridgeStructurePiece(CompoundTag tag) {
         super(ACStructurePieceRegistry.FORLORN_BRIDGE.get(), tag);
-        this.bridgePos = new BlockPos(tag.getInt("TPX"), tag.getInt("TPY"), tag.getInt("TPZ"));
-        this.sectionId = tag.getInt("Section");
-        this.maxSections = tag.getInt("MaxSections");
-        this.direction = Direction.from2DDataValue(tag.getInt("Direction"));
+        this.bridgePos = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
+        this.sectionId = tag.getIntOr("Section", 0);
+        this.maxSections = tag.getIntOr("MaxSections", 0);
+        this.direction = Direction.from2DDataValue(tag.getIntOr("Direction", 0));
     }
 
     public ForlornBridgeStructurePiece(StructurePieceSerializationContext structurePieceSerializationContext, CompoundTag tag) {
@@ -131,7 +131,7 @@ public class ForlornBridgeStructurePiece extends StructurePiece {
     private void buildBeam(WorldGenLevel level, BlockPos below) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         pos.set(below);
-        while (!checkedGetBlock(level, pos).isSolid() && pos.getY() > level.getMinBuildHeight()) {
+        while (!checkedGetBlock(level, pos).isSolid() && pos.getY() > level.getMinY()) {
             checkedSetBlock(level, pos, Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
             pos.move(0, -1, 0);
         }
@@ -140,10 +140,10 @@ public class ForlornBridgeStructurePiece extends StructurePiece {
     private void buildChain(WorldGenLevel level, BlockPos above) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         pos.set(above);
-        if (level.canSeeSky(pos) || level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, above.getX(), above.getZ()) >= level.getMaxBuildHeight()) {
+        if (level.canSeeSky(pos) || level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, above.getX(), above.getZ()) >= level.getMaxY()) {
             return;
         }
-        while (!checkedGetBlock(level, pos).isSolid() && pos.getY() < level.getMaxBuildHeight() && !level.canSeeSky(pos)) {
+        while (!checkedGetBlock(level, pos).isSolid() && pos.getY() < level.getMaxY() && !level.canSeeSky(pos)) {
             checkedSetBlock(level, pos, Blocks.CHAIN.defaultBlockState());
             pos.move(0, 1, 0);
         }

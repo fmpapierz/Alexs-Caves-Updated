@@ -31,7 +31,7 @@ public class SweetPuffFeature extends Feature<NoneFeatureConfiguration> {
         pillar.set(below);
         for (int i = 0; i < 3 + randomsource.nextInt(3); i++) {
             BlockPos offset = below.offset(randomsource.nextInt(8) - 4, 1, randomsource.nextInt(8) - 4);
-            while (level.isEmptyBlock(offset) && offset.getY() > level.getMinBuildHeight()) {
+            while (level.isEmptyBlock(offset) && offset.getY() > level.getMinY()) {
                 offset = offset.below();
             }
             if (level.getBlockState(offset).isFaceSturdy(level, offset, Direction.UP) && level.getBlockState(offset).is(ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get()) && level.isEmptyBlock(offset.above())) {

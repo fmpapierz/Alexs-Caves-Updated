@@ -69,9 +69,9 @@ public class CaveInfoItem extends Item {
         int color = ACBiomeRegistry.getBiomeTabletColor(biomeResourceKey);
         if (color == -1) {
             if (level != null) {
-                Registry<Biome> registry = level.registryAccess().registry(Registries.BIOME).orElse(null);
-                if (registry != null && registry.getHolder(biomeResourceKey).isPresent()) {
-                    return ConversionCrucibleBlockEntity.calculateBiomeColor(registry.getHolder(biomeResourceKey));
+                Registry<Biome> registry = level.registryAccess().lookup(Registries.BIOME).orElse(null);
+                if (registry != null && registry.get(biomeResourceKey).isPresent()) {
+                    return ConversionCrucibleBlockEntity.calculateBiomeColor(registry.get(biomeResourceKey));
                 }
             }
             return 0;
@@ -84,14 +84,14 @@ public class CaveInfoItem extends Item {
         ItemStack itemstack = player.getItemInHand(hand);
         ResourceKey<Biome> biomeResourceKey = getCaveBiome(itemstack);
         if(itemstack.is(ACItemRegistry.CAVE_CODEX.get()) && biomeResourceKey != null){
-            String biomeStr = biomeResourceKey.location().toString();
+            String biomeStr = biomeResourceKey.identifier().toString();
             CaveBookProgress progress = CaveBookProgress.getCaveBookProgress(player);
             if(progress.unlockNextFor(biomeStr)){
                 player.swing(hand);
                 if(!level.isClientSide()){
                     CaveBookProgress.saveCaveBookProgress(progress, player);
                     CaveBookProgress.Subcategory subcategory = progress.getLastUnlockedCategory(biomeStr);
-                    Component biomeTitle = Component.translatable("biome." + biomeResourceKey.location().toString().replace(":", "."));
+                    Component biomeTitle = Component.translatable("biome." + biomeResourceKey.identifier().toString().replace(":", "."));
                     if(AlexsCaves.COMMON_CONFIG.onlyOneResearchNeeded.get()){
                         player.displayClientMessage(Component.translatable("item.alexscaves.cave_codex.add_all", biomeTitle), true);
                     }else{
@@ -127,7 +127,7 @@ public class CaveInfoItem extends Item {
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         ResourceKey<Biome> biomeResourceKey = getCaveBiome(stack);
         if (biomeResourceKey != null && !this.hideCaveId) {
-            String biomeName = "biome." + biomeResourceKey.location().toString().replace(":", ".");
+            String biomeName = "biome." + biomeResourceKey.identifier().toString().replace(":", ".");
             tooltip.accept(Component.translatable(biomeName).withStyle(ChatFormatting.GRAY));
         }
         super.appendHoverText(stack, context, display, tooltip, flagIn);

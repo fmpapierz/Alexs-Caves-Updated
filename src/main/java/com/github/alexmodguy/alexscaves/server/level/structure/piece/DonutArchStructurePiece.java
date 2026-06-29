@@ -56,11 +56,11 @@ public class DonutArchStructurePiece extends StructurePiece {
 
     public DonutArchStructurePiece(CompoundTag tag) {
         super(ACStructurePieceRegistry.DONUT_ARCH.get(), tag);
-        this.centerPos = new BlockPos(tag.getInt("CX"), tag.getInt("CY"), tag.getInt("CZ"));
-        this.chunkCorner = new BlockPos(tag.getInt("TPX"), tag.getInt("TPY"), tag.getInt("TPZ"));
-        this.direction = Direction.from2DDataValue(tag.getInt("Direction"));
-        this.width = tag.getDouble("Width");
-        this.frostingType = tag.getInt("FrostingType");
+        this.centerPos = new BlockPos(tag.getIntOr("CX", 0), tag.getIntOr("CY", 0), tag.getIntOr("CZ", 0));
+        this.chunkCorner = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
+        this.direction = Direction.from2DDataValue(tag.getIntOr("Direction", 0));
+        this.width = tag.getDoubleOr("Width", 0.0D);
+        this.frostingType = tag.getIntOr("FrostingType", 0);
     }
 
     public DonutArchStructurePiece(StructurePieceSerializationContext structurePieceSerializationContext, CompoundTag tag) {
@@ -68,7 +68,7 @@ public class DonutArchStructurePiece extends StructurePiece {
     }
 
     private static BoundingBox createBoundingBox(BlockPos origin, Direction direction) {
-        ChunkPos chunkPos = new ChunkPos(origin);
+        ChunkPos chunkPos = ChunkPos.containing(origin);
         return new BoundingBox(chunkPos.getMinBlockX(), origin.getY() - 2, chunkPos.getMinBlockZ(), chunkPos.getMaxBlockX(), origin.getY() + 16, chunkPos.getMaxBlockZ());
     }
 
@@ -106,7 +106,7 @@ public class DonutArchStructurePiece extends StructurePiece {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = 15; y >= 0; y--) {
-                    pos.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinBuildHeight(), level.getMaxBuildHeight()), cornerZ + z);
+                    pos.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinY(), level.getMaxY()), cornerZ + z);
                     double forwardsNoise1 = (ACMath.sampleNoise2D(direction.getAxis() == Direction.Axis.X ? pos.getZ() : pos.getX(), pos.getY(), 20) + 1.0D) * 0.5D;
                     double length = 15 - 4 * forwardsNoise1;
                     double frostingNoise = (ACMath.sampleNoise2D(direction.getAxis() == Direction.Axis.X ? pos.getZ() : pos.getX(), pos.getY(), 10) + 1.0D) * 0.5D;

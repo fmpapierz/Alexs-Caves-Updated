@@ -185,7 +185,7 @@ public class LicowitchAttackGoal extends Goal {
         if (!flag) {
             Vec3 ground = ACMath.getGroundBelowPosition(licowitch.level(), licowitch.getEyePosition());
             Vec3 groundThere = ACMath.getGroundBelowPosition(target.level(), target.getEyePosition());
-            SugarStaffHexEntity sugarStaffHexEntity = ACEntityRegistry.SUGAR_STAFF_HEX.get().create(licowitch.level());
+            SugarStaffHexEntity sugarStaffHexEntity = ACEntityRegistry.SUGAR_STAFF_HEX.get().create(licowitch.level(), EntitySpawnReason.MOB_SUMMONED);
             sugarStaffHexEntity.setOwner(licowitch);
             sugarStaffHexEntity.setPos(ground.x, groundThere.y, ground.z);
             Vec3 delta = groundThere.subtract(ground);

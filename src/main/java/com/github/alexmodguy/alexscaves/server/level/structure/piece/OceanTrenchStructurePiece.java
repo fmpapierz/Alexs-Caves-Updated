@@ -59,9 +59,9 @@ public class OceanTrenchStructurePiece extends AbstractCaveGenerationStructurePi
                 int carveZ = cornerZ + z;
                 int priorHeight = getSeafloorHeight(level, carveX, carveZ);
                 float seaFloorExtra = (1.0F + ACMath.sampleNoise2D(carveX - 800, carveZ - 212, 20)) * 5;
-                int minY = (int) (level.getMinBuildHeight() + 2 + seaFloorExtra);
+                int minY = (int) (level.getMinY() + 2 + seaFloorExtra);
                 for (int y = priorHeight + 3; y >= minY; y--) {
-                    carve.set(carveX, Mth.clamp(y, minY, level.getMaxBuildHeight()), carveZ);
+                    carve.set(carveX, Mth.clamp(y, minY, level.getMaxY()), carveZ);
                     if (carve.getY() > seaLevel - 2) {
                         continue;
                     }
@@ -86,7 +86,7 @@ public class OceanTrenchStructurePiece extends AbstractCaveGenerationStructurePi
                         carveCliff.move(direction);
                         BlockState state = level.getBlockState(carveCliff.atY(holeCenter.getY()));
                         if (!shouldDig(level, carveCliff, seaLevel, priorHeight)  && !state.is(ACTagRegistry.TRENCH_GENERATION_IGNORES) && !state.getFluidState().is(Fluids.WATER)) {
-                            BlockPos.MutableBlockPos wallPos = new BlockPos.MutableBlockPos(carveCliff.getX(), level.getMinBuildHeight() + 1, carveCliff.getZ());
+                            BlockPos.MutableBlockPos wallPos = new BlockPos.MutableBlockPos(carveCliff.getX(), level.getMinY() + 1, carveCliff.getZ());
                             boolean seaMountBeneath = false;
                             while (wallPos.getY() < priorHeight - 2) {
                                 wallPos.move(0, 1, 0);

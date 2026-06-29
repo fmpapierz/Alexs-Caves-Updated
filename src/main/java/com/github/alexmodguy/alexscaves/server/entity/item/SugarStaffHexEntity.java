@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.living.CaramelCubeEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.LicowitchEntity;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -105,23 +107,24 @@ public class SugarStaffHexEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        if (compoundTag.contains("DespawnsIn")) {
-            this.despawnsIn = compoundTag.getInt("DespawnsIn");
-        }
-        this.setLifespan(compoundTag.getInt("Lifespan"));
-        if (compoundTag.hasUUID("Owner")) {
-            this.ownerUUID = compoundTag.getUUID("Owner");
-        }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.despawnsIn = input.getIntOr("DespawnsIn", this.despawnsIn);
+        this.setLifespan(input.getIntOr("Lifespan", this.getLifespan()));
+        this.ownerUUID = input.read("Owner", UUIDUtil.CODEC).orElse(null);
     }
 
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putInt("DespawnsIn", this.despawnsIn);
-        compoundTag.putInt("Lifespan", this.getLifespan());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("DespawnsIn", this.despawnsIn);
+        output.putInt("Lifespan", this.getLifespan());
         if (this.ownerUUID != null) {
-            compoundTag.putUUID("Owner", this.ownerUUID);
+            output.store("Owner", UUIDUtil.CODEC, this.ownerUUID);
         }
     }
 
@@ -129,9 +132,11 @@ public class SugarStaffHexEntity extends Entity {
         AABB bashBox = this.getBoundingBox();
         for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, bashBox)) {
             if (!isAlliedTo(entity) && entity.distanceTo(this) <= 4.0F && (owner != null && !entity.is(owner) && (!(owner instanceof LicowitchEntity) && !entity.isAlliedTo(owner) || owner instanceof LicowitchEntity licowitch && !licowitch.isFriendlyFire(entity)))) {
-                entity.hurt(this.damageSources().indirectMagic(this, owner), finalExplosion ? 6.0F : 1.0F);
+                DamageSource hexSource = this.damageSources().indirectMagic(this, owner);
+                float hexDamage = finalExplosion ? 6.0F : 1.0F;
+                entity.hurt(hexSource, hexDamage);
                 if(finalExplosion){
-                    entity.knockback(0.9F, this.getX() - entity.getX(), this.getZ() - entity.getZ());
+                    entity.knockback(0.9F, this.getX() - entity.getX(), this.getZ() - entity.getZ(), hexSource, hexDamage);
                 }
             }
         }

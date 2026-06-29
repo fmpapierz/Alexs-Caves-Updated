@@ -36,7 +36,7 @@ public class AcidVentFeature extends Feature<NoneFeatureConfiguration> {
     private static void drawVent(WorldGenLevel level, BlockPos ventBottom, RandomSource randomsource) {
         int height = randomsource.nextInt(4) + 2;
         int acidCount = 0;
-        while ((!level.getFluidState(ventBottom).isEmpty() || !level.getBlockState(ventBottom).isAir()) && ventBottom.getY() < level.getMaxBuildHeight() - height) {
+        while ((!level.getFluidState(ventBottom).isEmpty() || !level.getBlockState(ventBottom).isAir()) && ventBottom.getY() < (level.getMaxY() + 1) - height) {
             ventBottom = ventBottom.above();
             acidCount++;
             if (acidCount >= 3) {

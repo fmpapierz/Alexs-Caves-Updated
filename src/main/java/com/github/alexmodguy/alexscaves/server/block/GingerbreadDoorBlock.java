@@ -17,7 +17,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,8 +67,8 @@ public class GingerbreadDoorBlock extends Block {
         }
     }
 
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState state, LevelAccessor levelAccessor, BlockPos otherPos, BlockPos blockPos) {
-        return !blockState.canSurvive(levelAccessor, otherPos) ? Blocks.AIR.defaultBlockState() : super.updateShape(blockState, direction, state, levelAccessor, otherPos, blockPos);
+    protected BlockState updateShape(BlockState blockState, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos otherPos, Direction direction, BlockPos blockPos, BlockState state, RandomSource random) {
+        return !blockState.canSurvive(levelAccessor, otherPos) ? Blocks.AIR.defaultBlockState() : super.updateShape(blockState, levelAccessor, ticks, otherPos, direction, blockPos, state, random);
     }
 
     public boolean isPathfindable(BlockState blockState, BlockGetter getter, BlockPos blockPos, PathComputationType type) {
@@ -134,7 +136,7 @@ public class GingerbreadDoorBlock extends Block {
         level.setBlock(blockPos, blockState, 10);
         this.playSound(player, level, blockPos, blockState.getValue(OPEN));
         level.gameEvent(player, this.isOpen(blockState) ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, blockPos);
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     public boolean isOpen(BlockState state) {

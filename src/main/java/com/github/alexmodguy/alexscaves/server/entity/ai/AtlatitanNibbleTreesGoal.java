@@ -112,7 +112,7 @@ public class AtlatitanNibbleTreesGoal extends MoveToBlockGoal {
 
     private int getHeightOfBlock(LevelReader worldIn, BlockPos pos) {
         int i = 0;
-        while (pos.getY() > worldIn.getMinBuildHeight() && (worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_NIBBLES) || worldIn.getBlockState(pos).isAir() || worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS))) {
+        while (pos.getY() > worldIn.getMinY() && (worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_NIBBLES) || worldIn.getBlockState(pos).isAir() || worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS))) {
             pos = pos.below();
             i++;
         }

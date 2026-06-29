@@ -36,7 +36,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.animal.fish.WaterAnimal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -70,7 +70,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     private static final EntityDataAccessor<Integer> INTEREST_LEVEL = SynchedEntityData.defineId(HullbreakerEntity.class, EntityDataSerializers.INT);
 
     public static final Predicate<LivingEntity> GLOWING_TARGET = (mob) -> {
-        return mob.isInWaterOrBubble() && (mob.hasEffect(MobEffects.GLOWING) || mob.getType().is(ACTagRegistry.GLOWING_ENTITIES) || mob.isPassenger() && mob.getVehicle() instanceof SubmarineEntity sub && sub.areLightsOn());
+        return mob.isInWater() && (mob.hasEffect(MobEffects.GLOWING) || mob.is(ACTagRegistry.GLOWING_ENTITIES) || mob.isPassenger() && mob.getVehicle() instanceof SubmarineEntity sub && sub.areLightsOn());
     };
     public final HullbreakerPartEntity headPart;
     public final HullbreakerPartEntity tail1Part;
@@ -138,7 +138,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     }
 
     public void travel(Vec3 travelVector) {
-        if (this.isEffectiveAi() && this.isInWaterOrBubble()) {
+        if (this.isEffectiveAi() && this.isInWater()) {
             this.moveRelative(this.getSpeed(), travelVector);
             Vec3 delta = this.getDeltaMovement();
             this.move(MoverType.SELF, delta);
@@ -246,7 +246,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
             targetFishPitch = 0.0F;
         }
         fishPitch = Mth.approachDegrees(fishPitch, targetFishPitch, 2.5F);
-        boolean grounded = this.onGround() && !isInWaterOrBubble();
+        boolean grounded = this.onGround() && !isInWater();
         if (grounded && landProgress < 5F) {
             landProgress++;
         }
@@ -256,7 +256,7 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
         float pulseBy = getInterestLevel() * 0.45F;
         pulseAmount += pulseBy;
         if (!level().isClientSide()) {
-            double waterHeight = getFluidTypeHeight(NeoForgeMod.WATER_TYPE.value());
+            double waterHeight = getFluidHeight(FluidTags.WATER);
             if (waterHeight > 0 && waterHeight < this.getBbHeight() - 1.0F) {
                 this.setDeltaMovement(this.getDeltaMovement().add(0, -0.05, 0));
             }
@@ -425,15 +425,15 @@ public class HullbreakerEntity extends WaterAnimal implements IAnimatedEntity, K
     }
 
     protected SoundEvent getAmbientSound() {
-        return isInWaterOrBubble() ? ACSoundRegistry.HULLBREAKER_IDLE.get() : ACSoundRegistry.HULLBREAKER_LAND_IDLE.get();
+        return isInWater() ? ACSoundRegistry.HULLBREAKER_IDLE.get() : ACSoundRegistry.HULLBREAKER_LAND_IDLE.get();
     }
 
     protected SoundEvent getHurtSound(DamageSource damageSource) {
-        return isInWaterOrBubble() ? ACSoundRegistry.HULLBREAKER_HURT.get() : ACSoundRegistry.HULLBREAKER_LAND_HURT.get();
+        return isInWater() ? ACSoundRegistry.HULLBREAKER_HURT.get() : ACSoundRegistry.HULLBREAKER_LAND_HURT.get();
     }
 
     protected SoundEvent getDeathSound() {
-        return isInWaterOrBubble() ? ACSoundRegistry.HULLBREAKER_DEATH.get() : ACSoundRegistry.HULLBREAKER_LAND_DEATH.get();
+        return isInWater() ? ACSoundRegistry.HULLBREAKER_DEATH.get() : ACSoundRegistry.HULLBREAKER_LAND_DEATH.get();
     }
 
     protected float getSoundVolume() {

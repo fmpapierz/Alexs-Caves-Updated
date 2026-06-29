@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.server.block;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.NuclearBombEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -35,7 +36,7 @@ public class NuclearBombBlock extends Block {
         super(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(8, 1001).sound(ACSoundTypes.NUCLEAR_BOMB));
     }
 
-    public void onCaughtFire(BlockState state, Level level, BlockPos blockPos, @Nullable net.minecraft.core.Direction face, @Nullable LivingEntity igniter) {
+    public boolean onCaughtFire(BlockState state, Level level, BlockPos blockPos, @Nullable net.minecraft.core.Direction face, @Nullable LivingEntity igniter) {
         if (!level.isClientSide()) {
             NuclearBombEntity bomb = ACEntityRegistry.NUCLEAR_BOMB.get().create(level, EntitySpawnReason.TRIGGERED);
             bomb.setPos((double) blockPos.getX() + 0.5D, (double) blockPos.getY(), (double) blockPos.getZ() + 0.5D);
@@ -43,6 +44,7 @@ public class NuclearBombBlock extends Block {
             level.playSound((Player) null, bomb.getX(), bomb.getY(), bomb.getZ(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(igniter, GameEvent.PRIME_FUSE, blockPos);
         }
+        return true;
     }
 
     public void onPlace(BlockState state, Level level, BlockPos blockPos, BlockState blockState, boolean b) {
@@ -55,7 +57,7 @@ public class NuclearBombBlock extends Block {
         }
     }
 
-    public void neighborChanged(BlockState state, Level level, BlockPos blockPos, Block block, BlockPos blockPos1, boolean forced) {
+    public void neighborChanged(BlockState state, Level level, BlockPos blockPos, Block block, @Nullable net.minecraft.world.level.redstone.Orientation orientation, boolean forced) {
         if (level.hasNeighborSignal(blockPos)) {
             onCaughtFire(state, level, blockPos, null, null);
             level.removeBlock(blockPos, false);
@@ -63,10 +65,10 @@ public class NuclearBombBlock extends Block {
     }
 
     public void onProjectileHit(Level level, BlockState state, BlockHitResult blockHitResult, Projectile projectile) {
-        if (!level.isClientSide()) {
+        if (level instanceof ServerLevel serverLevel) {
             BlockPos blockpos = blockHitResult.getBlockPos();
             Entity entity = projectile.getOwner();
-            if (projectile.isOnFire() && projectile.mayInteract(level, blockpos)) {
+            if (projectile.isOnFire() && projectile.mayInteract(serverLevel, blockpos)) {
                 onCaughtFire(state, level, blockpos, null, entity instanceof LivingEntity ? (LivingEntity) entity : null);
                 level.removeBlock(blockpos, false);
             }

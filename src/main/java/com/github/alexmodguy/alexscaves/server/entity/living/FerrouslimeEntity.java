@@ -380,8 +380,8 @@ public class FerrouslimeEntity extends Monster {
             if (target != null && target.isAlive()) {
                 FerrouslimeEntity.this.getNavigation().moveTo(target, 1F);
                 FerrouslimeEntity.this.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-                if (FerrouslimeEntity.this.distanceTo(target) < 1 + FerrouslimeEntity.this.getSlimeSize(1.0F) && FerrouslimeEntity.this.hasLineOfSight(target) && cooldown == 0) {
-                    FerrouslimeEntity.this.doHurtTarget(target);
+                if (FerrouslimeEntity.this.distanceTo(target) < 1 + FerrouslimeEntity.this.getSlimeSize(1.0F) && FerrouslimeEntity.this.hasLineOfSight(target) && cooldown == 0 && FerrouslimeEntity.this.level() instanceof ServerLevel serverLevel) {
+                    FerrouslimeEntity.this.doHurtTarget(serverLevel, target);
                     cooldown = 10;
                 }
             }

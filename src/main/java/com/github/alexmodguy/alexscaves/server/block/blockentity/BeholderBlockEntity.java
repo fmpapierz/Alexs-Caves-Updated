@@ -16,6 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 public class BeholderBlockEntity extends BlockEntity  {
@@ -49,7 +51,7 @@ public class BeholderBlockEntity extends BlockEntity  {
         }
         if(entity.soundCooldown-- <= 0){
             entity.soundCooldown = level.getRandom().nextInt(100) + 100;
-            Vec3 vec3 = entity.getBlockPos().getCenter();
+            Vec3 vec3 = Vec3.atCenterOf(entity.getBlockPos());
             level.playSound((Player)null, vec3.x, vec3.y, vec3.z, entity.currentlyUsingEntityId == -1 ? ACSoundRegistry.BEHOLDER_IDLE.get() : ACSoundRegistry.BEHOLDER_VIEW_IDLE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         if(!level.isClientSide()){
@@ -75,12 +77,12 @@ public class BeholderBlockEntity extends BlockEntity  {
     }
 
     public void startObserving(Level level, Player player) {
-        BeholderEyeEntity beholderEyeEntity = ACEntityRegistry.BEHOLDER_EYE.get().create(level);
+        BeholderEyeEntity beholderEyeEntity = ACEntityRegistry.BEHOLDER_EYE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
         double dist = Math.sqrt(this.getBlockPos().distSqr(player.blockPosition()));
         if(dist > 1000){
             ACAdvancementTriggerRegistry.BEHOLDER_FAR_AWAY.get().triggerForEntity(player);
         }
-        Vec3 vec = this.getBlockPos().getCenter().add(0, -0.15, 0);
+        Vec3 vec = Vec3.atCenterOf(this.getBlockPos()).add(0, -0.15, 0);
         beholderEyeEntity.setPos(vec);
         beholderEyeEntity.setUsingPlayerUUID(player.getUUID());
         beholderEyeEntity.setYRot(player.getYRot());
@@ -90,15 +92,15 @@ public class BeholderBlockEntity extends BlockEntity  {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.currentlyUsingEntityId = tag.getInt("UsingEntityID");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.currentlyUsingEntityId = input.getIntOr("UsingEntityID", -1);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("UsingEntityID", this.currentlyUsingEntityId);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("UsingEntityID", this.currentlyUsingEntityId);
     }
 
     @Override
@@ -112,8 +114,8 @@ public class BeholderBlockEntity extends BlockEntity  {
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        this.currentlyUsingEntityId = tag.getInt("UsingEntityID");
+    public void handleUpdateTag(ValueInput input) {
+        this.currentlyUsingEntityId = input.getIntOr("UsingEntityID", -1);
     }
 
     public boolean isFirstPersonView(Entity cameraEntity) {

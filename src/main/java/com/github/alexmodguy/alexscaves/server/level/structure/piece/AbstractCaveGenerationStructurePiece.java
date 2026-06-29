@@ -46,14 +46,14 @@ public abstract class AbstractCaveGenerationStructurePiece extends StructurePiec
 
     public AbstractCaveGenerationStructurePiece(StructurePieceType pieceType, CompoundTag tag) {
         super(pieceType, tag);
-        this.chunkCorner = new BlockPos(tag.getInt("TPX"), tag.getInt("TPY"), tag.getInt("TPZ"));
-        this.holeCenter = new BlockPos(tag.getInt("HCX"), tag.getInt("HCY"), tag.getInt("HCZ"));
-        this.height = tag.getInt("Height");
-        this.radius = tag.getInt("Radius");
+        this.chunkCorner = new BlockPos(tag.getIntOr("TPX", 0), tag.getIntOr("TPY", 0), tag.getIntOr("TPZ", 0));
+        this.holeCenter = new BlockPos(tag.getIntOr("HCX", 0), tag.getIntOr("HCY", 0), tag.getIntOr("HCZ", 0));
+        this.height = tag.getIntOr("Height", 0);
+        this.radius = tag.getIntOr("Radius", 0);
     }
 
     private static BoundingBox createBoundingBox(BlockPos origin, int minY, int maxY) {
-        ChunkPos chunkPos = new ChunkPos(origin);
+        ChunkPos chunkPos = ChunkPos.containing(origin);
         return new BoundingBox(chunkPos.getMinBlockX(), minY, chunkPos.getMinBlockZ(), chunkPos.getMaxBlockX(), maxY, chunkPos.getMaxBlockZ());
     }
 
@@ -73,13 +73,13 @@ public abstract class AbstractCaveGenerationStructurePiece extends StructurePiec
           return;
         }
         try {
-            Holder<Biome> biomeHolder = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(with);
+            Holder<Biome> biomeHolder = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(with);
             ChunkAccess chunkAccess = level.getChunk(this.chunkCorner);
             int stopY = level.getSeaLevel() - belowLevel;
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             pos.set(this.chunkCorner.getX(), stopY, this.chunkCorner.getZ());
             if (chunkAccess != null && !biomeHolder.is(Biomes.PLAINS)) {
-                while (pos.getY() > level.getMinBuildHeight()) {
+                while (pos.getY() > level.getMinY()) {
                     pos.move(0, -8, 0);
                     int sectionIndex = chunkAccess.getSectionIndex(pos.getY());
                     if (sectionIndex >= 0 && sectionIndex < chunkAccess.getSections().length) {

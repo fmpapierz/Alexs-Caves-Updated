@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.message.UpdateEffectVisualityEntityMessage;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -22,9 +23,9 @@ public class BubbledEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
         // Periodically sync effect to clients to ensure visual stays in sync
-        if (!entity.level().isClientSide() && entity.tickCount % 40 == 0) {
+        if (entity.tickCount % 40 == 0) {
             MobEffectInstance instance = entity.getEffect(ACEffectRegistry.BUBBLED);
             if (instance != null) {
                 AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), entity.getId(), 1, instance.getDuration()));
@@ -32,7 +33,7 @@ public class BubbledEffect extends MobEffect {
         }
         // In 1.21, MobType was removed, so we check canBreatheUnderwater instead
         if (entity.canBreatheUnderwater()) {
-            if (!entity.getType().is(ACTagRegistry.RESISTS_BUBBLED)) {
+            if (!entity.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_BUBBLED)) {
                 entity.setAirSupply(entity.getMaxAirSupply());
                 if (!entity.onGround()) {
                     entity.setDeltaMovement(entity.getDeltaMovement().add(0, -0.08, 0));
@@ -51,7 +52,7 @@ public class BubbledEffect extends MobEffect {
                     double d4 = entity.getRandom().nextDouble() - entity.getRandom().nextDouble();
                     entity.level().addParticle(ParticleTypes.BUBBLE, entity.getX() + d2, entity.getY() + d3, entity.getZ() + d4, vec3.x, vec3.y, vec3.z);
                 }
-                entity.hurt(entity.damageSources().drown(), 2.0F);
+                entity.hurtServer(serverLevel, entity.damageSources().drown(), 2.0F);
             }
         }
         return true;

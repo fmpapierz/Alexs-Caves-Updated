@@ -29,14 +29,14 @@ public class CrushedBlockEntity  extends AbstractMovingBlockEntity {
         builder.define(DROP_CHANCE, 1.0F);
     }
 
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
-        this.crushProgress = compound.getFloat("CrushProgress");
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.crushProgress = input.getFloatOr("CrushProgress", 0.0F);
     }
 
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putFloat("CrushProgress", this.crushProgress);
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putFloat("CrushProgress", this.crushProgress);
     }
 
     public void tick() {
@@ -49,7 +49,7 @@ public class CrushedBlockEntity  extends AbstractMovingBlockEntity {
                     BlockPos offset = dataBlock.getOffset();
                     if (level().getRandom().nextFloat() < this.getDropChance()) {
                         BlockPos dropAtPos = pos.offset(offset);
-                        while (level().getBlockState(dropAtPos).isAir() && dropAtPos.getY() > level().getMinBuildHeight()) {
+                        while (level().getBlockState(dropAtPos).isAir() && dropAtPos.getY() > level().getMinY()) {
                             dropAtPos = dropAtPos.below();
                         }
                         createBlockDropAt(dropAtPos.above(), dataBlock.getState(), dataBlock.blockData);

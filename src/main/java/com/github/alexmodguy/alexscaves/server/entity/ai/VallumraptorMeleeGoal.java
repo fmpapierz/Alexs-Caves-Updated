@@ -39,7 +39,7 @@ public class VallumraptorMeleeGoal extends Goal {
             double dist = raptor.distanceTo(target);
             if (raptor.isLeaping()) {
                 checkAndDealDamage(target);
-                if (raptor.onGround() || raptor.isInWaterOrBubble()) {
+                if (raptor.onGround() || raptor.isInWater()) {
                     raptor.setLeaping(false);
                 }
             } else if (raptor.getAnimation() == VallumraptorEntity.ANIMATION_STARTLEAP) {

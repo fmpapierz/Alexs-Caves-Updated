@@ -83,11 +83,11 @@ public abstract class AbstractMovingBlockEntity extends Entity {
                             BlockEntity blockentity = this.level().getBlockEntity(set);
                             if (blockentity != null) {
                                 CompoundTag compoundtag = blockentity.saveWithoutMetadata(level().registryAccess());
-                                for (String s : dataBlock.blockData.getAllKeys()) {
+                                for (String s : dataBlock.blockData.keySet()) {
                                     compoundtag.put(s, dataBlock.blockData.get(s).copy());
                                 }
                                 try {
-                                    blockentity.loadWithComponents(compoundtag, level().registryAccess());
+                                    blockentity.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, level().registryAccess(), compoundtag));
                                 } catch (Exception exception) {
                                 }
                                 blockentity.setChanged();
@@ -163,16 +163,14 @@ public abstract class AbstractMovingBlockEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
-        if (compound.contains("BlockDataContainer", 10)) {
-            this.setAllBlockData(compound.getCompound("BlockDataContainer"));
-        }
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        input.read("BlockDataContainer", CompoundTag.CODEC).ifPresent(this::setAllBlockData);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
         if (this.getAllBlockData() != null) {
-            compound.put("BlockDataContainer", this.getAllBlockData());
+            output.store("BlockDataContainer", CompoundTag.CODEC, this.getAllBlockData());
         }
     }
 
@@ -180,9 +178,9 @@ public abstract class AbstractMovingBlockEntity extends Entity {
         List<MovingBlockData> list = new ArrayList<>();
         CompoundTag data = getAllBlockData();
         if (data.contains("BlockData")) {
-            ListTag listTag = data.getList("BlockData", 10);
+            ListTag listTag = data.getListOrEmpty("BlockData");
             for (int i = 0; i < listTag.size(); ++i) {
-                CompoundTag innerTag = listTag.getCompound(i);
+                CompoundTag innerTag = listTag.getCompoundOrEmpty(i);
                 list.add(new MovingBlockData(level(), innerTag));
             }
         }
@@ -223,9 +221,9 @@ public abstract class AbstractMovingBlockEntity extends Entity {
     }
 
     @Override
-    protected AABB makeBoundingBox() {
+    protected AABB makeBoundingBox(Vec3 position) {
         List<AABB> aabbs = getShape().toAabbs();
-        AABB minMax = new AABB(this.getX() - 0.5F, this.getY() - 0.5F, this.getZ() - 0.5F, this.getX() + 0.5F, this.getY() + 0.5F, this.getZ() + 0.5F);
+        AABB minMax = new AABB(position.x - 0.5F, position.y - 0.5F, position.z - 0.5F, position.x + 0.5F, position.y + 0.5F, position.z + 0.5F);
         for (AABB aabb : aabbs) {
             minMax = minMax.minmax(aabb);
         }
@@ -249,7 +247,7 @@ public abstract class AbstractMovingBlockEntity extends Entity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@org.jspecify.annotations.Nullable Entity other) {
         return false;
     }
 }

@@ -50,7 +50,7 @@ public class GalenaGauntletItem extends Item {
     public boolean releaseUsing(ItemStack stack, Level level, LivingEntity player, int useTimeLeft) {
         super.releaseUsing(stack, level, player, useTimeLeft);
         if(player instanceof Player realPlayer){
-            realPlayer.getCooldowns().addCooldown(this, 5);
+            realPlayer.getCooldowns().addCooldown(stack, 5);
 
         }
         AlexsCaves.PROXY.clearSoundCacheFor(player);

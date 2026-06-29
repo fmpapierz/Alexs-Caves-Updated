@@ -216,7 +216,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                 }
                 tephraSpawnAt = tephraSpawnAt.below();
                 TephraEntity tephra = new TephraEntity(level(), this);
-                tephra.setPos(tephraSpawnAt.getCenter());
+                tephra.setPos(Vec3.atCenterOf(tephraSpawnAt));
                 tephra.setMaxScale(1F + 2F * level().getRandom().nextFloat());
                 Vec3 targetVec = new Vec3(level().getRandom().nextFloat() - 0.5F, -1, level().getRandom().nextFloat() - 0.5F).normalize().scale(level().getRandom().nextInt(20) + 20);
                 tephra.shoot(targetVec.x, targetVec.y, targetVec.z, 5 + level().getRandom().nextFloat() * 2F, 1 + level().getRandom().nextFloat() * 0.5F);
@@ -317,7 +317,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                     level().addAlwaysVisibleParticle(ACParticleRegistry.LUXTRUCTOSAURUS_ASH.get(), true, this.getX(), this.getY(), this.getZ(), this.getId(), 0, 0);
                 }
             }
-            if (this.getAnimationTick() > 110 && !this.level().isClientSide() & !this.isRemoved()) {
+            if (this.getAnimationTick() > 110 && this.level() instanceof ServerLevel serverLevel && !this.isRemoved()) {
                 if (!deathItems.isEmpty()) {
                     ItemStack currentStack = ItemStack.EMPTY;
                     while (!deathItems.isEmpty() || !currentStack.isEmpty()) {
@@ -328,7 +328,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
                             ItemStack one = currentStack.copy();
                             one.setCount(1);
                             currentStack.shrink(1);
-                            spawnAtLocation(one);
+                            spawnAtLocation(serverLevel, one);
                         }
                     }
 
@@ -557,7 +557,7 @@ public class LuxtructosaurusEntity extends SauropodBaseEntity implements Enemy {
         }
         List<LivingEntity> list = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(64, 20, 64));
         for (LivingEntity e : list) {
-            if (!e.getType().is(ACTagRegistry.RESISTS_TREMORSAURUS_ROAR) && !isAlliedTo(e)) {
+            if (!e.is(ACTagRegistry.RESISTS_TREMORSAURUS_ROAR) && !isAlliedTo(e)) {
                 if (e instanceof PathfinderMob mob && (!(mob instanceof TamableAnimal) || !((TamableAnimal) mob).isInSittingPose())) {
                     mob.setTarget(null);
                     mob.setLastHurtByMob(null);

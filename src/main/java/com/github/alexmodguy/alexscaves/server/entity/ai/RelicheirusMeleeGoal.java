@@ -54,7 +54,7 @@ public class RelicheirusMeleeGoal extends Goal {
         if (relicheirus.hasLineOfSight(target) && relicheirus.distanceTo(target) < relicheirus.getBbWidth() + target.getBbWidth() + 2.0D) {
             relicheirus.playSound(ACSoundRegistry.RELICHEIRUS_SCRATCH.get());
             target.hurt(target.damageSources().mobAttack(relicheirus), (float) relicheirus.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
-            target.knockback(0.5D, relicheirus.getX() - target.getX(), relicheirus.getZ() - target.getZ());
+            target.knockback(0.5D, relicheirus.getX() - target.getX(), relicheirus.getZ() - target.getZ(), target.damageSources().mobAttack(relicheirus), 0.0F);
         }
     }
 

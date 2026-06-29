@@ -19,6 +19,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,7 +47,7 @@ public class PrimalMagmaBlock extends Block {
             return 5;
         }).strength(0.5F).isValidSpawn((state, getter, pos, entityType) -> {
             return entityType.fireImmune();
-        }).hasPostProcess((state, getter, pos) -> true).emissiveRendering((state, getter, pos) -> true).sound(ACSoundTypes.FLOOD_BASALT).randomTicks());
+        }).postProcess((state, getter, pos) -> pos).emissiveRendering((state) -> true).sound(ACSoundTypes.FLOOD_BASALT).randomTicks());
         this.registerDefaultState(this.defaultBlockState().setValue(ACTIVE, Boolean.valueOf(false)).setValue(PERMANENT, Boolean.valueOf(false)));
     }
 
@@ -53,19 +55,23 @@ public class PrimalMagmaBlock extends Block {
         if (!entity.isSteppingCarefully() && entity instanceof LivingEntity livingEntity) {
             var frostWalker = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FROST_WALKER);
             if (EnchantmentHelper.getEnchantmentLevel(frostWalker, livingEntity) == 0) {
-                entity.hurt(level.damageSources().hotFloor(), 1.0F);
+                if (level instanceof ServerLevel serverLevel) {
+                    entity.hurtServer(serverLevel, level.damageSources().hotFloor(), 1.0F);
+                }
                 entity.igniteForSeconds(3);
             }
         }
         super.stepOn(level, blockPos, blockState, entity);
     }
 
-    public void entityInside(BlockState state, Level level, BlockPos blockPos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos blockPos, Entity entity, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (!(entity instanceof LuxtructosaurusEntity)) {
             if(state.getValue(ACTIVE)){
                 if(!(entity instanceof ItemEntity)){
                     entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.9D, 0.1D, 0.9D));
-                    entity.hurt(level.damageSources().hotFloor(), 1.0F);
+                    if (level instanceof ServerLevel serverLevel) {
+                        entity.hurtServer(serverLevel, level.damageSources().hotFloor(), 1.0F);
+                    }
                     entity.igniteForSeconds(3);
                 }
             }else{
@@ -106,9 +112,9 @@ public class PrimalMagmaBlock extends Block {
         }
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
-        BlockState newState = super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1);
-        levelAccessor.scheduleTick(blockPos, this, 2);
+    protected BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState state1, RandomSource random) {
+        BlockState newState = super.updateShape(state, levelAccessor, ticks, blockPos, direction, blockPos1, state1, random);
+        ticks.scheduleTick(blockPos, this, 2);
         return newState;
     }
 
@@ -151,7 +157,7 @@ public class PrimalMagmaBlock extends Block {
 
     @Override
     public PathType getAdjacentBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob, PathType originalType) {
-        return PathType.DANGER_FIRE;
+        return PathType.FIRE_IN_NEIGHBOR;
     }
 
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

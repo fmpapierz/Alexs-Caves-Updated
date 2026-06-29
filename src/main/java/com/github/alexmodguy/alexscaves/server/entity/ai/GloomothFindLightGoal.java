@@ -27,7 +27,7 @@ public class GloomothFindLightGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canUse() {
-        return this.gloomoth.lightPos == null && super.canUse() && !isTargetBlocked(blockPos.getCenter());
+        return this.gloomoth.lightPos == null && super.canUse() && !isTargetBlocked(Vec3.atCenterOf(blockPos));
     }
 
     public boolean isTargetBlocked(Vec3 target) {

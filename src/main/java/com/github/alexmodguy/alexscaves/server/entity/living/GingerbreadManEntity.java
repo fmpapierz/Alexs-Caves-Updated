@@ -562,7 +562,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         }
 
         public boolean canUse() {
-            if (GingerbreadManEntity.this.isInWaterOrBubble()) {
+            if (GingerbreadManEntity.this.isInWater()) {
                 return false;
             } else {
                 return GingerbreadManEntity.this.isMovementBlocked();

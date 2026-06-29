@@ -25,7 +25,7 @@ public class AbyssalBoulderFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel worldgenlevel = context.level();
         RandomSource randomsource = context.random();
 
-        for (; blockpos.getY() > worldgenlevel.getMinBuildHeight() + 1; blockpos = blockpos.below()) {
+        for (; blockpos.getY() > worldgenlevel.getMinY() + 1; blockpos = blockpos.below()) {
             if (!worldgenlevel.isEmptyBlock(blockpos.below())) {
                 BlockState blockstate = worldgenlevel.getBlockState(blockpos.below());
                 if (blockstate.is(ACBlockRegistry.MUCK.get())) {
@@ -34,7 +34,7 @@ public class AbyssalBoulderFeature extends Feature<NoneFeatureConfiguration> {
             }
         }
 
-        if (blockpos.getY() <= worldgenlevel.getMinBuildHeight() + 1) {
+        if (blockpos.getY() <= worldgenlevel.getMinY() + 1) {
             return false;
         } else {
             blockpos = blockpos.above(1 + randomsource.nextInt(1));

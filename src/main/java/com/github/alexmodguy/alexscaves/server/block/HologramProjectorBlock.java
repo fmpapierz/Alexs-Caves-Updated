@@ -7,12 +7,21 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -57,11 +66,11 @@ public class HologramProjectorBlock extends BaseEntityBlock implements SimpleWat
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    protected BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos blockPos1, BlockState state1, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
         }
-        return state.canSurvive(levelAccessor, blockPos) ? super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1) : Blocks.AIR.defaultBlockState();
+        return state.canSurvive(levelAccessor, blockPos) ? super.updateShape(state, levelAccessor, ticks, blockPos, direction, blockPos1, state1, random) : Blocks.AIR.defaultBlockState();
     }
 
     public InteractionResult useWithoutItem(BlockState state, Level worldIn, BlockPos pos, Player player, BlockHitResult hit) {
@@ -74,9 +83,11 @@ public class HologramProjectorBlock extends BaseEntityBlock implements SimpleWat
             CustomData customData = heldItem.get(DataComponents.CUSTOM_DATA);
             if (customData != null && !customData.isEmpty()) {
                 CompoundTag tag = customData.copyTag();
-                if (tag.contains("BoundEntityTag")) {
-                    CompoundTag entity = tag.getCompound("BoundEntityTag");
-                    Optional<EntityType<?>> optional = EntityType.by(entity);
+                Optional<CompoundTag> entityOpt = tag.getCompound("BoundEntityTag");
+                if (entityOpt.isPresent()) {
+                    CompoundTag entity = entityOpt.get();
+                    ValueInput entityInput = TagValueInput.create(ProblemReporter.DISCARDING, worldIn.registryAccess(), entity);
+                    Optional<EntityType<?>> optional = EntityType.by(entityInput);
                     if (optional.isPresent()) {
                         entityType = optional.get();
                         entityTag = entity;
@@ -85,13 +96,10 @@ public class HologramProjectorBlock extends BaseEntityBlock implements SimpleWat
                 }
             }
             if (!flag) {
-                entityType = EntityType.PLAYER;
+                entityType = EntityTypes.PLAYER;
                 CompoundTag playerTag = new CompoundTag();
-                playerTag.putUUID("UUID", player.getUUID());
-                String s = player.getEncodeId();
-                if (s != null) {
-                    playerTag.putString("id", s);
-                }
+                playerTag.store("UUID", UUIDUtil.CODEC, player.getUUID());
+                playerTag.putString("id", EntityType.getKey(EntityTypes.PLAYER).toString());
                 entityTag = playerTag;
             }
             projectorBlockEntity.setEntity(entityType, entityTag, player.getYHeadRot());

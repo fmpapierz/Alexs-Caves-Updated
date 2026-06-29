@@ -187,7 +187,7 @@ public class QuarryBlockEntity extends BlockEntity {
         for (int x = (int) (miningBox.minX + 1); x < (int) miningBox.maxX; x++) {
             for (int z = (int) (miningBox.minZ + 1); z < (int) miningBox.maxZ; z++) {
                 mutableBlockPos.set(x, yStart, z);
-                while (mutableBlockPos.getY() > level.getMinBuildHeight() + 1 && !isMinable(level, mutableBlockPos)) {
+                while (mutableBlockPos.getY() > level.getMinY() + 1 && !isMinable(level, mutableBlockPos)) {
                     mutableBlockPos.move(0, -1, 0);
                 }
                 if (isMinable(level, mutableBlockPos) && (highest == null || highest.getY() < mutableBlockPos.getY())) {

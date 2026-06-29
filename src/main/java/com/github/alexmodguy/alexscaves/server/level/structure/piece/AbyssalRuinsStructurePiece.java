@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -34,7 +35,7 @@ public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
 
     public AbyssalRuinsStructurePiece(StructureTemplateManager manager, CompoundTag tag) {
         super(ACStructurePieceRegistry.ABYSSAL_RUINS.get(), tag, manager, (x) -> {
-            return makeSettings(Rotation.valueOf(tag.getString("Rotation")));
+            return makeSettings(Rotation.valueOf(tag.getStringOr("Rotation", "NONE")));
         });
     }
 
@@ -75,7 +76,7 @@ public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
             BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos(i1, k1, j1);
             BlockState blockstate = level.getBlockState(blockpos$mutableblockpos);
 
-            for (FluidState fluidstate = level.getFluidState(blockpos$mutableblockpos); (blockstate.isAir() || fluidstate.is(FluidTags.WATER) || blockstate.is(BlockTags.ICE)) && k1 > level.getMinBuildHeight() + 1; fluidstate = level.getFluidState(blockpos$mutableblockpos)) {
+            for (FluidState fluidstate = level.getFluidState(blockpos$mutableblockpos); (blockstate.isAir() || fluidstate.is(FluidTags.WATER) || blockstate.is(BlockTags.ICE)) && k1 > level.getMinY() + 1; fluidstate = level.getFluidState(blockpos$mutableblockpos)) {
                 --k1;
                 blockpos$mutableblockpos.set(i1, k1, j1);
                 blockstate = level.getBlockState(blockpos$mutableblockpos);
@@ -115,8 +116,8 @@ public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
     }
 
     private void spawnSubmarine(ServerLevelAccessor level, BlockPos pos, boolean totaled) {
-        SubmarineEntity submarine = ACEntityRegistry.SUBMARINE.get().create(level.getLevel());
-        while (level.getBlockState(pos).getFluidState().isEmpty() && !level.isEmptyBlock(pos) && pos.getY() < level.getMaxBuildHeight()) {
+        SubmarineEntity submarine = ACEntityRegistry.SUBMARINE.get().create(level.getLevel(), EntitySpawnReason.MOB_SUMMONED);
+        while (level.getBlockState(pos).getFluidState().isEmpty() && !level.isEmptyBlock(pos) && pos.getY() < level.getMaxY()) {
             pos = pos.above();
         }
         Vec3 vec31 = Vec3.atCenterOf(pos);

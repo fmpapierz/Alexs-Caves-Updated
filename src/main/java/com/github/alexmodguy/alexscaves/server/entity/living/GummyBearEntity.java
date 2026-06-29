@@ -711,7 +711,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         }
 
         public boolean canUse() {
-            if (GummyBearEntity.this.isInWaterOrBubble()) {
+            if (GummyBearEntity.this.isInWater()) {
                 return false;
             } else {
                 return GummyBearEntity.this.isMovementBlocked();

@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +54,7 @@ public class LimestoneSpearEntity extends AbstractArrow {
         this.dealtDamage = true;
         SoundEvent soundevent = ACSoundRegistry.LIMESTONE_SPEAR_HIT.get();
         if (entity.hurtOrSimulate(damagesource, f)) {
-            if (entity.getType() == EntityType.ENDERMAN) {
+            if (entity.is(EntityTypes.ENDERMAN)) {
                 return;
             }
 

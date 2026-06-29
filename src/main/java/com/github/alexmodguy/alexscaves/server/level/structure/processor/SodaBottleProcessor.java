@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -30,9 +31,9 @@ public class SodaBottleProcessor implements StructureProcessor {
     @Nullable
     public StructureTemplate.StructureBlockInfo processBlock(LevelReader levelReader, BlockPos blockPosUnused, BlockPos pos, BlockPos templateRelativePos, StructureTemplate.StructureBlockInfo info, StructurePlaceSettings settings) {
         BlockState in = info.state();
-        if(in.is(Blocks.PURPLE_CONCRETE)){
+        if(in.is(Blocks.CONCRETE.pick(DyeColor.PURPLE))){
             return new StructureTemplate.StructureBlockInfo(info.pos(), ACBlockRegistry.PURPLE_SODA.get().defaultBlockState(), info.nbt());
-        }else if(in.is(Blocks.ORANGE_CONCRETE)){
+        }else if(in.is(Blocks.CONCRETE.pick(DyeColor.ORANGE))){
             return new StructureTemplate.StructureBlockInfo(info.pos(), ACBlockRegistry.PURPLE_SODA.get().defaultBlockState(), info.nbt());
         }
         return info;

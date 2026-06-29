@@ -34,7 +34,7 @@ public class AnimalRandomlySwimGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return mob.isInWaterOrBubble() && (target == null || !target.isAlive()) && (chance == 0 || mob.getRandom().nextInt(chance) == 0);
+        return mob.isInWater() && (target == null || !target.isAlive()) && (chance == 0 || mob.getRandom().nextInt(chance) == 0);
     }
 
     @Override
@@ -57,14 +57,14 @@ public class AnimalRandomlySwimGoal extends Goal {
         int surfaceY;
         BlockPos.MutableBlockPos move = new BlockPos.MutableBlockPos();
         move.set(mob.getX(), mob.getY(), mob.getZ());
-        while (move.getY() < mob.level().getMaxBuildHeight() && mob.level().getFluidState(move).is(FluidTags.WATER)) {
+        while (move.getY() < mob.level().getMaxY() && mob.level().getFluidState(move).is(FluidTags.WATER)) {
             move.move(0, 5, 0);
         }
         surfaceY = move.getY();
         around = around.atY(Math.min(surfaceY - belowSeaLevel, around.getY()));
         for (int i = 0; i < 15; i++) {
             BlockPos blockPos = around.offset(mob.getRandom().nextInt(range) - range / 2, mob.getRandom().nextInt(range) - range / 2, mob.getRandom().nextInt(range) - range / 2);
-            if (mob.level().getFluidState(blockPos).is(FluidTags.WATER) && !isTargetBlocked(Vec3.atCenterOf(blockPos)) && blockPos.getY() > mob.level().getMinBuildHeight() + 1) {
+            if (mob.level().getFluidState(blockPos).is(FluidTags.WATER) && !isTargetBlocked(Vec3.atCenterOf(blockPos)) && blockPos.getY() > mob.level().getMinY() + 1) {
                 return blockPos;
             }
         }

@@ -16,6 +16,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -133,11 +135,11 @@ public class DinosaurChopBlock extends Block implements SimpleWaterloggedBlock {
         return PushReaction.DESTROY;
     }
 
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1);
+        return super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
     }
 
     @Override
@@ -179,7 +181,7 @@ public class DinosaurChopBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     private boolean isFireBelow(Level level, BlockPos pos) {
-        while (level.getBlockState(pos).isAir() && pos.getY() > level.getMinBuildHeight()) {
+        while (level.getBlockState(pos).isAir() && pos.getY() > level.getMinY()) {
             pos = pos.below();
         }
         BlockState fireState = level.getBlockState(pos);

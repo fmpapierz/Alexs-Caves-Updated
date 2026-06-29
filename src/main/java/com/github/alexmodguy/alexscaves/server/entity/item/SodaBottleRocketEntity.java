@@ -15,6 +15,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -154,7 +155,7 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
         HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         if (!this.noPhysics) {
             this.hitTargetOrDeflectSelf(hitresult);
-            this.hasImpulse = true;
+            this.needsSync = true;
         }
 
         this.updateRotation();
@@ -194,8 +195,8 @@ public class SodaBottleRocketEntity extends FireworkRocketEntity {
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
-        BlockPos blockpos = new BlockPos(result.getBlockPos());
-        this.level().getBlockState(blockpos).entityInside(this.level(), blockpos, this);
+        BlockPos blockpos = result.getBlockPos();
+        this.level().getBlockState(blockpos).entityInside(this.level(), blockpos, this, InsideBlockEffectApplier.NOOP, true);
         if (!this.level().isClientSide() && this.hasExplosion()) {
             this.explode();
         }

@@ -23,7 +23,7 @@ public class MagneticLevitationRailBlock extends BaseRailBlock {
     }
 
     public MagneticLevitationRailBlock() {
-        super(true, BlockBehaviour.Properties.of().noCollission().strength(0.7F).sound(SoundType.METAL).lightLevel((i) -> 3).emissiveRendering((state, level, pos) -> true));
+        super(true, BlockBehaviour.Properties.of().noCollision().strength(0.7F).sound(SoundType.METAL).lightLevel((i) -> 3).emissiveRendering((state) -> true));
         this.registerDefaultState(this.defaultBlockState().setValue(SHAPE, RailShape.NORTH_SOUTH).setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

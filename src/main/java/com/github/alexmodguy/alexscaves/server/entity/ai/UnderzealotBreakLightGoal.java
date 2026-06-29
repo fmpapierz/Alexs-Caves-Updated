@@ -28,7 +28,7 @@ public class UnderzealotBreakLightGoal extends MoveToBlockGoal {
 
     @Override
     public boolean canUse() {
-        return super.canUse() && !isTargetBlocked(blockPos.getCenter());
+        return super.canUse() && !isTargetBlocked(net.minecraft.world.phys.Vec3.atCenterOf(blockPos));
     }
 
     public boolean isTargetBlocked(Vec3 target) {

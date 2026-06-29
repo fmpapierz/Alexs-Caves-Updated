@@ -33,7 +33,7 @@ public class SulfurBlock extends Block {
         if (level.getFluidState(pos).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {
             return true;
         }
-        while (level.getBlockState(pos).isAir() && pos.getY() < level.getMaxBuildHeight()) {
+        while (level.getBlockState(pos).isAir() && pos.getY() < level.getMaxY()) {
             pos = pos.above();
         }
         BlockState acidState = level.getBlockState(pos);

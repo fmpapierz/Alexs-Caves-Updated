@@ -72,7 +72,7 @@ public class VesperAttackGoal extends Goal {
                     entity.setAnimation(VesperEntity.ANIMATION_BITE);
                 } else if (entity.getAnimationTick() == 8 && entity.hasLineOfSight(target)) {
                     boolean flag = target.isBlocking();
-                    if (target.hurt(target.damageSources().mobAttack(entity), (float) entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue())) {
+                    if (target.hurtServer(getServerLevel(entity), target.damageSources().mobAttack(entity), (float) entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue())) {
                         if (!target.isAlive() && target instanceof GloomothEntity gloomothEntity) {
                             if (gloomothEntity.lightPos != null && gloomothEntity.distanceToSqr(Vec3.atCenterOf(gloomothEntity.lightPos)) < 32.0F) {
                                 entity.groundedFor = 100 + entity.getRandom().nextInt(40);
@@ -111,7 +111,7 @@ public class VesperAttackGoal extends Goal {
     }
 
     protected void damageShieldFor(Player holder, float damage) {
-        if (holder.getUseItem().canPerformAction(ItemAbilities.SHIELD_BLOCK)) {
+        if (holder.getUseItem().has(net.minecraft.core.component.DataComponents.BLOCKS_ATTACKS)) {
             if (!entity.level().isClientSide()) {
                 holder.awardStat(Stats.ITEM_USED.get(holder.getUseItem().getItem()));
             }
@@ -126,7 +126,7 @@ public class VesperAttackGoal extends Goal {
                     } else {
                         holder.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
                     }
-                    holder.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
+                    holder.playSound(SoundEvents.SHIELD_BREAK.value(), 0.8F, 0.8F + entity.level().getRandom().nextFloat() * 0.4F);
                 }
             }
 

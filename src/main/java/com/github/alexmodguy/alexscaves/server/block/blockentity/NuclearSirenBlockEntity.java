@@ -20,6 +20,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.stream.Stream;
@@ -59,7 +61,7 @@ public class NuclearSirenBlockEntity extends BlockEntity {
             int j = entity.age % 18;
             if (level.isClientSide() && j >= 9 && j % 3 == 0) {
                 level.gameEvent(GameEvent.SHRIEK, blockPos, GameEvent.Context.of(state));
-                Vec3 particlesFrom = blockPos.getCenter().add(0, 0.2, 0);
+                Vec3 particlesFrom = Vec3.atCenterOf(blockPos).add(0, 0.2, 0);
                 for (Direction direction : ACMath.HORIZONTAL_DIRECTIONS) {
                     Vec3 vec3 = particlesFrom.add(direction.getStepX() * 0.5F, 0, direction.getStepZ() * 0.5F);
                     float yRot = direction.toYRot();
@@ -111,7 +113,7 @@ public class NuclearSirenBlockEntity extends BlockEntity {
     }
 
     public void setNearestNuclearBomb(Entity bomb) {
-        Vec3 center = getBlockPos().getCenter();
+        Vec3 center = Vec3.atCenterOf(getBlockPos());
         if (nearestNuclearBomb == null || nearestNuclearBomb.distanceToSqr(center) > bomb.distanceToSqr(center)) {
             nearestNuclearBomb = bomb;
         }
@@ -140,23 +142,23 @@ public class NuclearSirenBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.bombId = tag.getInt("BombID");
-        if (tag.contains("NearestFurnaceX")) {
-            this.nearestMeltdownFurnace = new BlockPos(tag.getInt("NearestFurnaceX"), tag.getInt("NearestFurnaceY"), tag.getInt("NearestFurnaceZ"));
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.bombId = input.getIntOr("BombID", -1);
+        if (input.getInt("NearestFurnaceX").isPresent()) {
+            this.nearestMeltdownFurnace = new BlockPos(input.getIntOr("NearestFurnaceX", 0), input.getIntOr("NearestFurnaceY", 0), input.getIntOr("NearestFurnaceZ", 0));
 
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("BombID", this.bombId);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("BombID", this.bombId);
         if (nearestMeltdownFurnace != null) {
-            tag.putInt("NearestFurnaceX", nearestMeltdownFurnace.getX());
-            tag.putInt("NearestFurnaceY", nearestMeltdownFurnace.getY());
-            tag.putInt("NearestFurnaceZ", nearestMeltdownFurnace.getZ());
+            output.putInt("NearestFurnaceX", nearestMeltdownFurnace.getX());
+            output.putInt("NearestFurnaceY", nearestMeltdownFurnace.getY());
+            output.putInt("NearestFurnaceZ", nearestMeltdownFurnace.getZ());
         }
     }
 
@@ -169,12 +171,5 @@ public class NuclearSirenBlockEntity extends BlockEntity {
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
-        if (packet != null && packet.getTag() != null) {
-            handleUpdateTag(packet.getTag(), registries);
-        }
     }
 }

@@ -40,7 +40,7 @@ public class AmberMonolithFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos pillarTop = pillar.immutable();
         for (int i = 0; i < 4 + randomsource.nextInt(6); i++) {
             BlockPos offset = pillarTop.offset(randomsource.nextInt(6) - 3, 1, randomsource.nextInt(6) - 3);
-            while (level.isEmptyBlock(offset) && offset.getY() > level.getMinBuildHeight()) {
+            while (level.isEmptyBlock(offset) && offset.getY() > level.getMinY()) {
                 offset = offset.below();
             }
             if (level.getBlockState(offset).isFaceSturdy(level, offset, Direction.UP) && level.isEmptyBlock(offset.above())) {

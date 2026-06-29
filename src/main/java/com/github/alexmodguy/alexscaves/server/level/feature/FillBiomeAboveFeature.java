@@ -30,7 +30,7 @@ public class FillBiomeAboveFeature extends Feature<FillBiomeAboveConfiguration> 
         ChunkAccess chunkAccess = level.getChunk(pos);
         if (chunkAccess != null) {
             int lastSectionIndex = -1;
-            while (pos.getY() < level.getMaxBuildHeight()) {
+            while (pos.getY() < (level.getMaxY() + 1)) {
                 pos.move(0, 8, 0);
                 if (pos.getY() >> 4 != lastSectionIndex) {
                     lastSectionIndex = pos.getY() >> 4;

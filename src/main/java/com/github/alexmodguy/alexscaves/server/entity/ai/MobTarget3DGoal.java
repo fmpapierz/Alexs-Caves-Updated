@@ -15,7 +15,7 @@ public class MobTarget3DGoal extends NearestAttackableTargetGoal {
 
 
     public MobTarget3DGoal(Mob mob, Class targetClass, boolean sight, int chance, Predicate<LivingEntity> predicate) {
-        super(mob, targetClass, chance, sight, false, predicate);
+        super(mob, targetClass, chance, sight, false, predicate == null ? null : (target, level) -> predicate.test(target));
     }
 
     @Override

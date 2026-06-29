@@ -28,7 +28,7 @@ public class ThornwoodRootsFeature extends Feature<NoneFeatureConfiguration> {
         if (!level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) && !level.isEmptyBlock(generateAt)) {
             return false;
         }
-        while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.DOWN)) && generateAt.getY() < level.getMaxBuildHeight()) {
+        while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.DOWN)) && generateAt.getY() < (level.getMaxY() + 1)) {
             generateAt.move(0, 1, 0);
         }
         if (level.getBlockState(generateAt).isAir()) {

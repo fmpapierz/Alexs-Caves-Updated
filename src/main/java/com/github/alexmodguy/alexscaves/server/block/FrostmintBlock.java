@@ -16,7 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class FrostmintBlock extends SlabBlock implements Fallable {
     public FrostmintBlock() {
@@ -32,15 +34,15 @@ public class FrostmintBlock extends SlabBlock implements Fallable {
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState1, LevelAccessor levelAccessor, BlockPos pos, BlockPos pos1) {
-        levelAccessor.scheduleTick(pos, this, this.getDelayAfterPlace());
-        return super.updateShape(blockState, direction, blockState1, levelAccessor, pos, pos1);
+    public BlockState updateShape(BlockState blockState, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos pos1, BlockState blockState1, RandomSource random) {
+        ticks.scheduleTick(pos, this, this.getDelayAfterPlace());
+        return super.updateShape(blockState, level, ticks, pos, direction, pos1, blockState1, random);
     }
 
     @Override
     public void onProjectileHit(Level level, BlockState blockState, BlockHitResult blockHitResult, Projectile projectile) {
         BlockPos blockPos = blockHitResult.getBlockPos();
-        while(level.getBlockState(blockPos.below()).is(this) && blockPos.getY() > level.getMinBuildHeight()){
+        while(level.getBlockState(blockPos.below()).is(this) && blockPos.getY() > level.getMinY()){
             blockPos = blockPos.below();
         }
         level.scheduleTick(blockPos, this, this.getDelayAfterPlace());
@@ -49,7 +51,7 @@ public class FrostmintBlock extends SlabBlock implements Fallable {
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos blockPos, RandomSource randomSource) {
-        if ((isFree(level.getBlockState(blockPos.below())) || state.getValue(TYPE) == SlabType.TOP) && blockPos.getY() >= level.getMinBuildHeight()) {
+        if ((isFree(level.getBlockState(blockPos.below())) || state.getValue(TYPE) == SlabType.TOP) && blockPos.getY() >= level.getMinY()) {
             FallingFrostmintEntity.fall(level, blockPos, state);
         }
     }
@@ -73,7 +75,7 @@ public class FrostmintBlock extends SlabBlock implements Fallable {
             FrostmintExplosion explosion = new FrostmintExplosion(level, fallingBlockEntity, blockPos.getX() + 0.5F, blockPos.getY() + 0.5F, blockPos.getZ() + 0.5F, 4.0F, Explosion.BlockInteraction.DESTROY_WITH_DECAY, false);
             explosion.explode();
             explosion.finalizeExplosion(true);
-            for (Player player : level.getEntitiesOfClass(Player.class, new AABB(blockPos.getCenter().add(-32, -16, -32), blockPos.getCenter().add(32, 16, 32)))) {
+            for (Player player : level.getEntitiesOfClass(Player.class, new AABB(Vec3.atCenterOf(blockPos).add(-32, -16, -32), Vec3.atCenterOf(blockPos).add(32, 16, 32)))) {
                 ACAdvancementTriggerRegistry.FROSTMINT_EXPLOSION.get().triggerForEntity(player);
             }
         }

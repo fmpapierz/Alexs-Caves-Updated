@@ -77,7 +77,7 @@ public class DrainBlock extends TransparentBlock {
             BlockPos.MutableBlockPos highestWaterMutable = new BlockPos.MutableBlockPos();
             highestWaterMutable.set(pos);
             highestWaterMutable.move(0, 1, 0);
-            while (!worldIn.getFluidState(highestWaterMutable).isEmpty() && highestWaterMutable.getY() < worldIn.getMaxBuildHeight()) {
+            while (!worldIn.getFluidState(highestWaterMutable).isEmpty() && highestWaterMutable.getY() < worldIn.getMaxY()) {
                 highestWaterMutable.move(0, 1, 0);
             }
             highestWaterMutable.move(0, -1, 0);
@@ -92,7 +92,7 @@ public class DrainBlock extends TransparentBlock {
                 BlockPos.MutableBlockPos lowestAir = new BlockPos.MutableBlockPos();
                 lowestAir.set(pos);
                 lowestAir.move(0, -1, 0);
-                while ((!worldIn.getFluidState(lowestAir).isEmpty() || worldIn.isEmptyBlock(lowestAir)) && lowestAir.getY() > worldIn.getMinBuildHeight()) {
+                while ((!worldIn.getFluidState(lowestAir).isEmpty() || worldIn.isEmptyBlock(lowestAir)) && lowestAir.getY() > worldIn.getMinY()) {
                     lowestAir.move(0, -1, 0);
                 }
                 lowestAir.move(0, 1, 0);

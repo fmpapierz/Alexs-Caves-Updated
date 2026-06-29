@@ -59,7 +59,7 @@ public class UnderzealotCaptureSacrificeGoal extends Goal {
     private int getDistanceToGround(LivingEntity entity) {
         int downBy = 0;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(entity.getBlockX(), entity.getBlockY(), entity.getBlockZ());
-        while (entity.level().isEmptyBlock(pos) && pos.getY() > entity.level().getMinBuildHeight()) {
+        while (entity.level().isEmptyBlock(pos) && pos.getY() > entity.level().getMinY()) {
             pos.move(0, -1, 0);
             downBy++;
         }

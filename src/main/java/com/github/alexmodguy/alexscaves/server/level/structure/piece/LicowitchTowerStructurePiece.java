@@ -34,7 +34,7 @@ public class LicowitchTowerStructurePiece extends UndergroundTemplateStructurePi
 
     public LicowitchTowerStructurePiece(StructureTemplateManager manager, CompoundTag tag) {
         super(ACStructurePieceRegistry.LICOWITCH_TOWER.get(), tag, manager, (x) -> {
-            return makeSettings(Rotation.valueOf(tag.getString("Rotation")));
+            return makeSettings(Rotation.valueOf(tag.getStringOr("Rotation", "NONE")));
         });
     }
 
@@ -90,7 +90,7 @@ public class LicowitchTowerStructurePiece extends UndergroundTemplateStructurePi
             if(boundingBox.isInside(groundedInBox)){
                 int yDown = 0;
                 int maxYDown = 3 + randomSource.nextInt(3);
-                while ((!level.getBlockState(grounded).getFluidState().isEmpty() || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinBuildHeight() && yDown < maxYDown) {
+                while ((!level.getBlockState(grounded).getFluidState().isEmpty() || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinY() && yDown < maxYDown) {
                     level.setBlock(grounded, yDown < maxYDown * 0.4F ? ACBlockRegistry.BLOCK_OF_CHOCOLATE.get().defaultBlockState() : ACBlockRegistry.CAKE_LAYER.get().defaultBlockState(), 3);
                     grounded.move(0, -1, 0);
                     yDown++;

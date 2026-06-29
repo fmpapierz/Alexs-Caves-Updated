@@ -47,7 +47,7 @@ public class DeepOnesRuinsFeature extends UndergroundRuinsFeature {
         BlockPos.MutableBlockPos grounded = new BlockPos.MutableBlockPos();
         for (BlockPos pos : supportsNeededBelow) {
             grounded.set(pos.getX(), pos.getY() - 1, pos.getZ());
-            while ((level.getBlockState(grounded).is(Blocks.WATER) || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinBuildHeight()) {
+            while ((level.getBlockState(grounded).is(Blocks.WATER) || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinY()) {
                 level.setBlock(grounded, ACBlockRegistry.ABYSSMARINE_BRICKS.get().defaultBlockState(), 3);
                 grounded.move(0, -1, 0);
             }

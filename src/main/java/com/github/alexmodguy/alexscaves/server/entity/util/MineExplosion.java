@@ -8,6 +8,7 @@ import com.google.common.collect.Sets;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.util.Util;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -39,7 +40,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class MineExplosion {
-    private Explosion dummyExplosion;
+    private ServerExplosion dummyExplosion;
     private static final ExplosionDamageCalculator EXPLOSION_DAMAGE_CALCULATOR = new ExplosionDamageCalculator();
     private final Explosion.BlockInteraction blockInteraction;
     private final RandomSource random = RandomSource.create();
@@ -224,10 +225,9 @@ public class MineExplosion {
                 BlockState blockstate = this.level.getBlockState(blockpos);
                 if (!blockstate.isAir()) {
                     BlockPos blockpos1 = blockpos.immutable();
-                    this.level.getProfiler().push("explosion_blocks");
+                    Profiler.get().push("explosion_blocks");
                     Level level1 = this.level;
-                    if (level1 instanceof ServerLevel) {
-                        ServerLevel serverlevel = (ServerLevel) level1;
+                    if (level1 instanceof ServerLevel serverlevel) {
                         BlockEntity blockentity = blockstate.hasBlockEntity() ? this.level.getBlockEntity(blockpos) : null;
                         LootParams.Builder lootcontext$builder = (new LootParams.Builder(serverlevel)).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockpos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockentity).withOptionalParameter(LootContextParams.THIS_ENTITY, this.source);
                         if (this.blockInteraction == Explosion.BlockInteraction.DESTROY_WITH_DECAY) {
@@ -238,12 +238,13 @@ public class MineExplosion {
                         blockstate.getDrops(lootcontext$builder).forEach((p_46074_) -> {
                             addBlockDrops(objectarraylist, p_46074_, blockpos1);
                         });
+                        if (dummyExplosion == null) {
+                            dummyExplosion = new ServerExplosion(serverlevel, null, null, null, this.position, this.radius, false, Explosion.BlockInteraction.KEEP);
+                        }
+                        serverlevel.setBlock(blockpos, Blocks.AIR.defaultBlockState(), 3);
+                        blockstate.getBlock().wasExploded(serverlevel, blockpos, dummyExplosion);
                     }
-                    if (dummyExplosion == null) {
-                        dummyExplosion = new Explosion(level, null, this.x, this.y, this.z, this.radius, false, Explosion.BlockInteraction.KEEP);
-                    }
-                    blockstate.onBlockExploded(level, blockpos, dummyExplosion);
-                    this.level.getProfiler().pop();
+                    Profiler.get().pop();
                 }
             }
 

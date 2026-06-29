@@ -28,10 +28,8 @@ public class SugarRushEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity entity, int amplifier) {
-        if(entity.level().isClientSide()){
-            AlexsCaves.PROXY.playWorldSound(entity, (byte)18);
-        }
+    public boolean applyEffectTick(ServerLevel serverLevel, LivingEntity entity, int amplifier) {
+        // Sound is handled client-side via the effect-visuality sync; nothing to do server-side.
         return true;
     }
 

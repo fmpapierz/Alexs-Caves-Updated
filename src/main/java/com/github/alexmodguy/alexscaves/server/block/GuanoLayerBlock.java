@@ -15,6 +15,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Fallable;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -40,9 +41,9 @@ public class GuanoLayerBlock extends SnowLayerBlock implements Fallable {
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState1, LevelAccessor levelAccessor, BlockPos pos, BlockPos pos1) {
-        levelAccessor.scheduleTick(pos, this, this.getDelayAfterPlace());
-        return super.updateShape(blockState, direction, blockState1, levelAccessor, pos, pos1);
+    protected BlockState updateShape(BlockState blockState, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos pos1, BlockState blockState1, RandomSource random) {
+        ticks.scheduleTick(pos, this, this.getDelayAfterPlace());
+        return super.updateShape(blockState, levelAccessor, ticks, pos, direction, pos1, blockState1, random);
     }
 
     @Override
@@ -55,7 +56,7 @@ public class GuanoLayerBlock extends SnowLayerBlock implements Fallable {
 
     @Override
     public void tick(BlockState state, ServerLevel blockState, BlockPos blockPos, RandomSource randomSource) {
-        if (isFree(blockState.getBlockState(blockPos.below())) && blockPos.getY() >= blockState.getMinBuildHeight()) {
+        if (isFree(blockState.getBlockState(blockPos.below())) && blockPos.getY() >= blockState.getMinY()) {
             FallingGuanoEntity.fall(blockState, blockPos, state);
         }
     }
@@ -83,7 +84,7 @@ public class GuanoLayerBlock extends SnowLayerBlock implements Fallable {
     public void randomTick(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, RandomSource randomSource) {
     }
 
-    public void entityInside(BlockState state, Level level, BlockPos blockPos, Entity entity) {
+    protected void entityInside(BlockState state, Level level, BlockPos blockPos, Entity entity, net.minecraft.world.entity.InsideBlockEffectApplier effectApplier, boolean isPrecise) {
         if (!(entity instanceof LivingEntity) || level.getBlockState(entity.blockPosition()).is(this)) {
             if (GuanoBlock.isForlornEntity(entity)) {
                 entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.9D, 1.0D, 0.9D));

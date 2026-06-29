@@ -41,7 +41,7 @@ public class DepthChargeEntity extends ThrowableItemProjectile {
         if (message == 3) {
             double d0 = 0.08D;
             for (int i = 0; i < 8; ++i) {
-                this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, this.getItem()), this.getX(), this.getY(), this.getZ(), ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D);
+                this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromStack(this.getItem())), this.getX(), this.getY(), this.getZ(), ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D, ((double) this.random.nextFloat() - 0.5D) * 0.08D);
             }
         }
     }
@@ -58,7 +58,6 @@ public class DepthChargeEntity extends ThrowableItemProjectile {
 
     public void tick(){
         this.baseTick();
-        this.checkInsideBlocks();
         if(!this.isNoGravity()){
             this.setDeltaMovement(this.getDeltaMovement().add(0, -0.05F, 0));
         }

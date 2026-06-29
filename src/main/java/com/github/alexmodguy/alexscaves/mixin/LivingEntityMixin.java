@@ -75,7 +75,7 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
             ci.cancel();
             float f1 = (float) Mth.length(this.getX() - this.xo, this.getY() - this.yo, this.getZ() - this.zo);
             float f2 = Math.min(f1 * 6, 1.0F);
-            this.walkAnimation.update(f2, 0.4F);
+            this.walkAnimation.update(f2, 0.4F, ((LivingEntity) (Object) this).isBaby() ? 3.0F : 1.0F);
         }
     }
 
@@ -123,7 +123,7 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
                                        CallbackInfo ci) {
         if (attacker instanceof net.minecraft.world.entity.raid.Raider atk) {
             var self = (net.minecraft.world.entity.LivingEntity) (Object) this;
-            if (self instanceof net.minecraft.world.entity.raid.Raider || self instanceof net.minecraft.world.entity.monster.AbstractIllager) {
+            if (self instanceof net.minecraft.world.entity.raid.Raider || self instanceof net.minecraft.world.entity.monster.illager.AbstractIllager) {
                 if (isPossessed(atk)) {
                     if (self instanceof net.minecraft.world.entity.Mob mob) {
                         mob.setTarget(atk);
@@ -175,6 +175,6 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
 
     @Unique
     private static boolean isPossessed(Entity e) {
-        return e.getPersistentData().getBoolean("TotemPossessed");
+        return e.getPersistentData().getBooleanOr("TotemPossessed", false);
     }
 }

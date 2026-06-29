@@ -49,7 +49,7 @@ public class DinoBowlStructurePiece extends AbstractCaveGenerationStructurePiece
             for (int z = 0; z < 16; z++) {
                 MutableBoolean doFloor = new MutableBoolean(false);
                 for (int y = 15; y >= 0; y--) {
-                    carve.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinBuildHeight(), level.getMaxBuildHeight()), cornerZ + z);
+                    carve.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinY(), level.getMaxY()), cornerZ + z);
                     if (inCircle(carve) && !checkedGetBlock(level, carve).is(Blocks.BEDROCK)) {
                         flag = true;
                         checkedSetBlock(level, carve, Blocks.CAVE_AIR.defaultBlockState());

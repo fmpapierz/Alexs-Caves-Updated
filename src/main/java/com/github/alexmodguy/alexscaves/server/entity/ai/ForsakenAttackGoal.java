@@ -238,7 +238,7 @@ public class ForsakenAttackGoal extends Goal {
 
     private boolean checkAndDealDamage(LivingEntity target, double multiplier, float extraRange) {
         if (entity.hasLineOfSight(target) && entity.distanceTo(target) < entity.getBbWidth() + target.getBbWidth() + extraRange) {
-            boolean b = target.hurt(target.damageSources().mobAttack(entity), (float) (multiplier * entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue()));
+            boolean b = entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && target.hurtServer(serverLevel, target.damageSources().mobAttack(entity), (float) (multiplier * entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue()));
             if (entity.getRandom().nextInt(2) == 0) {
                 startCleanJump();
             }
@@ -252,7 +252,7 @@ public class ForsakenAttackGoal extends Goal {
 
     private void knockBackAngle(LivingEntity target, double strength, float angle) {
         float yRot = this.entity.yBodyRot + angle;
-        target.knockback((double) strength, (double) Mth.sin(yRot * ((float) Math.PI / 180F)), (double) (-Mth.cos(yRot * ((float) Math.PI / 180F))));
+        target.knockback((double) strength, (double) Mth.sin(yRot * ((float) Math.PI / 180F)), (double) (-Mth.cos(yRot * ((float) Math.PI / 180F))), this.entity.damageSources().mobAttack(this.entity), 0.0F);
 
     }
 
@@ -280,7 +280,7 @@ public class ForsakenAttackGoal extends Goal {
             BlockPos blockpos = BlockPos.containing(vec3);
             AABB aabb = this.entity.getBoundingBox().move(vec3.add(0.5F, 1, 0.5F).subtract(this.entity.position()));
             // Check: ground below is solid, position is passable (not solid), and space is unobstructed
-            if (entity.level().getBlockState(blockpos.below()).isSolidRender(entity.level(), blockpos.below()) && !entity.level().getBlockState(blockpos).isSolid() && entity.level().isUnobstructed(this.entity, Shapes.create(aabb))) {
+            if (entity.level().getBlockState(blockpos.below()).isSolidRender() && !entity.level().getBlockState(blockpos).isSolid() && entity.level().isUnobstructed(this.entity, Shapes.create(aabb))) {
                 return blockpos;
             }
         }

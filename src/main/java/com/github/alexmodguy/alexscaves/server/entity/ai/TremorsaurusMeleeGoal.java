@@ -64,7 +64,7 @@ public class TremorsaurusMeleeGoal extends Goal {
         if (tremorsaurus.hasLineOfSight(target) && tremorsaurus.distanceTo(target) < tremorsaurus.getBbWidth() + target.getBbWidth() + 2.0D) {
             tremorsaurus.playSound(ACSoundRegistry.TREMORSAURUS_BITE.get());
             target.hurt(target.damageSources().mobAttack(tremorsaurus), (float) tremorsaurus.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
-            target.knockback(0.5D, tremorsaurus.getX() - target.getX(), tremorsaurus.getZ() - target.getZ());
+            target.knockback(0.5D, tremorsaurus.getX() - target.getX(), tremorsaurus.getZ() - target.getZ(), target.damageSources().mobAttack(tremorsaurus), 0.0F);
         }
     }
 

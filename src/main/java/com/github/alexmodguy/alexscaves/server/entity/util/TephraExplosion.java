@@ -11,6 +11,7 @@ import com.google.common.collect.Sets;
 import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.util.Util;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -43,7 +44,7 @@ import java.util.Map;
 import java.util.Set;
 
 public class TephraExplosion {
-    private Explosion dummyExplosion;
+    private ServerExplosion dummyExplosion;
     private static final ExplosionDamageCalculator EXPLOSION_DAMAGE_CALCULATOR = new ExplosionDamageCalculator();
     private final Explosion.BlockInteraction blockInteraction;
     private final RandomSource random = RandomSource.create();
@@ -227,11 +228,10 @@ public class TephraExplosion {
                 BlockState blockstate = this.level.getBlockState(blockpos);
                 if (!blockstate.isAir()) {
                     BlockPos blockpos1 = blockpos.immutable();
-                    this.level.getProfiler().push("explosion_blocks");
+                    Profiler.get().push("explosion_blocks");
                     Level level1 = this.level;
                     boolean setToAir = true;
-                    if (level1 instanceof ServerLevel) {
-                        ServerLevel serverlevel = (ServerLevel) level1;
+                    if (level1 instanceof ServerLevel serverlevel) {
                         BlockEntity blockentity = blockstate.hasBlockEntity() ? this.level.getBlockEntity(blockpos) : null;
                         LootParams.Builder lootcontext$builder = (new LootParams.Builder(serverlevel)).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(blockpos)).withParameter(LootContextParams.TOOL, ItemStack.EMPTY).withOptionalParameter(LootContextParams.BLOCK_ENTITY, blockentity).withOptionalParameter(LootContextParams.THIS_ENTITY, this.source);
                         if (this.blockInteraction == Explosion.BlockInteraction.DESTROY_WITH_DECAY) {
@@ -246,18 +246,19 @@ public class TephraExplosion {
                                 addBlockDrops(objectarraylist, p_46074_, blockpos1);
                             });
                         }
-                    }
-                    if (dummyExplosion == null) {
-                        dummyExplosion = new Explosion(level, null, this.x, this.y, this.z, this.radius, false, Explosion.BlockInteraction.KEEP);
-                    }
-                    if (blockstate.getFluidState().isEmpty() && !blockstate.is(ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get())) {
-                        if (setToAir) {
-                            blockstate.onBlockExploded(level, blockpos, dummyExplosion);
-                        } else {
-                            level.setBlock(blockpos, ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get().defaultBlockState().setValue(FissurePrimalMagmaBlock.REGEN_HEIGHT, 0), 3);
+                        if (dummyExplosion == null) {
+                            dummyExplosion = new ServerExplosion(serverlevel, null, null, null, this.position, this.radius, false, Explosion.BlockInteraction.KEEP);
+                        }
+                        if (blockstate.getFluidState().isEmpty() && !blockstate.is(ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get())) {
+                            if (setToAir) {
+                                serverlevel.setBlock(blockpos, Blocks.AIR.defaultBlockState(), 3);
+                                blockstate.getBlock().wasExploded(serverlevel, blockpos, dummyExplosion);
+                            } else {
+                                serverlevel.setBlock(blockpos, ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get().defaultBlockState().setValue(FissurePrimalMagmaBlock.REGEN_HEIGHT, 0), 3);
+                            }
                         }
                     }
-                    this.level.getProfiler().pop();
+                    Profiler.get().pop();
                 }
             }
 
@@ -266,7 +267,7 @@ public class TephraExplosion {
             }
         }
         for (BlockPos blockpos2 : this.toBlow) {
-            if (this.random.nextInt(3) == 0 && this.level.getBlockState(blockpos2).isAir() && this.level.getBlockState(blockpos2.below()).isSolidRender(this.level, blockpos2.below())) {
+            if (this.random.nextInt(3) == 0 && this.level.getBlockState(blockpos2).isAir() && this.level.getBlockState(blockpos2.below()).isSolidRender()) {
                 this.level.setBlockAndUpdate(blockpos2, BaseFireBlock.getState(this.level, blockpos2));
             }
         }

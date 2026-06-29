@@ -446,7 +446,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
             if (!canDigBlock(centralStateBelow)) {
                 this.setDeltaMovement(random.nextFloat() - 0.5F, 0.8F, random.nextFloat() - 0.5F);
                 flag = true;
-            } else if((surfaceY < this.getEyeY() || centralStateBelow.isAir() || this.isInFluidType()) && isSafeDig(level(), this.blockPosition().below()) && !isRidingMode()){
+            } else if((surfaceY < this.getEyeY() || centralStateBelow.isAir() || !this.level().getFluidState(this.blockPosition()).isEmpty()) && isSafeDig(level(), this.blockPosition().below()) && !isRidingMode()){
                 if(outOfGroundTime++ > 10){
                     this.setDeltaMovement(this.getDeltaMovement().add(0, -0.5, 0));
                 }

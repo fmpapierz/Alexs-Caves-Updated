@@ -91,8 +91,8 @@ public class RelicheirusPushTreesGoal extends MoveToBlockGoal {
                                 for (BlockPos pos : gathered) {
                                     relicheirus.level().setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                                 }
-                                FallingTreeBlockEntity fallingTree = ACEntityRegistry.FALLING_TREE_BLOCK.get().create(relicheirus.level());
-                                fallingTree.moveTo(Vec3.atCenterOf(blockPos));
+                                FallingTreeBlockEntity fallingTree = ACEntityRegistry.FALLING_TREE_BLOCK.get().create(relicheirus.level(), net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+                                fallingTree.snapTo(Vec3.atCenterOf(blockPos));
                                 fallingTree.setAllBlockData(FallingTreeBlockEntity.createTagFromData(allData));
                                 fallingTree.setPlacementCooldown(1);
                                 Vec3 vec3 = Vec3.atCenterOf(blockPos).subtract(relicheirus.position());
@@ -130,7 +130,7 @@ public class RelicheirusPushTreesGoal extends MoveToBlockGoal {
     }
 
     private BlockPos getBottomOfTree(LevelReader worldIn, BlockPos pos) {
-        while (pos.getY() > worldIn.getMinBuildHeight() && (worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LEAVES) || worldIn.getBlockState(pos).isAir() || worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS))) {
+        while (pos.getY() > worldIn.getMinY() && (worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LEAVES) || worldIn.getBlockState(pos).isAir() || worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS))) {
             pos = pos.below();
         }
         return pos;
@@ -140,7 +140,7 @@ public class RelicheirusPushTreesGoal extends MoveToBlockGoal {
     protected boolean isValidTarget(LevelReader worldIn, BlockPos pos) {
         if (worldIn.getBlockState(pos).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS)) {
             BlockPos treeTop = new BlockPos(pos);
-            while (worldIn.getBlockState(treeTop).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS) && treeTop.getY() < worldIn.getMaxBuildHeight()) {
+            while (worldIn.getBlockState(treeTop).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LOGS) && treeTop.getY() < worldIn.getMaxY()) {
                 treeTop = treeTop.above();
             }
             if (worldIn.getBlockState(treeTop).is(ACTagRegistry.RELICHEIRUS_KNOCKABLE_LEAVES)) {

@@ -26,7 +26,7 @@ public class TubeWormFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos.MutableBlockPos ventBottom = new BlockPos.MutableBlockPos();
         ventBottom.set(context.origin());
-        while (!level.getBlockState(ventBottom).getFluidState().isEmpty() && ventBottom.getY() > level.getMinBuildHeight()) {
+        while (!level.getBlockState(ventBottom).getFluidState().isEmpty() && ventBottom.getY() > level.getMinY()) {
             ventBottom.move(0, -1, 0);
         }
         if (ventBottom.getY() < level.getSeaLevel() - 30 && level.getBlockState(ventBottom.below()).equals(Blocks.TUFF.defaultBlockState())) {
@@ -41,10 +41,10 @@ public class TubeWormFeature extends Feature<NoneFeatureConfiguration> {
                     wormAttachDirection = randomDirection;
                     wormAttachedToPos = randomPos;
                 } else {
-                    while (level.getBlockState(wormAt).isFaceSturdy(level, wormAt.above(), Direction.DOWN) && wormAt.getY() < level.getMaxBuildHeight()) {
+                    while (level.getBlockState(wormAt).isFaceSturdy(level, wormAt.above(), Direction.DOWN) && wormAt.getY() < level.getMaxY()) {
                         wormAt = wormAt.above();
                     }
-                    while (!level.getBlockState(wormAt).getFluidState().isEmpty() && wormAt.getY() > level.getMinBuildHeight()) {
+                    while (!level.getBlockState(wormAt).getFluidState().isEmpty() && wormAt.getY() > level.getMinY()) {
                         wormAt = wormAt.below();
                     }
                     wormAttachedToPos = wormAt.below();

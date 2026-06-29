@@ -11,7 +11,7 @@ public class MobTargetUntamedGoal<T extends LivingEntity> extends NearestAttacka
     private final TamableAnimal tamableMob;
 
     public MobTargetUntamedGoal(TamableAnimal tamableAnimal, Class<T> clazz, int chance, boolean seeCheck, boolean reachCheck, @Nullable Predicate<LivingEntity> entityPredicate) {
-        super(tamableAnimal, clazz, chance, seeCheck, reachCheck, entityPredicate);
+        super(tamableAnimal, clazz, chance, seeCheck, reachCheck, entityPredicate == null ? null : (target, level) -> entityPredicate.test(target));
         this.tamableMob = tamableAnimal;
     }
 
@@ -20,6 +20,6 @@ public class MobTargetUntamedGoal<T extends LivingEntity> extends NearestAttacka
     }
 
     public boolean canContinueToUse() {
-        return this.targetConditions != null ? this.targetConditions.test(this.mob, this.target) : super.canContinueToUse();
+        return this.targetConditions != null ? this.targetConditions.test(getServerLevel(this.mob), this.mob, this.target) : super.canContinueToUse();
     }
 }

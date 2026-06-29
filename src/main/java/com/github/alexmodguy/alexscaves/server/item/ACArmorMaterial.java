@@ -13,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAsset;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.Map;
 
@@ -24,8 +23,6 @@ import java.util.Map;
  * {@code Item.Properties#humanoidArmor(ArmorMaterial, ArmorType)}.
  */
 public class ACArmorMaterial {
-
-    public static final DeferredRegister<ArmorMaterial> ARMOR_MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, AlexsCaves.MODID);
 
     public static final ResourceKey<? extends Registry<EquipmentAsset>> EQUIPMENT_ASSET_ROOT = ResourceKey.createRegistryKey(Identifier.withDefaultNamespace("equipment_asset"));
 
@@ -60,25 +57,24 @@ public class ACArmorMaterial {
     }
 
     private void registerMaterial() {
-        this.holder = ARMOR_MATERIALS.register(this.name, () -> {
-            Map<ArmorType, Integer> defenseMap = Maps.newEnumMap(Map.of(
-                    ArmorType.BOOTS, this.damageReduction[3],
-                    ArmorType.LEGGINGS, this.damageReduction[2],
-                    ArmorType.CHESTPLATE, this.damageReduction[1],
-                    ArmorType.HELMET, this.damageReduction[0],
-                    ArmorType.BODY, this.damageReduction[1]
-            ));
-            return new ArmorMaterial(
-                    this.durability,
-                    defenseMap,
-                    this.enchantability,
-                    this.sound,
-                    this.toughness,
-                    this.knockbackResistance,
-                    this.repairIngredient,
-                    this.assetId
-            );
-        });
+        Map<ArmorType, Integer> defenseMap = Maps.newEnumMap(Map.of(
+                ArmorType.BOOTS, this.damageReduction[3],
+                ArmorType.LEGGINGS, this.damageReduction[2],
+                ArmorType.CHESTPLATE, this.damageReduction[1],
+                ArmorType.HELMET, this.damageReduction[0],
+                ArmorType.BODY, this.damageReduction[1]
+        ));
+        ArmorMaterial material = new ArmorMaterial(
+                this.durability,
+                defenseMap,
+                this.enchantability,
+                this.sound,
+                this.toughness,
+                this.knockbackResistance,
+                this.repairIngredient,
+                this.assetId
+        );
+        this.holder = Holder.direct(material);
     }
 
     public int getDurabilityForType(ArmorType type) {

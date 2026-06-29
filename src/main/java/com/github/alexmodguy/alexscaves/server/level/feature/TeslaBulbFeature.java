@@ -32,11 +32,11 @@ public class TeslaBulbFeature extends Feature<NoneFeatureConfiguration> {
             return false;
         }
         if (ceiling) {
-            while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.DOWN)) && generateAt.getY() < level.getMaxBuildHeight()) {
+            while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.DOWN)) && generateAt.getY() < (level.getMaxY() + 1)) {
                 generateAt.move(0, 1, 0);
             }
         } else {
-            while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.UP)) && generateAt.getY() > level.getMinBuildHeight()) {
+            while ((level.getBlockState(generateAt).getFluidState().is(Fluids.WATER) || !level.getBlockState(generateAt).isFaceSturdy(level, generateAt, Direction.UP)) && generateAt.getY() > level.getMinY()) {
                 generateAt.move(0, -1, 0);
             }
         }
@@ -49,11 +49,11 @@ public class TeslaBulbFeature extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 4 + randomsource.nextInt(4); i++) {
             BlockPos offset = below.offset(randomsource.nextInt(8) - 4, ceiling ? -3 : 3, randomsource.nextInt(8) - 4);
             if (ceiling) {
-                while (!level.getBlockState(offset).isFaceSturdy(level, offset, Direction.DOWN) && offset.getY() < level.getMaxBuildHeight()) {
+                while (!level.getBlockState(offset).isFaceSturdy(level, offset, Direction.DOWN) && offset.getY() < (level.getMaxY() + 1)) {
                     offset = offset.above();
                 }
             } else {
-                while (!level.getBlockState(offset).isFaceSturdy(level, offset, Direction.UP) && offset.getY() > level.getMinBuildHeight()) {
+                while (!level.getBlockState(offset).isFaceSturdy(level, offset, Direction.UP) && offset.getY() > level.getMinY()) {
                     offset = offset.below();
                 }
             }

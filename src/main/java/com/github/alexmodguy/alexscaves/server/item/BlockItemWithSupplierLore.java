@@ -6,10 +6,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class BlockItemWithSupplierLore extends BlockItemWithSupplier {
 
@@ -21,9 +22,9 @@ public class BlockItemWithSupplierLore extends BlockItemWithSupplier {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         String blockName = block.getId().getNamespace() + "." + block.getId().getPath();
-        tooltip.add(Component.translatable("block." + blockName + ".desc").withStyle(ChatFormatting.GRAY));
-        super.appendHoverText(stack, context, tooltip, flagIn);
+        tooltip.accept(Component.translatable("block." + blockName + ".desc").withStyle(ChatFormatting.GRAY));
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
     }
 }

@@ -563,7 +563,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
 
         public void tick() {
             if (this.operation == MoveControl.Operation.MOVE_TO) {
-                Vec3 ed = this.mob.getNavigation().getTargetPos().getCenter();
+                Vec3 ed = Vec3.atCenterOf(this.mob.getNavigation().getTargetPos());
                 Vec3 vector3d = new Vec3(this.wantedX - mob.getX(), this.wantedY - mob.getY(), this.wantedZ - mob.getZ());
                 double d0 = vector3d.length();
                 double width = mob.getBoundingBox().getSize();

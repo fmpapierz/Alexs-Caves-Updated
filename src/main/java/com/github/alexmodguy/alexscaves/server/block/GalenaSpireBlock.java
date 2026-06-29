@@ -2,11 +2,13 @@ package com.github.alexmodguy.alexscaves.server.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -43,7 +45,7 @@ public class GalenaSpireBlock extends Block implements SimpleWaterloggedBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
-        Vec3 vec3 = state.getOffset(getter, pos);
+        Vec3 vec3 = state.getOffset(pos);
         VoxelShape shape = SHAPE_0;
         switch (state.getValue(SHAPE)) {
             case 0:
@@ -107,14 +109,14 @@ public class GalenaSpireBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos blockPos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        BlockState prev = state.canSurvive(levelAccessor, blockPos) ? super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1) : Blocks.AIR.defaultBlockState();
+        BlockState prev = state.canSurvive(level, blockPos) ? super.updateShape(state, level, ticks, blockPos, direction, neighbourPos, neighbourState, random) : Blocks.AIR.defaultBlockState();
         if (prev.getBlock() == this) {
-            BlockState above = levelAccessor.getBlockState(blockPos.above());
-            BlockState below = levelAccessor.getBlockState(blockPos.below());
+            BlockState above = level.getBlockState(blockPos.above());
+            BlockState below = level.getBlockState(blockPos.below());
             boolean down = prev.getValue(DOWN);
             int shapeInt = down ? getShapeInt(below, above, down) : getShapeInt(above, below, down);
             prev = prev.setValue(SHAPE, shapeInt);

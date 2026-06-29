@@ -25,7 +25,7 @@ public class ThornwoodTreeWithBranchesFeature extends ThornwoodTreeFeature {
             for (int i = 0; i < 5 + randomSource.nextInt(10); i++) {
                 branchPos.set(pos);
                 branchPos.move(randomSource.nextInt(12) - 6, randomSource.nextInt(12), randomSource.nextInt(12) - 6);
-                while (level.isEmptyBlock(branchPos) && branchPos.getY() > level.getMinBuildHeight()) {
+                while (level.isEmptyBlock(branchPos) && branchPos.getY() > level.getMinY()) {
                     branchPos.move(0, -1, 0);
                 }
                 if (level.getBlockState(branchPos).isCollisionShapeFullBlock(level, branchPos)) {

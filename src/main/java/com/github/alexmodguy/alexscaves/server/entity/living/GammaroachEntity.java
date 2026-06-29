@@ -140,7 +140,7 @@ public class GammaroachEntity extends PathfinderMob implements IAnimatedEntity {
         if (this.getAnimation() == ANIMATION_SPRAY) {
             if (this.getAnimationTick() == 10) {
                 AreaEffectCloud areaeffectcloud = new AreaEffectCloud(this.level(), this.getX(), this.getY() + 0.2F, this.getZ());
-                areaeffectcloud.setParticle(ACParticleRegistry.GAMMAROACH.get());
+                areaeffectcloud.setCustomParticle(ACParticleRegistry.GAMMAROACH.get());
                 areaeffectcloud.setPotionContents(new PotionContents(java.util.Optional.empty(), java.util.Optional.of(0X77D60E), java.util.List.of(), java.util.Optional.empty()));
                 areaeffectcloud.addEffect(new MobEffectInstance(ACEffectRegistry.IRRADIATED, 2000));
                 areaeffectcloud.setRadius(2.3F);

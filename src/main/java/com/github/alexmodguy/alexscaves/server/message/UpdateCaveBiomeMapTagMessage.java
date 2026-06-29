@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.server.message;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexthe666.citadel.server.message.PacketBufferUtils;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
@@ -58,11 +59,11 @@ public class UpdateCaveBiomeMapTagMessage implements CustomPacketPayload {
             Player player = playerSided.level().getPlayerByUUID(message.userUUID);
             if (player != null) {
                 ItemStack set = null;
-                for(int i = 0; i < player.getInventory().items.size(); i++){
-                    ItemStack itemStack = player.getInventory().items.get(i);
+                for(int i = 0; i < player.getInventory().getNonEquipmentItems().size(); i++){
+                    ItemStack itemStack = player.getInventory().getNonEquipmentItems().get(i);
                     if(itemStack.is(ACItemRegistry.CAVE_MAP.get()) && itemStack.has(DataComponents.CUSTOM_DATA)){
                         CompoundTag tag = itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-                        if(tag.contains("MapUUID") && message.caveBiomeMapUUID.equals(tag.getUUID("MapUUID"))){
+                        if(tag.read("MapUUID", UUIDUtil.CODEC).map(message.caveBiomeMapUUID::equals).orElse(false)){
                             set = itemStack;
                             break;
                         }

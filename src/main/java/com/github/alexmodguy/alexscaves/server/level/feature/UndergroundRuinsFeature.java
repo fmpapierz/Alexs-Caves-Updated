@@ -36,7 +36,7 @@ public class UndergroundRuinsFeature extends Feature<UndergroundRuinsFeatureConf
     public boolean place(FeaturePlaceContext<UndergroundRuinsFeatureConfiguration> context) {
         RandomSource randomsource = context.random();
         WorldGenLevel level = context.level();
-        BlockPos chunkCenter = context.origin().atY(level.getMinBuildHeight() + 3);
+        BlockPos chunkCenter = context.origin().atY(level.getMinY() + 3);
         List<BlockPos> genPos = new ArrayList<>();
         int surface = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, chunkCenter.getX(), chunkCenter.getZ()) - 5;
         int j = 0;
@@ -63,14 +63,14 @@ public class UndergroundRuinsFeature extends Feature<UndergroundRuinsFeatureConf
         int i = randomsource.nextInt(config.structures.size());
         StructureTemplateManager structuretemplatemanager = level.getLevel().getServer().getStructureManager();
         StructureTemplate structuretemplate = structuretemplatemanager.getOrCreate(config.structures.get(i));
-        ChunkPos chunkpos = new ChunkPos(blockpos);
-        BoundingBox boundingbox = new BoundingBox(chunkpos.getMinBlockX() - 16, level.getMinBuildHeight(), chunkpos.getMinBlockZ() - 16, chunkpos.getMaxBlockX() + 16, level.getMaxBuildHeight(), chunkpos.getMaxBlockZ() + 16);
+        ChunkPos chunkpos = ChunkPos.containing(blockpos);
+        BoundingBox boundingbox = new BoundingBox(chunkpos.getMinBlockX() - 16, level.getMinY(), chunkpos.getMinBlockZ() - 16, chunkpos.getMaxBlockX() + 16, level.getMaxY(), chunkpos.getMaxBlockZ() + 16);
         StructurePlaceSettings structureplacesettings = (new StructurePlaceSettings()).setRotation(rotation).setBoundingBox(boundingbox).setRandom(randomsource);
         structureplacesettings = modifyPlacementSettings(structureplacesettings);
         Vec3i vec3i = structuretemplate.getSize(rotation);
         BlockPos blockpos1 = blockpos.offset(-vec3i.getX() / 2, 0, -vec3i.getZ() / 2);
         int replaceDown = 0;
-        while (skipsOver(level.getBlockState(blockpos1), replaceDown) && blockpos1.getY() < level.getMinBuildHeight()) {
+        while (skipsOver(level.getBlockState(blockpos1), replaceDown) && blockpos1.getY() < level.getMinY()) {
             blockpos1 = blockpos1.below();
             replaceDown++;
         }
@@ -78,7 +78,7 @@ public class UndergroundRuinsFeature extends Feature<UndergroundRuinsFeatureConf
         BlockPos blockpos2 = structuretemplate.getZeroPositionWithTransform(blockpos1, Mirror.NONE, rotation);
         if (structuretemplate.placeInWorld(level, blockpos2, blockpos2, structureplacesettings, randomsource, 18)) {
             for (StructureTemplate.StructureBlockInfo structuretemplate$structureblockinfo : StructureTemplate.processBlockInfos(level, blockpos2, blockpos2, structureplacesettings, getDataMarkers(structuretemplate, blockpos2, rotation, false))) {
-                String marker = structuretemplate$structureblockinfo.nbt().getString("metadata");
+                String marker = structuretemplate$structureblockinfo.nbt().getStringOr("metadata", "");
                 if (marker.equals("loot_chest")) {
                     level.setBlock(structuretemplate$structureblockinfo.pos(), Blocks.CAVE_AIR.defaultBlockState(), 3);
                     if (level.getBlockEntity(structuretemplate$structureblockinfo.pos().below()) instanceof RandomizableContainerBlockEntity container) {
@@ -125,7 +125,7 @@ public class UndergroundRuinsFeature extends Feature<UndergroundRuinsFeatureConf
 
         for (StructureTemplate.StructureBlockInfo structuretemplate$structureblockinfo : list) {
             if (structuretemplate$structureblockinfo.nbt() != null) {
-                StructureMode structuremode = StructureMode.valueOf(structuretemplate$structureblockinfo.nbt().getString("mode"));
+                StructureMode structuremode = StructureMode.valueOf(structuretemplate$structureblockinfo.nbt().getStringOr("mode", ""));
                 if (structuremode == StructureMode.DATA) {
                     list1.add(structuretemplate$structureblockinfo);
                 }

@@ -4,7 +4,7 @@ import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.living.LicowitchEntity;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,6 +15,8 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -233,42 +235,43 @@ public class SpinningPeppermintEntity extends Entity {
 
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compoundTag) {
-        this.setStraight(compoundTag.getBoolean("Straight"));
-        if (compoundTag.contains("DespawnsIn")) {
-            this.despawnsIn = compoundTag.getInt("DespawnsIn");
-        }
-        this.setLifespan(compoundTag.getInt("Lifespan"));
-        if (compoundTag.hasUUID("Owner")) {
-            this.ownerUUID = compoundTag.getUUID("Owner");
-        }
-        if (compoundTag.contains("AroundX") && compoundTag.contains("AroundY") && compoundTag.contains("AroundZ")) {
-            this.setSpinAroundPosition(new Vec3(compoundTag.getDouble("AroundX"), compoundTag.getDouble("AroundZ"), compoundTag.getDouble("AroundZ")));
-        }
-        this.setSpinSpeed(compoundTag.getFloat("SpinSpeed"));
-        this.setSpinRadius(compoundTag.getFloat("SpinRadius"));
-        this.setStartAngle(compoundTag.getFloat("StartAngle"));
-        this.spinAngle = compoundTag.getFloat("SpinAngle");
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compoundTag) {
-        compoundTag.putInt("DespawnsIn", this.despawnsIn);
-        compoundTag.putBoolean("Straight", this.isStraight());
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setStraight(input.getBooleanOr("Straight", false));
+        this.despawnsIn = input.getIntOr("DespawnsIn", this.despawnsIn);
+        this.setLifespan(input.getIntOr("Lifespan", this.getLifespan()));
+        this.ownerUUID = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+        if (input.getDouble("AroundX").isPresent() && input.getDouble("AroundY").isPresent() && input.getDouble("AroundZ").isPresent()) {
+            this.setSpinAroundPosition(new Vec3(input.getDoubleOr("AroundX", 0), input.getDoubleOr("AroundZ", 0), input.getDoubleOr("AroundZ", 0)));
+        }
+        this.setSpinSpeed(input.getFloatOr("SpinSpeed", 0));
+        this.setSpinRadius(input.getFloatOr("SpinRadius", 0));
+        this.setStartAngle(input.getFloatOr("StartAngle", 0));
+        this.spinAngle = input.getFloatOr("SpinAngle", 0);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("DespawnsIn", this.despawnsIn);
+        output.putBoolean("Straight", this.isStraight());
         if (this.ownerUUID != null) {
-            compoundTag.putUUID("Owner", this.ownerUUID);
+            output.store("Owner", UUIDUtil.CODEC, this.ownerUUID);
         }
         Vec3 vec3 = getSpinAroundPosition();
         if (vec3 != null) {
-            compoundTag.putDouble("AroundX", vec3.x);
-            compoundTag.putDouble("AroundY", vec3.y);
-            compoundTag.putDouble("AroundZ", vec3.z);
+            output.putDouble("AroundX", vec3.x);
+            output.putDouble("AroundY", vec3.y);
+            output.putDouble("AroundZ", vec3.z);
         }
-        compoundTag.putFloat("SpinSpeed", this.getSpinSpeed());
-        compoundTag.putFloat("SpinRadius", this.getSpinRadius());
-        compoundTag.putFloat("StartAngle", this.getStartAngle());
-        compoundTag.putFloat("SpinAngle", this.spinAngle);
-        compoundTag.putInt("Lifespan", this.getLifespan());
+        output.putFloat("SpinSpeed", this.getSpinSpeed());
+        output.putFloat("SpinRadius", this.getSpinRadius());
+        output.putFloat("StartAngle", this.getStartAngle());
+        output.putFloat("SpinAngle", this.spinAngle);
+        output.putInt("Lifespan", this.getLifespan());
     }
 
     private void hurtEntities() {
@@ -277,9 +280,9 @@ public class SpinningPeppermintEntity extends Entity {
         boolean flag = false;
         for (LivingEntity entity : this.level().getEntitiesOfClass(LivingEntity.class, bashBox)) {
             if (!isAlliedTo(entity) && (owner != null && !entity.is(owner) && (!(owner instanceof LicowitchEntity) && !entity.isAlliedTo(owner) || owner instanceof LicowitchEntity licowitch && !licowitch.isFriendlyFire(entity)))) {
-                if (entity.hurt(source, 3.0F)) {
+                if (entity.hurtOrSimulate(source, 3.0F)) {
                     flag = true;
-                    entity.knockback(0.3F, this.getX() - entity.getX(), this.getZ() - entity.getZ());
+                    entity.knockback(0.3F, this.getX() - entity.getX(), this.getZ() - entity.getZ(), source, 3.0F);
                 }
             }
         }
@@ -288,7 +291,6 @@ public class SpinningPeppermintEntity extends Entity {
         }
     }
 
-    @Override
     public void lerpTo(double x, double y, double z, float yr, float xr, int steps) {
         this.lx = x;
         this.ly = y;
@@ -300,10 +302,10 @@ public class SpinningPeppermintEntity extends Entity {
     }
 
     @Override
-    public void lerpMotion(double lerpX, double lerpY, double lerpZ) {
-        this.lxd = lerpX;
-        this.lyd = lerpY;
-        this.lzd = lerpZ;
+    public void lerpMotion(Vec3 movement) {
+        this.lxd = movement.x;
+        this.lyd = movement.y;
+        this.lzd = movement.z;
         this.setDeltaMovement(this.lxd, this.lyd, this.lzd);
     }
 }

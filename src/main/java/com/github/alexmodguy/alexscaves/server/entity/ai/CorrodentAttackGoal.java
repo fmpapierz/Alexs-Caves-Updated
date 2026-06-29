@@ -100,10 +100,10 @@ public class CorrodentAttackGoal extends Goal {
         for (int i = 0; i < 10; i++) {
             check.move(around);
             check.move(entity.getRandom().nextInt(16) - 8, entity.getRandom().nextInt(16) - 8, entity.getRandom().nextInt(16) - 8);
-            if (!entity.level().isLoaded(check) || check.getY() < entity.level().getMinBuildHeight()) {
+            if (!entity.level().isLoaded(check) || check.getY() < entity.level().getMinY()) {
                 break;
             }
-            while (entity.level().isEmptyBlock(check) && entity.level().isLoaded(check) && check.getY() > entity.level().getMinBuildHeight() - 1) {
+            while (entity.level().isEmptyBlock(check) && entity.level().isLoaded(check) && check.getY() > entity.level().getMinY() - 1) {
                 check.move(0, -1, 0);
             }
             if (CorrodentEntity.isSafeDig(entity.level(), check.immutable()) && entity.canReach(check)) {
@@ -117,8 +117,9 @@ public class CorrodentAttackGoal extends Goal {
     private void checkAndDealDamage(LivingEntity target, float multiplier) {
         if (entity.hasLineOfSight(target) && entity.distanceTo(target) < entity.getBbWidth() + target.getBbWidth() + 1.0D) {
             float f = (float) entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
-            target.hurt(target.damageSources().mobAttack(entity), f);
-            target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ());
+            net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(entity);
+            target.hurt(damageSource, f);
+            target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ(), damageSource, f);
             Entity entity = target.getVehicle();
             if (entity != null) {
                 entity.setDeltaMovement(target.getDeltaMovement());

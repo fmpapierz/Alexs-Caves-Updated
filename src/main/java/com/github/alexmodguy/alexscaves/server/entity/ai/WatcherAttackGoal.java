@@ -72,7 +72,7 @@ public class WatcherAttackGoal extends Goal {
                             watcher.playSound(ACSoundRegistry.WATCHER_ATTACK.get());
                         } else if (watcher.getAnimationTick() == 8) {
                             target.hurt(target.damageSources().mobAttack(watcher), (float) watcher.getAttribute(Attributes.ATTACK_DAMAGE).getValue());
-                            target.knockback(0.5D, watcher.getX() - target.getX(), watcher.getZ() - target.getZ());
+                            target.knockback(0.5D, watcher.getX() - target.getX(), watcher.getZ() - target.getZ(), target.damageSources().mobAttack(watcher), 0.0F);
                             retreatFor = 30 + watcher.getRandom().nextInt(30);
                             for (int i = 0; i < 15; i++) {
                                 Vec3 vec3 = DefaultRandomPos.getPosAway(watcher, 30, 15, target.position());

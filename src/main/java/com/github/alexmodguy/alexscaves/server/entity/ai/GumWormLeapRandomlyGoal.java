@@ -103,18 +103,18 @@ public class GumWormLeapRandomlyGoal extends Goal {
             check.move(entity.blockPosition());
             check.move(entity.getRandom().nextInt(32) - 16, entity.getRandom().nextInt(32) - 16, entity.getRandom().nextInt(32) - 16);
             checkBefore.set(check);
-            if (check.getY() < entity.level().getMinBuildHeight() || !entity.level().isLoaded(check)) {
+            if (check.getY() < entity.level().getMinY() || !entity.level().isLoaded(check)) {
                 break;
             }
-            while (entity.level().isEmptyBlock(check) && check.getY() > entity.level().getMinBuildHeight()) {
+            while (entity.level().isEmptyBlock(check) && check.getY() > entity.level().getMinY()) {
                 checkBefore.set(check);
                 check.move(0, -1, 0);
             }
-            while (!entity.level().isEmptyBlock(check) && check.getY() < entity.level().getMaxBuildHeight()) {
+            while (!entity.level().isEmptyBlock(check) && check.getY() < entity.level().getMaxY()) {
                 checkBefore.set(check);
                 check.move(0, 1, 0);
             }
-            while(check.getY() < entity.level().getMinBuildHeight() + 1){
+            while(check.getY() < entity.level().getMinY() + 1){
                 check.move(0, 1, 0);
             }
             if (entity.level().isEmptyBlock(check)) {

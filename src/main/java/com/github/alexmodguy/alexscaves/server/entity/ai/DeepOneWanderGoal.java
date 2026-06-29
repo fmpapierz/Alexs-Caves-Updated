@@ -30,7 +30,7 @@ public class DeepOneWanderGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        return mob.isInWaterOrBubble() && (target == null || !target.isAlive()) && (chance == 0 || mob.getRandom().nextInt(chance) == 0) && !mob.isTradingLocked();
+        return mob.isInWater() && (target == null || !target.isAlive()) && (chance == 0 || mob.getRandom().nextInt(chance) == 0) && !mob.isTradingLocked();
     }
 
     @Override
@@ -67,7 +67,7 @@ public class DeepOneWanderGoal extends Goal {
         int surfaceY;
         BlockPos.MutableBlockPos move = new BlockPos.MutableBlockPos();
         move.set(mob.getX(), mob.getY(), mob.getZ());
-        while (move.getY() < mob.level().getMaxBuildHeight() && mob.level().getFluidState(move).is(FluidTags.WATER)) {
+        while (move.getY() < mob.level().getMaxY() && mob.level().getFluidState(move).is(FluidTags.WATER)) {
             move.move(0, 5, 0);
         }
         surfaceY = move.getY();
@@ -77,9 +77,9 @@ public class DeepOneWanderGoal extends Goal {
         for (int i = 0; i < 15; i++) {
             BlockPos blockPos = around.offset(mob.getRandom().nextInt(range) - range / 2, mob.getRandom().nextInt(range) - range / 2, mob.getRandom().nextInt(range) - range / 2);
 
-            if (mob.level().getFluidState(blockPos).is(FluidTags.WATER) && !isTargetBlocked(Vec3.atCenterOf(blockPos)) && blockPos.getY() > mob.level().getMinBuildHeight() + 1) {
+            if (mob.level().getFluidState(blockPos).is(FluidTags.WATER) && !isTargetBlocked(Vec3.atCenterOf(blockPos)) && blockPos.getY() > mob.level().getMinY() + 1) {
                 if (groundTarget) {
-                    while (groundTarget && mob.level().getFluidState(blockPos.below()).is(FluidTags.WATER) && blockPos.getY() > mob.level().getMinBuildHeight()) {
+                    while (groundTarget && mob.level().getFluidState(blockPos.below()).is(FluidTags.WATER) && blockPos.getY() > mob.level().getMinY()) {
                         blockPos = blockPos.below();
                     }
                     if (mob instanceof DeepOneMageEntity) {

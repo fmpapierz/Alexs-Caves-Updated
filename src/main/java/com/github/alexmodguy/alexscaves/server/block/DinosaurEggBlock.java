@@ -71,7 +71,7 @@ public class DinosaurEggBlock extends Block {
     }
 
     @Override
-    public void fallOn(Level worldIn, BlockState state, BlockPos pos, Entity entityIn, float fallDistance) {
+    public void fallOn(Level worldIn, BlockState state, BlockPos pos, Entity entityIn, double fallDistance) {
         if (!(entityIn instanceof Zombie)) {
             this.tryTrample(worldIn, pos, entityIn, 3);
         }
@@ -129,7 +129,7 @@ public class DinosaurEggBlock extends Block {
             if (fromType instanceof Animal animal) {
                 animal.setAge(-24000);
             }
-            fromType.moveTo((double) pos.getX() + 0.3D + (double) j * 0.2D, pos.getY(), (double) pos.getZ() + 0.3D, 0.0F, 0.0F);
+            fromType.snapTo((double) pos.getX() + 0.3D + (double) j * 0.2D, pos.getY(), (double) pos.getZ() + 0.3D, 0.0F, 0.0F);
             if (!level.isClientSide()) {
                 Player closest = level.getNearestPlayer(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, 10, EntitySelector.NO_SPECTATORS);
                 if (closest != null) {
@@ -158,11 +158,11 @@ public class DinosaurEggBlock extends Block {
     }
 
     private boolean canTrample(Level worldIn, Entity trampler) {
-        if (!trampler.getType().is(ACTagRegistry.DINOSAURS)) {
+        if (!trampler.getType().builtInRegistryHolder().is(ACTagRegistry.DINOSAURS)) {
             if (!(trampler instanceof LivingEntity)) {
                 return false;
             } else {
-                return trampler instanceof Player || net.neoforged.neoforge.event.EventHooks.canEntityGrief(worldIn, trampler);
+                return trampler instanceof Player || (worldIn instanceof ServerLevel serverLevel && net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, trampler));
             }
         } else {
             return false;

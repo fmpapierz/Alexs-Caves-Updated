@@ -21,12 +21,12 @@ public class FiddleheadBlock extends CavePlantBlock {
     protected static final VoxelShape SHAPE = Block.box(6.0D, 0.0D, 6.0D, 10.0D, 8.0D, 10.0D);
 
     public FiddleheadBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).noCollission().instabreak().randomTicks().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ), false);
+        super(BlockBehaviour.Properties.of().mapColor(MapColor.GRASS).noCollision().instabreak().randomTicks().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ), false);
     }
 
 
     public VoxelShape getShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
-        Vec3 vec3 = state.getOffset(getter, pos);
+        Vec3 vec3 = state.getOffset(pos);
         return SHAPE.move(vec3.x, vec3.y, vec3.z);
     }
 

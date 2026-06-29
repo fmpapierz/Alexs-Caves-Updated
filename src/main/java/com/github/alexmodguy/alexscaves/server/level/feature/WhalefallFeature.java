@@ -36,7 +36,7 @@ public class WhalefallFeature extends Feature<WhalefallFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos.MutableBlockPos trenchBottom = new BlockPos.MutableBlockPos();
         trenchBottom.set(context.origin());
-        while (!level.getBlockState(trenchBottom).getFluidState().isEmpty() && trenchBottom.getY() > level.getMinBuildHeight()) {
+        while (!level.getBlockState(trenchBottom).getFluidState().isEmpty() && trenchBottom.getY() > level.getMinY()) {
             trenchBottom.move(0, -1, 0);
         }
         if (level.getBlockState(trenchBottom.below()).is(ACBlockRegistry.MUCK.get())) {

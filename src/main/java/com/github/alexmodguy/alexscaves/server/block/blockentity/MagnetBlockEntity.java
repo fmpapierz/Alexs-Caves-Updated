@@ -26,6 +26,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -95,7 +97,7 @@ public class MagnetBlockEntity extends BlockEntity {
                             for (BlockPos pos : gathered) {
                                 level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                             }
-                            MovingMetalBlockEntity metalBlockEntity = ACEntityRegistry.MOVING_METAL_BLOCK.get().create(level);
+                            MovingMetalBlockEntity metalBlockEntity = ACEntityRegistry.MOVING_METAL_BLOCK.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                             metalBlockEntity.moveTo(Vec3.atCenterOf(checkMetalAt));
                             metalBlockEntity.setAllBlockData(MovingMetalBlockEntity.createTagFromData(allData));
                             metalBlockEntity.setPlacementCooldown(1);
@@ -276,17 +278,17 @@ public class MagnetBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.extenderIngots = tag.getInt("ExtenderIngots");
-        this.retracterIngots = tag.getInt("RetractorIngots");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.extenderIngots = input.getIntOr("ExtenderIngots", 0);
+        this.retracterIngots = input.getIntOr("RetractorIngots", 0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("ExtenderIngots", this.extenderIngots);
-        tag.putInt("RetractorIngots", this.retracterIngots);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("ExtenderIngots", this.extenderIngots);
+        output.putInt("RetractorIngots", this.retracterIngots);
     }
 
     public float getRangeVisuality(float partialTicks) {

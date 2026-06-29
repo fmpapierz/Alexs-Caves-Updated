@@ -97,10 +97,10 @@ public class OccultGemItem extends Item {
 
 
     private static void loadChunksAround(ServerLevel serverLevel, UUID ticket, BlockPos center, boolean load) {
-        ChunkPos chunkPos = new ChunkPos(center);
+        ChunkPos chunkPos = ChunkPos.containing(center);
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
-                TICKET_CONTROLLER.forceChunk(serverLevel, center, chunkPos.x + i, chunkPos.z + j, load, true);
+                TICKET_CONTROLLER.forceChunk(serverLevel, center, chunkPos.x() + i, chunkPos.z() + j, load, true);
             }
         }
     }

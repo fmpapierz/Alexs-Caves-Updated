@@ -94,7 +94,7 @@ public class ACMath {
 
     public static Vec3 getGroundBelowPosition(BlockGetter level, Vec3 in) {
         BlockPos pos = BlockPos.containing(in);
-        while (pos.getY() > level.getMinBuildHeight() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+        while (pos.getY() > level.getMinY() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
             pos = pos.below();
         }
         float top;

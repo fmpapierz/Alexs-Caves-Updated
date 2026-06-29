@@ -164,7 +164,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
 
                     this.setRot(this.getYRot(), this.getXRot());
                     AABB box = this.getBoundingBox().inflate(0.2F, 0.0D, 0.2F);
-                    if (((AbstractMinecart) (Entity) this).canBeRidden() && this.getDeltaMovement().horizontalDistanceSqr() > 0.01D) {
+                    if (((AbstractMinecart) (Entity) this).isRideable() && this.getDeltaMovement().horizontalDistanceSqr() > 0.01D) {
                         List<Entity> list = this.level().getEntities(this, box, EntitySelector.pushableBy(this));
                         if (!list.isEmpty()) {
                             for (int l = 0; l < list.size(); ++l) {
@@ -184,7 +184,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
                         }
                     }
 
-                    this.updateInWaterStateAndDoFluidPushing();
+                    this.updateFluidInteraction();
                     if (this.isInLava()) {
                         this.lavaHurt();
                         this.fallDistance *= 0.5F;
@@ -195,7 +195,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
             }
 
             if (level().isClientSide() && random.nextFloat() < 0.4F) {
-                Vec3 randomLightningFrom = magLevBelow.getCenter().add(random.nextFloat() - 0.5F, -0.4F, random.nextFloat() - 0.5F);
+                Vec3 randomLightningFrom = Vec3.atCenterOf(magLevBelow).add(random.nextFloat() - 0.5F, -0.4F, random.nextFloat() - 0.5F);
                 Vec3 vec3 = this.position().add(getDeltaMovement()).add(new Vec3(random.nextFloat() - 0.5F, 0.2F, random.nextFloat() - 0.5F));
                 this.level().addParticle(ACParticleRegistry.AZURE_SHIELD_LIGHTNING.get(), randomLightningFrom.x, randomLightningFrom.y, randomLightningFrom.z, vec3.x, vec3.y, vec3.z);
             }

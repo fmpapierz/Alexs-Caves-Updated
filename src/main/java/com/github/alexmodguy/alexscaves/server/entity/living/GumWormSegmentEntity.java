@@ -66,9 +66,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
 
     public GumWormSegmentEntity(EntityType entityType, Level level) {
         super(entityType, level);
-        if(ACLoadedMods.isEntityCullingLoaded()){
-            this.noCulling = true;
-        }
+        // Entity.noCulling was removed in 26.2; EntityCulling opt-out no longer settable here.
     }
 
     @Override
@@ -329,8 +327,8 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
             this.level().getEntities(EntityTypeTest.forClass(Player.class), this.getBoundingBox(), EntitySelector.pushableBy(this)).forEach(this::push);
         } else {
             List<Entity> list = this.level().getEntities(this, this.getBoundingBox(), EntitySelector.pushableBy(this));
-            if (!list.isEmpty()) {
-                int i = this.level().getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
+            if (!list.isEmpty() && this.level() instanceof ServerLevel serverLevel) {
+                int i = serverLevel.getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
                 if (i > 0 && list.size() > i - 1 && this.random.nextInt(4) == 0) {
                     int j = 0;
 
@@ -541,7 +539,7 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(@Nullable Entity other) {
         return false;
     }
 
@@ -557,11 +555,6 @@ public class GumWormSegmentEntity extends Entity implements ICustomCollisions, K
 
     public ItemStack getPickResult() {
         return new ItemStack(ACItemRegistry.getSpawnEggFor(ACEntityRegistry.GUM_WORM.get()));
-    }
-
-    @Override
-    public boolean isControlledByLocalInstance() {
-        return this.isEffectiveAi();
     }
 
     @Override

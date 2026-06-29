@@ -37,26 +37,6 @@ public class AcidFluidType extends FluidType {
         super(properties);
     }
 
-    @Override
-    public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
-        consumer.accept(new IClientFluidTypeExtensions() {
-            @Override
-            public Identifier getStillTexture() {
-                return FLUID_STILL;
-            }
-
-            @Override
-            public Identifier getFlowingTexture() {
-                return FLUID_FLOWING;
-            }
-
-            @Override
-            public Identifier getRenderOverlayTexture(Minecraft mc) {
-                return OVERLAY;
-            }
-        });
-    }
-
     public boolean move(FluidState state, LivingEntity entity, Vec3 movementVector, double gravity) {
         double d9 = entity.getY();
         float f4 = 0.8F;
@@ -101,13 +81,13 @@ public class AcidFluidType extends FluidType {
 
     @Override
     public boolean isVaporizedOnPlacement(Level level, BlockPos pos, FluidStack stack) {
-        return level.dimensionType().ultraWarm();
+        return level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, pos);
     }
 
     @Override
-    public void onVaporize(@Nullable Player player, Level level, BlockPos pos, FluidStack stack) {
-        SoundEvent sound = this.getSound(player, level, pos, SoundActions.FLUID_VAPORIZE);
-        level.playSound(player, pos, sound != null ? sound : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
+    public void onVaporize(@Nullable LivingEntity entity, Level level, BlockPos pos, FluidStack stack) {
+        SoundEvent sound = this.getSound(entity, level, pos, SoundActions.FLUID_VAPORIZE);
+        level.playSound(entity, pos, sound != null ? sound : SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
 
         for (int l = 0; l < 8; ++l) {
             level.addAlwaysVisibleParticle(ACParticleRegistry.RADGILL_SPLASH.get(), (double) pos.getX() + Math.random(), (double) pos.getY() + Math.random(), (double) pos.getZ() + Math.random(), (Math.random() - 0.5F) * 0.25F, Math.random() * 0.25F, (Math.random() - 0.5F) * 0.25F);

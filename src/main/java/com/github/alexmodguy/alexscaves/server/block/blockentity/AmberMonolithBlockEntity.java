@@ -132,15 +132,15 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                         continue;
                     }
 
-                    entity.moveTo(d0, (double) blockpos.getY(), d1, level.getRandom().nextFloat() * 360.0F, 0.0F);
+                    entity.snapTo(d0, (double) blockpos.getY(), d1, level.getRandom().nextFloat() * 360.0F, 0.0F);
                     if (entity instanceof Mob) {
                         Mob mob = (Mob) entity;
                         if (net.neoforged.neoforge.event.EventHooks.checkSpawnPosition(mob, (ServerLevelAccessor) level, EntitySpawnReason.CHUNK_GENERATION)) {
-                            spawngroupdata = mob.finalizeSpawn((ServerLevelAccessor) level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, spawngroupdata);
+                            spawngroupdata = mob.finalizeSpawn((ServerLevelAccessor) level, ((ServerLevel) level).getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, spawngroupdata);
                             ((ServerLevel) level).addFreshEntityWithPassengers(mob);
                             spawned = true;
                             flag = true;
-                            Vec3 center = this.getBlockPos().getCenter();
+                            Vec3 center = Vec3.atCenterOf(this.getBlockPos());
                             Vec3 target = entity.getEyePosition();
                             Vec3 distance = target.subtract(center);
                             int maxDist = (int) (distance.length() * 1.5);
@@ -167,7 +167,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
             if (!level.isLoaded(mutableBlockPos)) {
                 continue;
             } else {
-                while ((level.getBlockState(mutableBlockPos).isAir() || level.getBlockState(mutableBlockPos).canBeReplaced()) && mutableBlockPos.getY() > level.getMinBuildHeight()) {
+                while ((level.getBlockState(mutableBlockPos).isAir() || level.getBlockState(mutableBlockPos).canBeReplaced()) && mutableBlockPos.getY() > level.getMinY()) {
                     mutableBlockPos.move(0, -1, 0);
                 }
                 if (Math.abs(mutableBlockPos.getY() - this.getBlockPos().getY()) < 20) {
@@ -198,7 +198,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
     }
 
     private static boolean isEntitySpawnBlocked(MobSpawnSettings.SpawnerData settings, Level level, BlockPos pos, int range) {
-        if(settings.type().is(ACTagRegistry.AMBER_MONOLITH_SKIPS)){
+        if(settings.type().builtInRegistryHolder().is(ACTagRegistry.AMBER_MONOLITH_SKIPS)){
             return true;
         }
         if(settings.type() == ACEntityRegistry.ATLATITAN.get()){
@@ -251,17 +251,6 @@ public class AmberMonolithBlockEntity extends BlockEntity {
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
-        if (packet != null && packet.getTag() != null) {
-            CompoundTag tag = packet.getTag();
-            tag.getString("EntityType").ifPresent(str -> this.spawnType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
-            this.spawnCount = tag.getIntOr("SpawnCount", 0);
-            this.spawnsMobIn = tag.getIntOr("SpawnMobsIn", 0);
-            this.hasDonePostBossSpawn = tag.getBooleanOr("PostBossSpawn", false);
-        }
     }
 
     @Override

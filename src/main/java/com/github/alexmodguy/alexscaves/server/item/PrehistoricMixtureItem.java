@@ -4,18 +4,20 @@ import com.github.alexmodguy.alexscaves.server.entity.living.DinosaurEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.RelicheirusEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.TremorsaurusEntity;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.level.Level;
 
 public class PrehistoricMixtureItem extends ACBowlFoodItem {
@@ -25,21 +27,20 @@ public class PrehistoricMixtureItem extends ACBowlFoodItem {
     }
 
     public InteractionResult interactLivingEntity(ItemStack itemStack, Player player, LivingEntity livingEntity, InteractionHand hand) {
-        FoodProperties foodProperties = itemStack.getFoodProperties(livingEntity);
+        FoodProperties foodProperties = itemStack.get(DataComponents.FOOD);
         if (!livingEntity.level().isClientSide() && livingEntity instanceof Mob && canFeedMob(player, (Mob) livingEntity) && foodProperties != null) {
             livingEntity.heal(foodProperties.nutrition());
             if (!(livingEntity instanceof DinosaurEntity dinosaur && dinosaur.onFeedMixture(itemStack, player))) {
-                if (!foodProperties.effects().isEmpty()) {
-                    for (FoodProperties.PossibleEffect possibleEffect : foodProperties.effects()) {
-                        livingEntity.addEffect(possibleEffect.effect());
-                    }
+                Consumable consumable = itemStack.get(DataComponents.CONSUMABLE);
+                if (consumable != null) {
+                    consumable.onConsumeEffects().forEach(action -> action.apply(livingEntity.level(), itemStack, livingEntity));
                 }
                 if (this == ACItemRegistry.SERENE_SALAD.get()) {
                     livingEntity.removeEffect(ACEffectRegistry.STUNNED);
                 }
             }
             for (int i = 0; i < 4 + livingEntity.getRandom().nextInt(3); i++) {
-                ((ServerLevel) livingEntity.level()).sendParticles(new ItemParticleOption(ParticleTypes.ITEM, itemStack), livingEntity.getRandomX(0.8F), livingEntity.getRandomY(), livingEntity.getRandomZ(0.8F), 0, 0, 0, 0, 0);
+                ((ServerLevel) livingEntity.level()).sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromStack(itemStack)), livingEntity.getRandomX(0.8F), livingEntity.getRandomY(), livingEntity.getRandomZ(0.8F), 0, 0, 0, 0, 0);
             }
             if (!player.isCreative()) {
                 itemStack.shrink(1);

@@ -65,8 +65,10 @@ public class GrottoceratopsMeleeGoal extends Goal {
     private void checkAndDealDamage(LivingEntity target, float multiplier) {
         if (grottoceratops.hasLineOfSight(target) && grottoceratops.distanceTo(target) < grottoceratops.getBbWidth() + target.getBbWidth() + 1.0D) {
             grottoceratops.playSound(ACSoundRegistry.GROTTOCERATOPS_ATTACK.get());
-            target.hurt(target.damageSources().mobAttack(grottoceratops), (float) grottoceratops.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier);
-            target.knockback(0.8D + 0.5D * multiplier, grottoceratops.getX() - target.getX(), grottoceratops.getZ() - target.getZ());
+            net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(grottoceratops);
+            float damageAmount = (float) grottoceratops.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
+            target.hurt(damageSource, damageAmount);
+            target.knockback(0.8D + 0.5D * multiplier, grottoceratops.getX() - target.getX(), grottoceratops.getZ() - target.getZ(), damageSource, damageAmount);
         }
     }
 

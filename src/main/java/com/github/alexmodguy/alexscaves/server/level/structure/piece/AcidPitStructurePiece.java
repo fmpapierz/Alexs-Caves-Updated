@@ -45,7 +45,7 @@ public class AcidPitStructurePiece extends AbstractCaveGenerationStructurePiece 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 for (int y = 15; y >= 0; y--) {
-                    carve.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinBuildHeight(), level.getMaxBuildHeight()), cornerZ + z);
+                    carve.set(cornerX + x, Mth.clamp(cornerY + y, level.getMinY(), level.getMaxY()), cornerZ + z);
                     carveAbove.set(carve.getX(), carve.getY() + 1, carve.getZ());
                     float widthSimplexNoise1 = Math.min(ACMath.sampleNoise3D(carve.getX(), carve.getY(), carve.getZ(), radius) - 0.5F, 1.0F) * 0.94F;
                     float heightSimplexNoise1 = ACMath.sampleNoise3D(carve.getX() + 440, 0, carve.getZ() - 440, 20) * 0.5F + 0.5F;

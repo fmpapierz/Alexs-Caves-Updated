@@ -11,10 +11,11 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -29,7 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 import java.util.stream.Stream;
 
-public class CycadBlock extends BushBlock implements BonemealableBlock {
+public class CycadBlock extends VegetationBlock implements BonemealableBlock {
     public static final BooleanProperty TOP = BooleanProperty.create("top");
 
     public static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 16, 12);
@@ -45,11 +46,11 @@ public class CycadBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    protected MapCodec<? extends BushBlock> codec() {
+    protected MapCodec<? extends VegetationBlock> codec() {
         return MapCodec.unit(this);
     }
 
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter getter, BlockPos blockPos) {
+    public boolean propagatesSkylightDown(BlockState state) {
         return true;
     }
 
@@ -59,7 +60,7 @@ public class CycadBlock extends BushBlock implements BonemealableBlock {
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter getter, BlockPos pos, CollisionContext context) {
-        Vec3 vec3 = state.getOffset(getter, pos);
+        Vec3 vec3 = state.getOffset(pos);
         VoxelShape shape = state.getValue(TOP) ? SHAPE_TOP : SHAPE;
         return shape.move(vec3.x, vec3.y, vec3.z);
     }
@@ -80,10 +81,10 @@ public class CycadBlock extends BushBlock implements BonemealableBlock {
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState state1, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos1) {
-        BlockState prev = super.updateShape(state, direction, state1, levelAccessor, blockPos, blockPos1);
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+        BlockState prev = super.updateShape(state, level, ticks, pos, direction, neighbourPos, neighbourState, random);
         if (prev.getBlock() == this) {
-            if (levelAccessor.getBlockState(blockPos.above()).getBlock() == this) {
+            if (level.getBlockState(pos.above()).getBlock() == this) {
                 prev = prev.setValue(TOP, false);
             } else {
                 prev = prev.setValue(TOP, true);
@@ -117,7 +118,7 @@ public class CycadBlock extends BushBlock implements BonemealableBlock {
             int size = 0;
             BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
             mutable.set(blockPos);
-            while(level.getBlockState(mutable).is(this) && mutable.getY() > level.getMinBuildHeight()){
+            while(level.getBlockState(mutable).is(this) && mutable.getY() > level.getMinY()){
                 mutable.move(0, -1, 0);
                 size++;
             }

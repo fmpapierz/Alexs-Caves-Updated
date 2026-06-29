@@ -434,7 +434,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
         public void tick() {
             if (this.operation == MoveControl.Operation.MOVE_TO) {
-                Vec3 ed = this.mob.getNavigation().getTargetPos().getCenter();
+                Vec3 ed = Vec3.atCenterOf(this.mob.getNavigation().getTargetPos());
                 // ((ServerLevel)mob.level).sendParticles(ParticleTypes.HEART, ed.x, ed.y, ed.z, 0, 0, 0, 0, 1);
                 //((ServerLevel)mob.level).sendParticles(ParticleTypes.SNEEZE, wantedX, wantedY, wantedZ, 0, 0, 0, 0, 1);
                 double d1 = this.wantedY - this.mob.getY();

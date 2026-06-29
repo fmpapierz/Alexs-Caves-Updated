@@ -115,7 +115,7 @@ public class CommonEvents {
 
     @SubscribeEvent
     public void livingDie(LivingDeathEvent event) {
-        if (event.getEntity().getType() == EntityType.MAGMA_CUBE && event.getSource() != null && event.getSource().getEntity() instanceof Frog frog) {
+        if (event.getEntity().getType() == EntityTypes.MAGMA_CUBE && event.getSource() != null && event.getSource().getEntity() instanceof Frog frog) {
             // In 1.21, getVariant() returns Holder<FrogVariant>, use is() to compare
             if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL) && event.getEntity().level() instanceof ServerLevel serverLevel) {
                 event.getEntity().spawnAtLocation(serverLevel, new ItemStack(ACBlockRegistry.CARMINE_FROGLIGHT.get()));
@@ -124,10 +124,10 @@ public class CommonEvents {
         if (!event.getEntity().level().isClientSide() && event.getEntity() instanceof Mob mob && event.getSource() != null && event.getSource().getDirectEntity() instanceof LivingEntity directSource && directSource.getItemInHand(InteractionHand.MAIN_HAND).is(ACItemRegistry.PRIMITIVE_CLUB.get())) {
             // In 1.21, use helper method for enchantment check with data-driven enchantments
             if (hasEnchantment(directSource.getItemInHand(InteractionHand.MAIN_HAND), event.getEntity().level(), ACEnchantmentRegistry.BONKING) && event.getEntity().level().getRandom().nextFloat() < 0.33F) {
-                Creeper fakeCreeperForSkullDrop = EntityType.CREEPER.create(mob.level(), EntitySpawnReason.MOB_SUMMONED);
+                Creeper fakeCreeperForSkullDrop = EntityTypes.CREEPER.create(mob.level(), EntitySpawnReason.MOB_SUMMONED);
                 if (fakeCreeperForSkullDrop != null) {
                     if (event.getEntity().level() instanceof ServerLevel serverLevel) {
-                        LightningBolt fakeThunder = EntityType.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
+                        LightningBolt fakeThunder = EntityTypes.LIGHTNING_BOLT.create(serverLevel, EntitySpawnReason.MOB_SUMMONED);
                         if (fakeThunder != null) {
                             fakeThunder.setVisualOnly(true);
                             fakeCreeperForSkullDrop.thunderHit(serverLevel, fakeThunder);
@@ -163,7 +163,7 @@ public class CommonEvents {
 
     @SubscribeEvent
     public void livingHeal(LivingHealEvent event) {
-        if (event.getEntity().hasEffect(ACEffectRegistry.IRRADIATED) && !event.getEntity().getType().is(ACTagRegistry.RESISTS_RADIATION)) {
+        if (event.getEntity().hasEffect(ACEffectRegistry.IRRADIATED) && !event.getEntity().getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_RADIATION)) {
             event.setCanceled(true);
         }
     }
@@ -175,8 +175,15 @@ public class CommonEvents {
             // In 1.21, use DataComponents API instead of NBT tags
             CompoundTag tag = new CompoundTag();
             tag.store("BoundEntityUUID", net.minecraft.core.UUIDUtil.CODEC, event.getTarget().getUUID());
-            // In 1.21, serializeNBT requires RegistryAccess provider
-            CompoundTag entityTag = event.getTarget() instanceof Player ? new CompoundTag() : event.getTarget().serializeNBT(event.getLevel().registryAccess());
+            // 26.2: entities serialize through ValueOutput; build a CompoundTag via TagValueOutput.
+            CompoundTag entityTag;
+            if (event.getTarget() instanceof Player) {
+                entityTag = new CompoundTag();
+            } else {
+                net.minecraft.world.level.storage.TagValueOutput valueOutput = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, event.getTarget().registryAccess());
+                event.getTarget().saveWithoutId(valueOutput);
+                entityTag = valueOutput.buildResult();
+            }
             entityTag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(event.getTarget().getType()).toString());
             if (event.getTarget() instanceof Player) {
                 entityTag.store("UUID", net.minecraft.core.UUIDUtil.CODEC, event.getTarget().getUUID());
@@ -220,7 +227,7 @@ public class CommonEvents {
         }
         if (event.getEntity() instanceof Player player && player.getUseItem().is(ACItemRegistry.EXTINCTION_SPEAR.get()) && ExtinctionSpearItem.killGrottoGhostsFor(player, true)) {
             event.setNewDamage(0);
-            player.playSound(SoundEvents.SHIELD_BLOCK);
+            player.playSound(SoundEvents.SHIELD_BLOCK.value());
         }
         if (event.getEntity() instanceof Player player && event.getSource().is(DamageTypes.FALL) && player.getItemBySlot(EquipmentSlot.FEET).is(ACItemRegistry.RAINBOUNCE_BOOTS.get())) {
             player.fallDistance = 0.0F;
@@ -269,7 +276,7 @@ public class CommonEvents {
         if (!(event.getEntity() instanceof LivingEntity livingEntity)) {
             return;
         }
-        if (livingEntity.hasEffect(ACEffectRegistry.BUBBLED) && livingEntity.isInFluidType()) {
+        if (livingEntity.hasEffect(ACEffectRegistry.BUBBLED) && livingEntity.isInLiquid()) {
             livingEntity.removeEffect(ACEffectRegistry.BUBBLED);
         }
         if (livingEntity.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && livingEntity.tickCount % 5 == 0 && DarknessIncarnateEffect.isInLight(livingEntity, 11)) {
@@ -375,21 +382,21 @@ public class CommonEvents {
         ACBiomeRarity.init();
         //moved from citadel
         RegistryAccess registryAccess = event.getServer().registryAccess();
-        Registry<Biome> allBiomes = registryAccess.registryOrThrow(Registries.BIOME);
-        Registry<LevelStem> levelStems = registryAccess.registryOrThrow(Registries.LEVEL_STEM);
+        Registry<Biome> allBiomes = registryAccess.lookupOrThrow(Registries.BIOME);
+        Registry<LevelStem> levelStems = registryAccess.lookupOrThrow(Registries.LEVEL_STEM);
         Map<ResourceKey<Biome>, Holder<Biome>> biomeMap = new HashMap<>();
         for (ResourceKey<Biome> biomeResourceKey : allBiomes.registryKeySet()) {
-            Optional<Holder.Reference<Biome>> holderOptional = allBiomes.getHolder(biomeResourceKey);
+            Optional<Holder.Reference<Biome>> holderOptional = allBiomes.get(biomeResourceKey);
             holderOptional.ifPresent(biomeHolder -> biomeMap.put(biomeResourceKey, biomeHolder));
         }
         for (ResourceKey<LevelStem> levelStemResourceKey : levelStems.registryKeySet()) {
-            Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.getHolder(levelStemResourceKey);
+            Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
             if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
                 expandedBiomeSource.setResourceKeyMap(biomeMap);
                 if (levelStemResourceKey.equals(LevelStem.OVERWORLD)) {
                     ImmutableSet.Builder<Holder<Biome>> biomeHolders = ImmutableSet.builder();
                     for (ResourceKey<Biome> biomeResourceKey : ACBiomeRegistry.ALEXS_CAVES_BIOMES) {
-                        allBiomes.getHolder(biomeResourceKey).ifPresent(biomeHolders::add);
+                        allBiomes.get(biomeResourceKey).ifPresent(biomeHolders::add);
                     }
                     expandedBiomeSource.expandBiomesWith(biomeHolders.build());
                 }
@@ -437,8 +444,8 @@ public class CommonEvents {
                     // In 1.21, broadcastBreakEvent is replaced with onEquippedItemBroken
                     player.onEquippedItemBroken(itemInHand.getItem(), slot);
                     player.playSound(ACSoundRegistry.DISAPPOINTMENT.get());
-                    if (!player.level().isClientSide()) {
-                        player.displayClientMessage(Component.translatable("item.alexscaves.natures_compass_warning"), true);
+                    if (!player.level().isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                        serverPlayer.sendOverlayMessage(Component.translatable("item.alexscaves.natures_compass_warning"));
                     }
                 }
             }
@@ -523,7 +530,7 @@ public class CommonEvents {
                 }
             }
             
-            event.setCost(cost);
+            event.setXpCost(cost);
             ItemStack copy = event.getLeft().copy();
             copy.set(DataComponents.ENCHANTMENTS, mutableEnchants.toImmutable());
             event.setOutput(copy);

@@ -36,7 +36,7 @@ public class ForlornRuinsFeature extends UndergroundRuinsFeature {
         BlockPos.MutableBlockPos grounded = new BlockPos.MutableBlockPos();
         for (BlockPos pos : supportsNeededBelow) {
             grounded.set(pos.getX(), pos.getY() - 1, pos.getZ());
-            while ((!level.getBlockState(grounded).getFluidState().isEmpty() || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinBuildHeight()) {
+            while ((!level.getBlockState(grounded).getFluidState().isEmpty() || !level.getBlockState(grounded).isCollisionShapeFullBlock(level, grounded)) && grounded.getY() > level.getMinY()) {
                 level.setBlock(grounded, Blocks.PACKED_MUD.defaultBlockState(), 3);
                 grounded.move(0, -1, 0);
             }

@@ -30,19 +30,19 @@ public class CeilingFrostmintFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource randomsource = context.random();
         boolean aboveSoda = false;
         BlockPos.MutableBlockPos scanPos = new BlockPos.MutableBlockPos();
-        for (scanPos.set(context.origin()); scanPos.getY() > worldgenlevel.getMinBuildHeight(); scanPos.move(0, -1, 0)) {
+        for (scanPos.set(context.origin()); scanPos.getY() > worldgenlevel.getMinY(); scanPos.move(0, -1, 0)) {
             if (worldgenlevel.getBlockState(scanPos).is(ACBlockRegistry.PURPLE_SODA.get())) {
                 aboveSoda = true;
                 break;
             }
         }
         if (aboveSoda) {
-            for (scanPos.set(context.origin()); scanPos.getY() >= worldgenlevel.getMaxBuildHeight() - 3; scanPos.move(0, 1, 0)) {
+            for (scanPos.set(context.origin()); scanPos.getY() >= worldgen(level.getMaxY() + 1) - 3; scanPos.move(0, 1, 0)) {
                 if (!worldgenlevel.isEmptyBlock(scanPos)) {
                     break;
                 }
             }
-            if (scanPos.getY() >= worldgenlevel.getMaxBuildHeight() - 3) {
+            if (scanPos.getY() >= worldgen(level.getMaxY() + 1) - 3) {
                 return false;
             } else {
                 BlockPos blockpos = scanPos.immutable();

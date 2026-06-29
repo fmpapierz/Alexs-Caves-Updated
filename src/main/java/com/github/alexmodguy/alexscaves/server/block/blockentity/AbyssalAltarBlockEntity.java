@@ -25,6 +25,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -226,43 +228,39 @@ public class AbyssalAltarBlockEntity extends BaseContainerBlockEntity implements
     }
 
     @Override
-    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        super.loadAdditional(compound, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.stacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(compound, this.stacks, registries);
-        if (compound.contains("PopStack")) {
-            this.popStack = ItemStack.parseOptional(registries, compound.getCompound("PopStack"));
-        }
-        if (compound.hasUUID("PlayerUUID")) {
-            placingPlayer = compound.getUUID("PlayerUUID");
-        }
-        slideProgress = compound.getFloat("SlideAmount");
-        prevSlideProgress = compound.getFloat("PrevSlideAmount");
+        ContainerHelper.loadAllItems(input, this.stacks);
+        this.popStack = input.read("PopStack", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        this.placingPlayer = input.read("PlayerUUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        slideProgress = input.getFloatOr("SlideAmount", 0.0F);
+        prevSlideProgress = input.getFloatOr("PrevSlideAmount", 0.0F);
 
-        itemAngle = compound.getFloat("Angle");
+        itemAngle = input.getFloatOr("Angle", 0.0F);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        super.saveAdditional(compound, registries);
-        ContainerHelper.saveAllItems(compound, this.stacks, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, this.stacks);
         if (this.popStack != null && !this.popStack.isEmpty()) {
-            compound.put("PopStack", this.popStack.saveOptional(registries));
+            output.store("PopStack", ItemStack.CODEC, this.popStack);
         }
         if (this.placingPlayer != null) {
-            compound.putUUID("PlayerUUID", this.placingPlayer);
+            output.store("PlayerUUID", net.minecraft.core.UUIDUtil.CODEC, this.placingPlayer);
         }
-        compound.putFloat("Angle", itemAngle);
-        compound.putFloat("SlideAmount", slideProgress);
-        compound.putFloat("PrevSlideAmount", prevSlideProgress);
+        output.putFloat("Angle", itemAngle);
+        output.putFloat("SlideAmount", slideProgress);
+        output.putFloat("PrevSlideAmount", prevSlideProgress);
     }
 
     @Override
-    public void startOpen(Player player) {
+    public void startOpen(net.minecraft.world.entity.ContainerUser containerUser) {
     }
 
     @Override
-    public void stopOpen(Player player) {
+    public void stopOpen(net.minecraft.world.entity.ContainerUser containerUser) {
     }
 
     @Override
@@ -308,15 +306,6 @@ public class AbyssalAltarBlockEntity extends BaseContainerBlockEntity implements
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
-    }
-
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
-        if (packet != null && packet.getTag() != null) {
-            this.stacks = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-            ContainerHelper.loadAllItems(packet.getTag(), this.stacks, registries);
-            this.itemAngle = packet.getTag().getFloat("Angle");
-        }
     }
 
     @Override

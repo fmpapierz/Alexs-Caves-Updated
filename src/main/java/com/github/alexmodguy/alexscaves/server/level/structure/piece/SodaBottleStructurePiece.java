@@ -21,7 +21,7 @@ public class SodaBottleStructurePiece extends UndergroundTemplateStructurePiece 
 
     public SodaBottleStructurePiece(StructureTemplateManager manager, CompoundTag tag) {
         super(ACStructurePieceRegistry.SODA_BOTTLE.get(), tag, manager, (x) -> {
-            return makeSettings(Rotation.valueOf(tag.getString("Rotation")));
+            return makeSettings(Rotation.valueOf(tag.getStringOr("Rotation", "NONE")));
         });
     }
 

@@ -228,8 +228,9 @@ public class AtlatitanEntity extends SauropodBaseEntity implements KeybindUsingM
         InteractionResult prev = super.mobInteract(player, hand);
         ItemStack itemstack = player.getItemInHand(hand);
         if (!prev.consumesAction() && itemstack.is(ACItemRegistry.SERENE_SALAD.get()) && !this.isBaby()) {
-            if (!itemstack.getCraftingRemainingItem().isEmpty() && this.level() instanceof ServerLevel serverLevel) {
-                this.spawnAtLocation(serverLevel, itemstack.getCraftingRemainingItem().copy());
+            net.minecraft.world.item.ItemStackTemplate craftingRemainder = itemstack.getItem().getCraftingRemainder();
+            if (craftingRemainder != null && this.level() instanceof ServerLevel serverLevel) {
+                this.spawnAtLocation(serverLevel, craftingRemainder.create());
             }
             this.usePlayerItem(player, hand, itemstack);
             return InteractionResult.SUCCESS;

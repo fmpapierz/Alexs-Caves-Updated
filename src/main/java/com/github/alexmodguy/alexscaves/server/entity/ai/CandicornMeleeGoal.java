@@ -57,8 +57,10 @@ public class CandicornMeleeGoal extends Goal {
             if (candicorn.getAnimation() == CandicornEntity.ANIMATION_STAB) {
                 candicorn.getNavigation().stop();
                 if(candicorn.getAnimationTick() > 8 && candicorn.getAnimationTick() <= 12){
-                    if(target.hurt(target.damageSources().mobAttack(candicorn), (float) candicorn.getAttribute(Attributes.ATTACK_DAMAGE).getValue())){
-                        target.knockback(0.6F, candicorn.getX() - target.getX(), candicorn.getZ() - target.getZ());
+                    net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(candicorn);
+                    float damageAmount = (float) candicorn.getAttribute(Attributes.ATTACK_DAMAGE).getValue();
+                    if(candicorn.level() instanceof net.minecraft.server.level.ServerLevel serverLevel && target.hurtServer(serverLevel, damageSource, damageAmount)){
+                        target.knockback(0.6F, candicorn.getX() - target.getX(), candicorn.getZ() - target.getZ(), damageSource, damageAmount);
                     }
                 }
             } else {

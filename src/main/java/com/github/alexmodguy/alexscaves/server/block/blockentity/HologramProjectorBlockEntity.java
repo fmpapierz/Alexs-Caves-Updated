@@ -14,6 +14,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -64,7 +66,7 @@ public class HologramProjectorBlockEntity extends BlockEntity {
             }
         }
         if (entity.isPlayerRender() && entity.lastPlayerUUID == null) {
-            entity.lastPlayerUUID = entity.entityTag.getUUID("UUID");
+            entity.lastPlayerUUID = entity.entityTag.read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
             entity.markUpdated();
         }
         if (entity.isPlayerRender()) {
@@ -84,32 +86,25 @@ public class HologramProjectorBlockEntity extends BlockEntity {
         }
     }
 
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("EntityType")) {
-            String str = tag.getString("EntityType");
-            this.entityType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
-        }
-        if (tag.contains("EntityTag")) {
-            this.entityTag = tag.getCompound("EntityTag");
-        }
-        this.rotation = tag.getFloat("Rotation");
-        if (tag.contains("LastPlayerUUID")) {
-            this.lastPlayerUUID = tag.getUUID("LastPlayerUUID");
-        }
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        input.getString("EntityType").ifPresent(str -> this.entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
+        this.entityTag = input.read("EntityTag", CompoundTag.CODEC).orElse(null);
+        this.rotation = input.getFloatOr("Rotation", 0.0F);
+        this.lastPlayerUUID = input.read("LastPlayerUUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.entityType != null) {
-            tag.putString("EntityType", BuiltInRegistries.ENTITY_TYPE.getKey(this.entityType).toString());
+            output.putString("EntityType", BuiltInRegistries.ENTITY_TYPE.getKey(this.entityType).toString());
         }
         if (this.entityTag != null) {
-            tag.put("EntityTag", this.entityTag);
+            output.store("EntityTag", CompoundTag.CODEC, this.entityTag);
         }
-        tag.putFloat("Rotation", this.rotation);
+        output.putFloat("Rotation", this.rotation);
         if (lastPlayerUUID != null) {
-            tag.putUUID("LastPlayerUUID", lastPlayerUUID);
+            output.store("LastPlayerUUID", net.minecraft.core.UUIDUtil.CODEC, lastPlayerUUID);
         }
     }
 
@@ -126,31 +121,16 @@ public class HologramProjectorBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag.contains("EntityType")) {
-            String str = tag.getString("EntityType");
-            this.entityType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(str));
-        }
-        this.entityTag = tag.getCompound("EntityTag");
-        this.rotation = tag.getFloat("Rotation");
-        if (tag.contains("LastPlayerUUID")) {
-            this.lastPlayerUUID = tag.getUUID("LastPlayerUUID");
-        }
+    public void handleUpdateTag(ValueInput input) {
+        input.getString("EntityType").ifPresent(str -> this.entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
+        this.entityTag = input.read("EntityTag", CompoundTag.CODEC).orElse(null);
+        this.rotation = input.getFloatOr("Rotation", 0.0F);
+        this.lastPlayerUUID = input.read("LastPlayerUUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
-    public CompoundTag getUpdateTag() {
-        CompoundTag compoundtag = new CompoundTag();
-        if (this.entityType != null) {
-            compoundtag.putString("EntityType", BuiltInRegistries.ENTITY_TYPE.getKey(this.entityType).toString());
-        }
-        if (this.entityTag != null) {
-            compoundtag.put("EntityTag", this.entityTag);
-        }
-        compoundtag.putFloat("Rotation", this.rotation);
-        if (lastPlayerUUID != null) {
-            compoundtag.putUUID("LastPlayerUUID", lastPlayerUUID);
-        }
-        return compoundtag;
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return this.saveWithoutMetadata(registries);
     }
 
     public void setEntity(EntityType entityType, CompoundTag entityTag, float playerRot) {
@@ -174,7 +154,7 @@ public class HologramProjectorBlockEntity extends BlockEntity {
             return null;
         }
         if (displayEntity == null && entityType != null) {
-            displayEntity = EntityType.loadEntityRecursive(entityTag, level, Function.identity());
+            displayEntity = EntityType.loadEntityRecursive(entityTag, level, new net.minecraft.world.entity.EntitySpawnRequest(net.minecraft.world.entity.EntitySpawnReason.LOAD, false), net.minecraft.world.entity.EntityProcessor.NOP);
         }
         if (displayEntity == null && prevDisplayEntity != null) {
             return prevDisplayEntity;

@@ -7,12 +7,15 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACAdvancementTriggerRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -255,9 +258,11 @@ public class MagneticWeaponEntity extends Entity {
     private void plopItem(){
         if(!spawnedItem){
             spawnedItem = true;
-            ItemEntity itementity = this.spawnAtLocation(this.getItemStack());
-            if (itementity != null) {
-                itementity.setNoPickUpDelay();
+            if (level() instanceof ServerLevel serverLevel) {
+                ItemEntity itementity = this.spawnAtLocation(serverLevel, this.getItemStack());
+                if (itementity != null) {
+                    itementity.setNoPickUpDelay();
+                }
             }
         }
         this.remove(RemovalReason.DISCARDED);
@@ -291,9 +296,9 @@ public class MagneticWeaponEntity extends Entity {
             f *= 1.0F + (float) (MobEffectUtil.getDigSpeedAmplification(player) + 1) * 0.2F;
         }
 
-        if (player.hasEffect(MobEffects.DIG_SLOWDOWN)) {
+        if (player.hasEffect(MobEffects.MINING_FATIGUE)) {
             float f1;
-            switch (player.getEffect(MobEffects.DIG_SLOWDOWN).getAmplifier()) {
+            switch (player.getEffect(MobEffects.MINING_FATIGUE).getAmplifier()) {
                 case 0:
                     f1 = 0.3F;
                     break;
@@ -315,7 +320,7 @@ public class MagneticWeaponEntity extends Entity {
             // Check for aqua affinity on player's helmet
             var enchRegistry = level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
             Holder<Enchantment> aquaAffinity = enchRegistry.getOrThrow(Enchantments.AQUA_AFFINITY);
-            ItemStack helmet = player.getInventory().armor.get(3);
+            ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
             if (EnchantmentHelper.getItemEnchantmentLevel(aquaAffinity, helmet) <= 0) {
                 f /= 5.0F;
             }
@@ -346,11 +351,12 @@ public class MagneticWeaponEntity extends Entity {
         if (i > 0) {
             target.igniteForSeconds(i * 4);
         }
-        if(target.hurt(damageSources().mobAttack(holder), f)){
+        DamageSource damageSource = damageSources().mobAttack(holder);
+        if(target.hurtOrSimulate(damageSource, f)){
             // doEnchantDamageEffects removed in 1.21 - enchantment effects are handled automatically
             damageItem(1);
             if (f1 > 0.0F && target instanceof LivingEntity) {
-                ((LivingEntity)target).knockback((double)(f1 * 0.5F), (double)Mth.sin(this.getYRot() * ((float)Math.PI / 180F)), (double)(-Mth.cos(this.getYRot() * ((float)Math.PI / 180F))));
+                ((LivingEntity)target).knockback((double)(f1 * 0.5F), (double)Mth.sin(this.getYRot() * ((float)Math.PI / 180F)), (double)(-Mth.cos(this.getYRot() * ((float)Math.PI / 180F))), damageSource, f, false);
                 this.setDeltaMovement(this.getDeltaMovement().multiply(0.6D, 1.0D, 0.6D));
             }
         }
@@ -359,7 +365,7 @@ public class MagneticWeaponEntity extends Entity {
         }
         if (holder instanceof Player player && target instanceof LivingEntity living) {
             itemStack.hurtEnemy(living, player);
-            living.setLastHurtByPlayer(player);
+            living.setLastHurtByPlayer(player, 100);
             if(living.getHealth() <= 0.0F && player.distanceTo(target) >= 19.5F){
                 ACAdvancementTriggerRegistry.KILL_MOB_WITH_GALENA_GAUNTLET.get().triggerForEntity(player);
             }
@@ -388,13 +394,14 @@ public class MagneticWeaponEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        if (tag.contains("WeaponStack")) {
-            this.setItemStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("WeaponStack")));
-        }
-        if (tag.hasUUID("ControllerUUID")) {
-            this.setControllerUUID(tag.getUUID("ControllerUUID"));
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        input.read("WeaponStack", ItemStack.CODEC).ifPresent(this::setItemStack);
+        input.read("ControllerUUID", UUIDUtil.CODEC).ifPresent(this::setControllerUUID);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     public double getDamageForItem(ItemStack itemStack) {
@@ -413,12 +420,12 @@ public class MagneticWeaponEntity extends Entity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput output) {
         if (!this.getItemStack().isEmpty()) {
-            tag.put("WeaponStack", this.getItemStack().save(this.registryAccess()));
+            output.store("WeaponStack", ItemStack.CODEC, this.getItemStack());
         }
         if (this.getControllerUUID() != null) {
-            tag.putUUID("ControllerUUID", this.getControllerUUID());
+            output.store("ControllerUUID", UUIDUtil.CODEC, this.getControllerUUID());
         }
     }
 

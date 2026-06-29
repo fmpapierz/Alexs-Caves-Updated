@@ -6,8 +6,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,10 +25,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.ItemAbilities;
 
+import java.util.function.Function;
+
 public class CandyCanePoleBlock extends CrossCollisionBlock {
 
     public CandyCanePoleBlock() {
-        super(2.0F, 2.0F, 16.0F, 16.0F, 16.0F, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noOcclusion().noCollission().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
+        super(2.0F, 2.0F, 16.0F, 16.0F, 16.0F, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
     }
 
@@ -35,24 +40,33 @@ public class CandyCanePoleBlock extends CrossCollisionBlock {
     }
 
     @Override
-    protected VoxelShape[] makeShapes(float poleWidth, float connectorWidth, float poleHeight, float connectorYMin, float connectorYMax) {
+    protected Function<BlockState, VoxelShape> makeShapes(float poleWidth, float connectorWidth, float poleHeight, float connectorYMin, float connectorYMax) {
         float f = 8.0F - poleWidth;
         float f1 = 8.0F + poleWidth;
         float f2 = 8.0F - connectorWidth;
         float f3 = 8.0F + connectorWidth;
         float upper = connectorYMax - 4.0F;
-        VoxelShape voxelshape = Block.box((double)f, 0.0D, (double)f, (double)f1, (double)poleHeight, (double)f1);
-        VoxelShape voxelshape1 = Block.box((double)f2, (double)upper, 0.0D, (double)f3, (double)connectorYMax, (double)f3);
-        VoxelShape voxelshape2 = Block.box((double)f2, (double)upper, (double)f2, (double)f3, (double)connectorYMax, 16.0D);
-        VoxelShape voxelshape3 = Block.box(0.0D, (double)upper, (double)f2, (double)f3, (double)connectorYMax, (double)f3);
-        VoxelShape voxelshape4 = Block.box((double)f2, (double)upper, (double)f2, 16.0D, (double)connectorYMax, (double)f3);
-        VoxelShape voxelshape5 = Shapes.or(voxelshape1, voxelshape4);
-        VoxelShape voxelshape6 = Shapes.or(voxelshape2, voxelshape3);
-        VoxelShape[] avoxelshape = new VoxelShape[]{Shapes.empty(), voxelshape2, voxelshape3, voxelshape6, voxelshape1, Shapes.or(voxelshape2, voxelshape1), Shapes.or(voxelshape3, voxelshape1), Shapes.or(voxelshape6, voxelshape1), voxelshape4, Shapes.or(voxelshape2, voxelshape4), Shapes.or(voxelshape3, voxelshape4), Shapes.or(voxelshape6, voxelshape4), voxelshape5, Shapes.or(voxelshape2, voxelshape5), Shapes.or(voxelshape3, voxelshape5), Shapes.or(voxelshape6, voxelshape5)};
-        for(int i = 0; i < 16; ++i) {
-            avoxelshape[i] = Shapes.or(voxelshape, avoxelshape[i]);
-        }
-        return avoxelshape;
+        VoxelShape post = Block.box((double)f, 0.0D, (double)f, (double)f1, (double)poleHeight, (double)f1);
+        VoxelShape northArm = Block.box((double)f2, (double)upper, 0.0D, (double)f3, (double)connectorYMax, (double)f3);
+        VoxelShape southArm = Block.box((double)f2, (double)upper, (double)f2, (double)f3, (double)connectorYMax, 16.0D);
+        VoxelShape westArm = Block.box(0.0D, (double)upper, (double)f2, (double)f3, (double)connectorYMax, (double)f3);
+        VoxelShape eastArm = Block.box((double)f2, (double)upper, (double)f2, 16.0D, (double)connectorYMax, (double)f3);
+        return this.getShapeForEachState(state -> {
+            VoxelShape shape = post;
+            if (state.getValue(NORTH)) {
+                shape = Shapes.or(shape, northArm);
+            }
+            if (state.getValue(SOUTH)) {
+                shape = Shapes.or(shape, southArm);
+            }
+            if (state.getValue(WEST)) {
+                shape = Shapes.or(shape, westArm);
+            }
+            if (state.getValue(EAST)) {
+                shape = Shapes.or(shape, eastArm);
+            }
+            return shape;
+        }, WATERLOGGED);
     }
 
     public boolean connectsTo(BlockGetter level, BlockPos ourPos, BlockPos posInQuestion) {
@@ -73,12 +87,12 @@ public class CandyCanePoleBlock extends CrossCollisionBlock {
         return super.getStateForPlacement(context).setValue(NORTH, this.connectsTo(blockgetter, blockpos, blockpos1)).setValue(EAST, this.connectsTo(blockgetter, blockpos, blockpos2)).setValue(SOUTH, this.connectsTo(blockgetter, blockpos, blockpos3)).setValue(WEST, this.connectsTo(blockgetter, blockpos, blockpos4)).setValue(WATERLOGGED, Boolean.valueOf(fluidstate.getType() == Fluids.WATER));
     }
 
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState1, LevelAccessor levelAccessor, BlockPos ourPos, BlockPos updatePos) {
+    public BlockState updateShape(BlockState blockState, LevelReader level, ScheduledTickAccess ticks, BlockPos ourPos, Direction direction, BlockPos updatePos, BlockState updateState, RandomSource random) {
         if (blockState.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(ourPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(ourPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
 
-        return direction.getAxis().getPlane() == Direction.Plane.HORIZONTAL ? blockState.setValue(PROPERTY_BY_DIRECTION.get(direction), this.connectsTo(levelAccessor, ourPos, updatePos)) : super.updateShape(blockState, direction, blockState1, levelAccessor, ourPos, updatePos);
+        return direction.getAxis().getPlane() == Direction.Plane.HORIZONTAL ? blockState.setValue(PROPERTY_BY_DIRECTION.get(direction), this.connectsTo(level, ourPos, updatePos)) : super.updateShape(blockState, level, ticks, ourPos, direction, updatePos, updateState, random);
     }
 
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

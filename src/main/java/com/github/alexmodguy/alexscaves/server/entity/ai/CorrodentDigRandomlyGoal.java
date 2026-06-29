@@ -67,18 +67,18 @@ public class CorrodentDigRandomlyGoal extends Goal {
         for (int i = 0; i < 20; i++) {
             check.move(entity.blockPosition());
             check.move(entity.getRandom().nextInt(32) - 16, entity.getRandom().nextInt(32) - 16, entity.getRandom().nextInt(32) - 16);
-            if (check.getY() < entity.level().getMinBuildHeight() || !entity.level().isLoaded(check)) {
+            if (check.getY() < entity.level().getMinY() || !entity.level().isLoaded(check)) {
                 break;
             }
             if (surface) {
-                while (!entity.level().isEmptyBlock(check) && check.getY() < entity.level().getMaxBuildHeight()) {
+                while (!entity.level().isEmptyBlock(check) && check.getY() < entity.level().getMaxY()) {
                     check.move(0, 1, 0);
                 }
                 if (entity.level().isEmptyBlock(check)) {
-                    return check.immutable().getCenter();
+                    return Vec3.atCenterOf(check.immutable());
                 }
             } else {
-                while (entity.level().isEmptyBlock(check) && check.getY() > entity.level().getMinBuildHeight() - 1) {
+                while (entity.level().isEmptyBlock(check) && check.getY() > entity.level().getMinY() - 1) {
                     check.move(0, -1, 0);
                 }
                 if (CorrodentEntity.isSafeDig(entity.level(), check.immutable()) && entity.canReach(check)) {

@@ -20,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -72,17 +74,17 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.tephraSpawnCooldown = tag.getInt("TephraSpawnCooldown");
-        this.bossSpawnCooldown = tag.getInt("BossSpawnCooldown");
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.tephraSpawnCooldown = input.getIntOr("TephraSpawnCooldown", 0);
+        this.bossSpawnCooldown = input.getIntOr("BossSpawnCooldown", 0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("TephraSpawnCooldown", this.tephraSpawnCooldown);
-        tag.putInt("BossSpawnCooldown", this.bossSpawnCooldown);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("TephraSpawnCooldown", this.tephraSpawnCooldown);
+        output.putInt("BossSpawnCooldown", this.bossSpawnCooldown);
     }
 
     public boolean spawnBoss(){
@@ -99,7 +101,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
                     }
                 }
             }
-            LuxtructosaurusEntity luxtructosaurus = ACEntityRegistry.LUXTRUCTOSAURUS.get().create(level);
+            LuxtructosaurusEntity luxtructosaurus = ACEntityRegistry.LUXTRUCTOSAURUS.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             luxtructosaurus.setPos(Vec3.upFromBottomCenterOf(volcanoTop, 2.0F));
             luxtructosaurus.setInvisible(true);
             luxtructosaurus.setAnimation(SauropodBaseEntity.ANIMATION_SUMMON);
@@ -114,7 +116,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
     private BlockPos.MutableBlockPos getTopOfVolcano(BlockPos posIn){
         BlockPos.MutableBlockPos volcanoTop = new BlockPos.MutableBlockPos();
         volcanoTop.set(posIn);
-        while (level.getBlockState(volcanoTop).is(ACTagRegistry.VOLCANO_BLOCKS) && volcanoTop.getY() < level.getMaxBuildHeight()) {
+        while (level.getBlockState(volcanoTop).is(ACTagRegistry.VOLCANO_BLOCKS) && volcanoTop.getY() < level.getMaxY()) {
             volcanoTop.move(0, 1, 0);
         }
         volcanoTop.move(0, -1, 0);
@@ -126,7 +128,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
             Vec3 volcanoVec = Vec3.upFromBottomCenterOf(volcanoTop, 3F);
             Player nearestPlayer = level.getNearestPlayer(volcanoVec.x, volcanoVec.y, volcanoVec.z, 400D, true);
             if (big) {
-                TephraEntity bigTephra = ACEntityRegistry.TEPHRA.get().create(level);
+                TephraEntity bigTephra = ACEntityRegistry.TEPHRA.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 bigTephra.setPos(volcanoVec);
                 bigTephra.setMaxScale(2F + level.getRandom().nextFloat());
                 Vec3 targetVec;
@@ -142,7 +144,7 @@ public class VolcanicCoreBlockEntity extends BlockEntity {
                 level.addFreshEntity(bigTephra);
             }
             for(int smalls = 0; smalls < 3 + level.getRandom().nextInt(3); smalls++){
-                TephraEntity smallTephra = ACEntityRegistry.TEPHRA.get().create(level);
+                TephraEntity smallTephra = ACEntityRegistry.TEPHRA.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
                 smallTephra.setPos(volcanoVec);
                 smallTephra.setMaxScale(0.6F + 0.6F * level.getRandom().nextFloat());
                 Vec3 targetVec = new Vec3(level.getRandom().nextFloat() - 0.5F, 0, level.getRandom().nextFloat() - 0.5F).normalize().scale(level.getRandom().nextInt(30) + 30);

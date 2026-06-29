@@ -54,7 +54,7 @@ public class GobthumperBlockEntity extends BlockEntity {
                 gumWorm.setGobthumperPos(this.getBlockPos());
             }else{
                 GumWormEntity closestWorm = null;
-                Vec3 vec3 = this.getBlockPos().getCenter();
+                Vec3 vec3 = Vec3.atCenterOf(this.getBlockPos());
                 for (GumWormEntity worm : level.getEntitiesOfClass(GumWormEntity.class, new AABB(this.getBlockPos()).inflate(200, 200, 200))) {
                     if (closestWorm == null || worm.distanceToSqr(vec3) < closestWorm.distanceToSqr(vec3)) {
                         closestWorm = worm;
@@ -68,8 +68,8 @@ public class GobthumperBlockEntity extends BlockEntity {
                     BlockPos summonPos = null;
                     for(int i = 0; i < 15; i++){
                         summonPos = this.getBlockPos().offset(level.getRandom().nextInt(200) - 100, -30, level.getRandom().nextInt(200) - 100);
-                        if(summonPos.getY() < level.getMinBuildHeight() + 2){
-                            summonPos = summonPos.atY(level.getMinBuildHeight() + 2);
+                        if(summonPos.getY() < level.getMinY() + 2){
+                            summonPos = summonPos.atY(level.getMinY() + 2);
                         }
                         if(level.isLoaded(summonPos) && level.getBlockState(summonPos).isSolid() && !level.getBlockState(summonPos).is(ACTagRegistry.GUM_WORM_BLOCKS_DIGGING)){
                             flag = true;
@@ -80,7 +80,7 @@ public class GobthumperBlockEntity extends BlockEntity {
                         GumWormEntity summonedWorm = ACEntityRegistry.GUM_WORM.get().create(level, EntitySpawnReason.MOB_SUMMONED);
                         summonedWorm.setPos(Vec3.atCenterOf(summonPos));
                         summonedWorm.setTempSummon(true);
-                        summonedWorm.finalizeSpawn((ServerLevel) level, level.getCurrentDifficultyAt(summonPos), EntitySpawnReason.MOB_SUMMONED, (SpawnGroupData) null);
+                        summonedWorm.finalizeSpawn((ServerLevel) level, ((ServerLevel) level).getCurrentDifficultyAt(summonPos), EntitySpawnReason.MOB_SUMMONED, (SpawnGroupData) null);
                         level.addFreshEntity(summonedWorm);
                         summonedWorm.setGobthumperPos(this.getBlockPos());
                         this.summonedWormId = summonedWorm.getId();

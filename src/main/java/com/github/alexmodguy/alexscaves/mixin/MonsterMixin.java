@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.server.entity.living.LicowitchEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -23,7 +24,7 @@ public class MonsterMixin {
             at = @At(value = "HEAD")
     )
     private static void ac_checkMonsterSpawnRules(EntityType<? extends Monster> entityType, ServerLevelAccessor serverLevelAccessor, EntitySpawnReason mobSpawnType, BlockPos blockPos, RandomSource randomSource, CallbackInfoReturnable<Boolean> cir) {
-        if(entityType == EntityType.WITCH && LicowitchEntity.isWithinTowerSpawnBounds(serverLevelAccessor, blockPos)){
+        if(entityType == EntityTypes.WITCH && LicowitchEntity.isWithinTowerSpawnBounds(serverLevelAccessor, blockPos)){
             cir.setReturnValue(Monster.checkAnyLightMonsterSpawnRules(entityType, serverLevelAccessor, mobSpawnType, blockPos, randomSource) && randomSource.nextInt(4) == 0 && LicowitchEntity.getWitchCountInStructure(serverLevelAccessor, blockPos, false) < 4);
         }
     }

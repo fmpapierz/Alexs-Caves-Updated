@@ -12,12 +12,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EquipmentSlot;
 
 import javax.annotation.Nullable;
 import java.awt.*;
-import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 public class GazingPearlItem extends Item {
 
@@ -27,9 +29,9 @@ public class GazingPearlItem extends Item {
 
     public static int getPearlColor(ItemStack stack) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if(tag.getBoolean("HasReputation")){
+        if(tag.getBooleanOr("HasReputation", false)){
             float shine = (float) (Math.sin(System.currentTimeMillis() / 4000F) + 1F) * 0.5F;
-            int reputation = tag.getInt("Reputation");
+            int reputation = tag.getIntOr("Reputation", 0);
             int color = 100 - reputation;
             int rainbow = Color.HSBtoRGB(color / 200F, shine * 0.3F + 0.7F,  1F);
             return rainbow;
@@ -42,22 +44,22 @@ public class GazingPearlItem extends Item {
     }
 
 
-    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<net.minecraft.network.chat.Component> tooltip, TooltipFlag flagIn) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flagIn) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if(tag.getBoolean("HasReputation")){
-            int reputation = tag.getInt("Reputation");
+        if(tag.getBooleanOr("HasReputation", false)){
+            int reputation = tag.getIntOr("Reputation", 0);
             DeepOneReaction reaction = DeepOneReaction.fromReputation(reputation);
             String key = "item.alexscaves.gazing_pearl.desc_" + reaction.name().toLowerCase(Locale.ROOT);
-            tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC));
+            tooltip.accept(Component.translatable(key).withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC));
         }
-        super.appendHoverText(stack, context, tooltip, flagIn);
+        super.appendHoverText(stack, context, display, tooltip, flagIn);
     }
 
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int i, boolean held) {
-        super.inventoryTick(stack, level, entity, i, held);
-        if(!level.isClientSide()){
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
+        super.inventoryTick(stack, level, entity, slot);
+        {
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-            long lastReputationTimestamp = tag.getLong("LastReputationTimestamp");
+            long lastReputationTimestamp = tag.getLongOr("LastReputationTimestamp", 0L);
             if(lastReputationTimestamp <= 0 || level.getGameTime() - lastReputationTimestamp > 100){
                 ACWorldData acWorldData = ACWorldData.get(level);
                 if(acWorldData != null){

@@ -49,7 +49,7 @@ public class GumWormRidingGoal extends Goal {
                 this.entity.getMoveControl().setWantedPosition(forwardsVec.x, forwardsVec.y, forwardsVec.z, 4.5F);
                 this.entity.setTargetDigPitch(this.entity.horizontalCollision ? -45.0F : 0.0F);
                 leapRot = entity.getYRot();
-                if (!entity.onGround() && !entity.isInWall() && !entity.isInFluidType() && !entity.horizontalCollision) {
+                if (!entity.onGround() && !entity.isInWall() && !entity.isInLiquid() && !entity.horizontalCollision) {
                     // Only apply downward force if above the ground surface to prevent going underground
                     if (entity.getY() > entity.getSurfaceY()) {
                         this.entity.setDeltaMovement(this.entity.getDeltaMovement().add(0, -3.8F, 0));

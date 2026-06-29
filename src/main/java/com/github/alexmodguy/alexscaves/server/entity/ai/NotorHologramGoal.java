@@ -99,7 +99,7 @@ public class NotorHologramGoal extends Goal {
                         BlockPos set = monster.blockPosition();
                         for (int i = 0; i < 15; i++) {
                             BlockPos holoPos = monster.blockPosition().offset(notor.getRandom().nextInt(10) - 5, (int) (monster.getBbHeight() + 3), notor.getRandom().nextInt(10) - 5);
-                            while (notor.level().isEmptyBlock(holoPos) && holoPos.getY() > notor.level().getMinBuildHeight()) {
+                            while (notor.level().isEmptyBlock(holoPos) && holoPos.getY() > notor.level().getMinY()) {
                                 holoPos = holoPos.below();
                             }
                             holoPos = holoPos.above();
