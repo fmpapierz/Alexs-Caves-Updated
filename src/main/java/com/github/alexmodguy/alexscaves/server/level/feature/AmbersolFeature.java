@@ -22,13 +22,13 @@ public class AmbersolFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel worldgenlevel = context.level();
         RandomSource randomsource = context.random();
 
-        for (blockpos = context.origin(); blockpos.getY() >= worldgen(level.getMaxY() + 1) - 3; blockpos = blockpos.above()) {
+        for (blockpos = context.origin(); blockpos.getY() >= (worldgenlevel.getMaxY() + 1) - 3; blockpos = blockpos.above()) {
             if (!worldgenlevel.isEmptyBlock(blockpos.above())) {
                 break;
             }
         }
         BlockPos copy = blockpos;
-        if (blockpos.getY() >= worldgen(level.getMaxY() + 1) - 3) {
+        if (blockpos.getY() >= (worldgenlevel.getMaxY() + 1) - 3) {
             return false;
         } else {
             for (int i = 0; i < 3; i++) {

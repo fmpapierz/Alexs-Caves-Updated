@@ -41,6 +41,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.apache.commons.lang3.mutable.MutableInt;
 
@@ -93,8 +95,8 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         entity.prevItemDisplayProgress = entity.itemDisplayProgress;
 
         if (entity.biomeColor == -1 && entity.convertingToBiome != null) {
-            Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
-            Optional<Holder.Reference<Biome>> biomeHolder = registry.getHolder(entity.convertingToBiome);
+            Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
+            Optional<Holder.Reference<Biome>> biomeHolder = registry.get(entity.convertingToBiome);
             if (biomeHolder.isPresent()) {
                 entity.biomeColor = calculateBiomeColor(biomeHolder);
             } else {
@@ -238,8 +240,8 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         bottomBlockForBiome = Blocks.STONE.defaultBlockState();
         if (level instanceof ServerLevel serverLevel && convertingToBiome != null) {
             try {
-                Registry<Biome> registry = serverLevel.registryAccess().registryOrThrow(Registries.BIOME);
-                Optional<Holder.Reference<Biome>> biomeHolder = registry.getHolder(convertingToBiome);
+                Registry<Biome> registry = serverLevel.registryAccess().lookupOrThrow(Registries.BIOME);
+                Optional<Holder.Reference<Biome>> biomeHolder = registry.get(convertingToBiome);
                 ChunkAccess chunkaccess = serverLevel.getChunk(this.getBlockPos());
                 ResourceKey<NoiseGeneratorSettings> dimensionType = NoiseGeneratorSettings.OVERWORLD;
                 if (biomeHolder.isPresent()) {
@@ -252,7 +254,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
                     middleBlockForBiome = getFallbackMiddleBlock(biomeHolder.get());
                     bottomBlockForBiome = getFallbackBottomBlock(biomeHolder.get());
                 }
-                Holder<NoiseGeneratorSettings> settings = serverLevel.registryAccess().registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(dimensionType);
+                Holder<NoiseGeneratorSettings> settings = serverLevel.registryAccess().lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(dimensionType);
                 //for compat with other world types, like flat worlds, we cannot assume the chunk generator of the world is noise-based so we must create a new one
                 NoiseBasedChunkGenerator noiseBasedChunkGenerator = new NoiseBasedChunkGenerator(new ACDummyBiomeSource(), settings);
                 //get or create a dummy noise chunk
@@ -263,26 +265,26 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
                 SurfaceRules.RuleSource ruleSource = SurfaceRulesManager.mergeOverworldRules(noiseBasedChunkGenerator.generatorSettings().value().surfaceRule());
                 WorldGenerationContext worldGenerationContext = new WorldGenerationContext(noiseBasedChunkGenerator, serverLevel);
                 Function<BlockPos, Holder<Biome>> biomeRef = (blockPos -> biomeHolder.get());
-                SurfaceRules.Context surfacerulesContext = new SurfaceRules.Context(serverLevel.getChunkSource().randomState().surfaceSystem(), serverLevel.getChunkSource().randomState(), chunkaccess, noisechunk, biomeRef, registry, worldGenerationContext);
+                SurfaceRules.Context surfacerulesContext = new SurfaceRules.Context(serverLevel.getChunkSource().randomState().surfaceSystem(), serverLevel.getChunkSource().randomState(), chunkaccess, noisechunk, biomeRef, worldGenerationContext, null);
                 SurfaceRules.SurfaceRule rule = ruleSource.apply(surfacerulesContext);
                 int x = this.getBlockPos().getX();
                 int z = this.getBlockPos().getZ();
                 //one over the top (grass condition)
                 int topHeight = serverLevel.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) + 1;
                 surfacerulesContext.updateXZ(x, z);
-                surfacerulesContext.updateY(1, 1, topHeight, x, topHeight, z);
+                surfacerulesContext.updateY(1, 1, topHeight, topHeight);
                 BlockState grass = rule.tryApply(x, topHeight, z);
                 if (grass != null && !grass.is(Blocks.BEDROCK)) {
                     topBlockForBiome = grass;
                 }
                 //tell it that there is a block about the top position
-                surfacerulesContext.updateY(1, 1, topHeight + 1, x, topHeight, z);
+                surfacerulesContext.updateY(1, 1, topHeight + 1, topHeight);
                 BlockState dirt = rule.tryApply(x, topHeight, z);
                 if (dirt != null && !dirt.is(Blocks.BEDROCK)) {
                     middleBlockForBiome = dirt;
                 }
                 //tell it that there is many blocks about the top position
-                surfacerulesContext.updateY(1, 1, topHeight + 20, x, topHeight, z);
+                surfacerulesContext.updateY(1, 1, topHeight + 20, topHeight);
                 BlockState stone = rule.tryApply(x, topHeight, z);
                 if (stone != null && !stone.is(Blocks.BEDROCK)) {
                     bottomBlockForBiome = stone;
@@ -320,7 +322,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
     }
 
     public void convertBiome() {
-        Optional<Holder.Reference<Biome>> biomeHolder = level.registryAccess().registryOrThrow(Registries.BIOME).getHolder(convertingToBiome);
+        Optional<Holder.Reference<Biome>> biomeHolder = level.registryAccess().lookupOrThrow(Registries.BIOME).get(convertingToBiome);
         if(biomeHolder.isEmpty()){
             return;
         }
@@ -348,7 +350,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
             MutableInt mutableint = new MutableInt(0);
             for(ChunkAccess chunkaccess1 : list) {
                 chunkaccess1.fillBiomesFromNoise(makeResolver(mutableint, chunkaccess1, biomeConversionBox, width, biomeHolder.get()), serverLevel.getChunkSource().randomState().sampler());
-                chunkaccess1.setUnsaved(true);
+                chunkaccess1.markUnsaved();
             }
             serverLevel.getChunkSource().chunkMap.resendBiomesForChunks(list);
         }
@@ -423,41 +425,38 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        super.loadAdditional(compound, registries);
-        if (compound.contains("WantStack")) {
-            this.wantStack = ItemStack.parseOptional(registries, compound.getCompound("WantStack"));
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.wantStack = input.read("WantStack", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        this.displayStack = input.read("DisplayStack", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+        Optional<String> biomeName = input.getString("ConvertingToBiome");
+        if (biomeName.isPresent()) {
+            convertingToBiome = ResourceKey.create(Registries.BIOME, Identifier.parse(biomeName.get()));
         }
-        if (compound.contains("DisplayStack")) {
-            this.displayStack = ItemStack.parseOptional(registries, compound.getCompound("DisplayStack"));
-        }
-        if (compound.contains("ConvertingToBiome")) {
-            convertingToBiome = ResourceKey.create(Registries.BIOME, Identifier.parse(compound.getString("ConvertingToBiome")));
-        }
-        filledLevel = compound.getInt("FilledLevel");
-        biomeColor = compound.getInt("BiomeColor");
-        splashTimer = compound.getInt("SplashTimer");
-        conversionTime = compound.getInt("ConversionTime");
-        witchModeDuration = compound.getInt("WitchModeDuration");
+        filledLevel = input.getIntOr("FilledLevel", 0);
+        biomeColor = input.getIntOr("BiomeColor", 0);
+        splashTimer = input.getIntOr("SplashTimer", 0);
+        conversionTime = input.getIntOr("ConversionTime", 0);
+        witchModeDuration = input.getIntOr("WitchModeDuration", 0);
     }
 
     @Override
-    public void saveAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        super.saveAdditional(compound, registries);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.wantStack != null && !this.wantStack.isEmpty()) {
-            compound.put("WantStack", this.wantStack.saveOptional(registries));
+            output.store("WantStack", ItemStack.CODEC, this.wantStack);
         }
         if (this.displayStack != null && !this.displayStack.isEmpty()) {
-            compound.put("DisplayStack", this.displayStack.saveOptional(registries));
+            output.store("DisplayStack", ItemStack.CODEC, this.displayStack);
         }
         if (convertingToBiome != null) {
-            compound.putString("ConvertingToBiome", convertingToBiome.location().toString());
+            output.putString("ConvertingToBiome", convertingToBiome.location().toString());
         }
-        compound.putInt("FilledLevel", filledLevel);
-        compound.putInt("BiomeColor", biomeColor);
-        compound.putInt("SplashTimer", splashTimer);
-        compound.putInt("ConversionTime", conversionTime);
-        compound.putInt("WitchModeDuration", witchModeDuration);
+        output.putInt("FilledLevel", filledLevel);
+        output.putInt("BiomeColor", biomeColor);
+        output.putInt("SplashTimer", splashTimer);
+        output.putInt("ConversionTime", conversionTime);
+        output.putInt("WitchModeDuration", witchModeDuration);
 
     }
 
@@ -476,10 +475,10 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+    public void handleUpdateTag(ValueInput input) {
         displayStack = ItemStack.EMPTY;
         wantStack = ItemStack.EMPTY;
-        loadAdditional(tag, registries);
+        loadAdditional(input);
     }
 
     public void markUpdated() {
@@ -561,8 +560,8 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         if (this.isWitchMode()) {
             this.wantStack = new ItemStack(ACItemRegistry.LICOWITCH_RADIANT_ESSENCE.get());
         } else if (getFilledLevel() > MAX_FILL_AMOUNT - 2) {
-            Registry<Biome> registry = level.registryAccess().registryOrThrow(Registries.BIOME);
-            Optional<Holder.Reference<Biome>> biomeHolder = registry.getHolder(this.convertingToBiome);
+            Registry<Biome> registry = level.registryAccess().lookupOrThrow(Registries.BIOME);
+            Optional<Holder.Reference<Biome>> biomeHolder = registry.get(this.convertingToBiome);
             this.wantStack = biomeHolder.isPresent() ? getFinalSacrificeForBiome(biomeHolder.get()) : new ItemStack(Items.DIAMOND);
         } else {
             int choice = level.getRandom().nextInt(2);
@@ -612,7 +611,8 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         if (BIOME_COLORS.containsKey(holder)) {
             return BIOME_COLORS.get(holder);
         } else {
-            int fogColor = holder.get().value().getFogColor();
+            // BiomeSpecialEffects lost server-side fog color in 26.2; fall back to the biome water color as a representative color basis.
+            int fogColor = holder.get().value().getWaterColor();
             int color;
             if (ACBiomeRegistry.getBiomeTabletColor(holder.get().key()) != -1) {
                 color = ACBiomeRegistry.getBiomeTabletColor(holder.get().key());

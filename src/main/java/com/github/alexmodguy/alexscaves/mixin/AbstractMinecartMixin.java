@@ -145,7 +145,8 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
 
                     this.moveAlongMagLev(magLevBelow, magLevBlockState);
 
-                    this.checkInsideBlocks();
+                    // In 26.2 checkInsideBlocks() is private and invoked automatically inside move(); the
+                    // moveMinecartOnMagLev call below moves the cart, so inside-block effects are applied there.
                     this.setXRot(0.0F);
                     double d1 = this.xo - this.getX();
                     double d3 = this.zo - this.getZ();
@@ -210,7 +211,8 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     }
 
     private void moveAlongMagLev(BlockPos railPos, BlockState railState) {
-        boolean doRailFunctions = ((AbstractMinecart) (Entity) this).shouldDoRailFunctions();
+        // 26.2 removed AbstractMinecart#shouldDoRailFunctions (it always returned true for normal carts).
+        boolean doRailFunctions = true;
         this.resetFallDistance();
         double d0 = this.getX();
         double d1 = this.getY();
@@ -218,7 +220,8 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
         Vec3 vec3 = this.getPos(d0, d1, d2);
         boolean flag = true;
         boolean flag1 = true;
-        double d3 = ((AbstractMinecart) (Entity) this).getSlopeAdjustment();
+        // 26.2 removed AbstractMinecart#getSlopeAdjustment; OldMinecartBehavior inlines the constant slide speed.
+        double d3 = 0.0078125D;
         if (this.isInWater()) {
             d3 *= 0.2D;
         }
@@ -329,8 +332,8 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
             this.setDeltaMovement(d26 * (double) (j - railPos.getX()), vec35.y, d26 * (double) (i - railPos.getZ()));
         }
 
-        if (doRailFunctions)
-            ((BaseRailBlock) railState.getBlock()).onMinecartPass(railState, level(), railPos, ((AbstractMinecart) (Entity) this));
+        // 26.2/NeoForge removed the BaseRailBlock#onMinecartPass hook; the magnetic levitation rail does not
+        // implement any pass behaviour, so this is a no-op and is omitted.
 
         if (flag && doRailFunctions) {
             Vec3 vec36 = this.getDeltaMovement();
@@ -401,13 +404,9 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     public void moveMinecartOnMagLev(BlockPos pos) { //Non-default because getMaximumSpeed is protected
         double d24 = this.isVehicle() ? 0.75D : 1.0D;
 
-        double d25 = 0.05F;
-        if (magLevBelow != null) {
-            BlockState magLevState = level().getBlockState(magLevBelow);
-            if (magLevState.getBlock() instanceof MagneticLevitationRailBlock magRailBlock) {
-                d25 = magRailBlock.getRailMaxSpeed(magLevState, this.level(), pos, (AbstractMinecart) (Entity) this);
-            }
-        }
+        // 26.2/NeoForge removed BaseRailBlock#getRailMaxSpeed; the magnetic levitation rail never overrode it,
+        // so the vanilla default rail speed (0.4) was always used.
+        double d25 = 0.4D;
         Vec3 vec3d1 = this.getDeltaMovement();
         this.move(MoverType.SELF, new Vec3(Mth.clamp(d24 * vec3d1.x, -d25, d25), vec3d1.y, Mth.clamp(d24 * vec3d1.z, -d25, d25)));
     }

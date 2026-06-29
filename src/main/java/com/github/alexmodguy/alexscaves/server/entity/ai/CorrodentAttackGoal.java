@@ -118,12 +118,14 @@ public class CorrodentAttackGoal extends Goal {
         if (entity.hasLineOfSight(target) && entity.distanceTo(target) < entity.getBbWidth() + target.getBbWidth() + 1.0D) {
             float f = (float) entity.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
             net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(entity);
-            target.hurt(damageSource, f);
-            target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ(), damageSource, f);
-            Entity entity = target.getVehicle();
-            if (entity != null) {
-                entity.setDeltaMovement(target.getDeltaMovement());
-                entity.hurt(target.damageSources().mobAttack(this.entity), f * 0.5F);
+            if (entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                target.hurtServer(serverLevel, damageSource, f);
+                target.knockback(0.2D + 0.3D * multiplier, entity.getX() - target.getX(), entity.getZ() - target.getZ(), damageSource, f);
+                Entity entity = target.getVehicle();
+                if (entity != null) {
+                    entity.setDeltaMovement(target.getDeltaMovement());
+                    entity.hurtServer(serverLevel, target.damageSources().mobAttack(this.entity), f * 0.5F);
+                }
             }
             burrowing = true;
         }

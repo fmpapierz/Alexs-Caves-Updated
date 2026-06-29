@@ -67,8 +67,10 @@ public class GrottoceratopsMeleeGoal extends Goal {
             grottoceratops.playSound(ACSoundRegistry.GROTTOCERATOPS_ATTACK.get());
             net.minecraft.world.damagesource.DamageSource damageSource = target.damageSources().mobAttack(grottoceratops);
             float damageAmount = (float) grottoceratops.getAttribute(Attributes.ATTACK_DAMAGE).getValue() * multiplier;
-            target.hurt(damageSource, damageAmount);
-            target.knockback(0.8D + 0.5D * multiplier, grottoceratops.getX() - target.getX(), grottoceratops.getZ() - target.getZ(), damageSource, damageAmount);
+            if (grottoceratops.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                target.hurtServer(serverLevel, damageSource, damageAmount);
+                target.knockback(0.8D + 0.5D * multiplier, grottoceratops.getX() - target.getX(), grottoceratops.getZ() - target.getZ(), damageSource, damageAmount);
+            }
         }
     }
 

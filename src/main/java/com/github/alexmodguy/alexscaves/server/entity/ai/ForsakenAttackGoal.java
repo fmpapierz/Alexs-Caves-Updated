@@ -67,8 +67,8 @@ public class ForsakenAttackGoal extends Goal {
             boolean inPursuit = !this.isMovementFrozen();
             if (attemptSonicDamageIn > 0) {
                 attemptSonicDamageIn--;
-                if (attemptSonicDamageIn == 0 && this.entity.hasLineOfSight(target)) {
-                    target.hurt(ACDamageTypes.causeForsakenSonicBoomDamage(entity.level().registryAccess(), entity), entity.getSonicDamageAgainst(target));
+                if (attemptSonicDamageIn == 0 && this.entity.hasLineOfSight(target) && entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                    target.hurtServer(serverLevel, ACDamageTypes.causeForsakenSonicBoomDamage(entity.level().registryAccess(), entity), entity.getSonicDamageAgainst(target));
                     knockBackAngle(target, 1.0F, 0F);
                 }
             }
@@ -98,8 +98,8 @@ public class ForsakenAttackGoal extends Goal {
                         if (this.entity.getAnimationTick() % 5 == 0) {
                             List<LivingEntity> list = this.entity.level().getEntitiesOfClass(LivingEntity.class, this.entity.getBoundingBox().inflate(16, 8, 16));
                             for (LivingEntity living : list) {
-                                if (living != this.entity && !this.entity.isAlliedTo(living) && !living.isAlliedTo(entity) && living.distanceTo(entity) <= 14F && !living.getType().is(ACTagRegistry.FORSAKEN_IGNORES)) {
-                                    living.hurt(ACDamageTypes.causeForsakenSonicBoomDamage(entity.level().registryAccess(), entity), (float) Math.ceil(entity.getSonicDamageAgainst(target) * 0.65F));
+                                if (living != this.entity && !this.entity.isAlliedTo(living) && !living.isAlliedTo(entity) && living.distanceTo(entity) <= 14F && !living.is(ACTagRegistry.FORSAKEN_IGNORES) && entity.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                                    living.hurtServer(serverLevel, ACDamageTypes.causeForsakenSonicBoomDamage(entity.level().registryAccess(), entity), (float) Math.ceil(entity.getSonicDamageAgainst(target) * 0.65F));
                                 }
                             }
                         }
@@ -183,7 +183,7 @@ public class ForsakenAttackGoal extends Goal {
                 List<LivingEntity> list = this.entity.level().getEntitiesOfClass(LivingEntity.class, new AABB(smashPos.x - 4, smashPos.y - 2, smashPos.z - 4, smashPos.x + 4, smashPos.y + 3, smashPos.z + 4));
                 boolean flag = false;
                 for (LivingEntity living : list) {
-                    if (living != this.entity && !this.entity.isAlliedTo(living) && !living.isAlliedTo(entity) && living.distanceToSqr(smashPos) <= 16F && !living.getType().is(ACTagRegistry.FORSAKEN_IGNORES)) {
+                    if (living != this.entity && !this.entity.isAlliedTo(living) && !living.isAlliedTo(entity) && living.distanceToSqr(smashPos) <= 16F && !living.is(ACTagRegistry.FORSAKEN_IGNORES)) {
                         if (checkAndDealDamage(living, 0.8F, 3) && living.onGround()) {
                             living.setDeltaMovement(living.getDeltaMovement().add(0, 0.5, 0));
                             flag = true;
