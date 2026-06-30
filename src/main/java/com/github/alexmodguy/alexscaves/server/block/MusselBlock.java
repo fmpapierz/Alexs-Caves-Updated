@@ -48,8 +48,8 @@ public class MusselBlock extends Block implements SimpleWaterloggedBlock {
     private static final VoxelShape SHAPE_SOUTH = Block.box(1.0D, 1.0D, 0.0D, 15.0D, 15.0D, 4.0D);
 
 
-    public MusselBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(1F, 1.0F).sound(SoundType.BASALT).noOcclusion().noCollision().dynamicShape().randomTicks());
+    public MusselBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_BLUE).strength(1F, 1.0F).sound(SoundType.BASALT).noOcclusion().noCollision().dynamicShape().randomTicks());
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(MUSSELS, Integer.valueOf(1)).setValue(WATERLOGGED, Boolean.valueOf(true)));
     }
 

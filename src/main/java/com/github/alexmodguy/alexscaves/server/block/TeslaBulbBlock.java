@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -32,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class TeslaBulbBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
-    public static final MapCodec<TeslaBulbBlock> CODEC = simpleCodec((properties) -> new TeslaBulbBlock());
+    public static final MapCodec<TeslaBulbBlock> CODEC = simpleCodec((properties) -> new TeslaBulbBlock(properties));
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty DOWN = BooleanProperty.create("down");
 
@@ -43,8 +44,8 @@ public class TeslaBulbBlock extends BaseEntityBlock implements SimpleWaterlogged
     public static final VoxelShape SHAPE_DOWN = Block.box(3, 1, 3, 11, 15, 11);
     public static final VoxelShape SHAPE_UP = Block.box(3, 1, 3, 11, 15, 11);
 
-    public TeslaBulbBlock() {
-        super(Properties.of().mapColor(DyeColor.WHITE).strength(3.0F, 10.0F).sound(SoundType.GLASS).lightLevel((i) -> 15).emissiveRendering((state) -> true));
+    public TeslaBulbBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.WHITE).strength(3.0F, 10.0F).sound(SoundType.GLASS).lightLevel((i) -> 15).emissiveRendering((state) -> true));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(DOWN, Boolean.valueOf(false)));
     }
 

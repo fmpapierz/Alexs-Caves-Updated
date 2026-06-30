@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 class FlytrapBlock extends VegetationBlock implements BonemealableBlock {
 
-    public static final MapCodec<FlytrapBlock> CODEC = simpleCodec((properties) -> new FlytrapBlock());
+    public static final MapCodec<FlytrapBlock> CODEC = simpleCodec((properties) -> new FlytrapBlock(properties));
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
     public static final VoxelShape SHAPE = Block.box(3.5, 0, 3.5, 12.5, 21, 12.5);
 
@@ -33,8 +33,8 @@ class FlytrapBlock extends VegetationBlock implements BonemealableBlock {
         return CODEC;
     }
 
-    public FlytrapBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).instabreak().sound(SoundType.ROOTS).randomTicks().offsetType(BlockBehaviour.OffsetType.XZ).noOcclusion().noCollision());
+    public FlytrapBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_RED).instabreak().sound(SoundType.ROOTS).randomTicks().offsetType(BlockBehaviour.OffsetType.XZ).noOcclusion().noCollision());
         this.registerDefaultState(this.defaultBlockState().setValue(OPEN, Boolean.valueOf(true)));
     }
 

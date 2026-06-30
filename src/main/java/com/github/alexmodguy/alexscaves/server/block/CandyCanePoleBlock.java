@@ -29,8 +29,8 @@ import java.util.function.Function;
 
 public class CandyCanePoleBlock extends CrossCollisionBlock {
 
-    public CandyCanePoleBlock() {
-        super(2.0F, 2.0F, 16.0F, 16.0F, 16.0F, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
+    public CandyCanePoleBlock(BlockBehaviour.Properties properties) {
+        super(2.0F, 2.0F, 16.0F, 16.0F, 16.0F, properties.mapColor(MapColor.COLOR_RED).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, false).setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false));
     }
 

@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -35,8 +36,8 @@ public class BeholderBlock extends BaseEntityBlock implements SimpleWaterloggedB
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
-    protected BeholderBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_RED).noCollision().strength(1F, 12.0F).sound(ACSoundTypes.BEHOLDER));
+    protected BeholderBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_RED).noCollision().strength(1F, 12.0F).sound(ACSoundTypes.BEHOLDER));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

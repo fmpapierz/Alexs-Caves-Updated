@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
 import java.util.Optional;
 
 public class GummyRingBlock extends DirectionalBlock implements BucketPickup, LiquidBlockContainer {
-    public static final MapCodec<GummyRingBlock> CODEC = simpleCodec((properties) -> new GummyRingBlock());
+    public static final MapCodec<GummyRingBlock> CODEC = simpleCodec(GummyRingBlock::new);
     public static final IntegerProperty LIQUID_LOGGED = IntegerProperty.create("liquid_logged", 0, 2);
     public static final BooleanProperty FLOATING = BooleanProperty.create("floating");
 
@@ -63,8 +63,8 @@ public class GummyRingBlock extends DirectionalBlock implements BucketPickup, Li
             box(8.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D),
             box(8.0D, 5.0D, 5.0D, 16.0D, 11.0D, 11.0D), BooleanOp.ONLY_FIRST);
 
-    public GummyRingBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_RED).strength(2.0F).sound(ACSoundTypes.SQUISHY_CANDY).noOcclusion());
+    public GummyRingBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_RED).strength(2.0F).sound(ACSoundTypes.SQUISHY_CANDY).noOcclusion());
         this.registerDefaultState(this.defaultBlockState().setValue(LIQUID_LOGGED, 0).setValue(FLOATING, Boolean.valueOf(false)).setValue(FACING, Direction.UP));
     }
 

@@ -14,6 +14,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
@@ -26,7 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 public class OceanFloraBlock extends VegetationBlock implements LiquidBlockContainer {
-    public static final MapCodec<OceanFloraBlock> CODEC = simpleCodec((properties) -> new OceanFloraBlock());
+    public static final MapCodec<OceanFloraBlock> CODEC = simpleCodec(OceanFloraBlock::new);
     public static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 12, 15);
 
     @Override
@@ -34,8 +35,8 @@ public class OceanFloraBlock extends VegetationBlock implements LiquidBlockConta
         return CODEC;
     }
 
-    public OceanFloraBlock() {
-        super(Properties.of().mapColor(DyeColor.WHITE).dynamicShape().instabreak().sound(SoundType.WET_GRASS).offsetType(OffsetType.XZ));
+    public OceanFloraBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.WHITE).dynamicShape().instabreak().sound(SoundType.WET_GRASS).offsetType(OffsetType.XZ));
     }
 
     public boolean propagatesSkylightDown(BlockState state, BlockGetter getter, BlockPos blockPos) {

@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -37,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.function.ToIntFunction;
 
 public class SirenLightBlock extends BaseEntityBlock {
-    public static final MapCodec<SirenLightBlock> CODEC = simpleCodec((properties) -> new SirenLightBlock());
+    public static final MapCodec<SirenLightBlock> CODEC = simpleCodec(SirenLightBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
@@ -78,8 +79,8 @@ public class SirenLightBlock extends BaseEntityBlock {
     );
 
 
-    protected SirenLightBlock() {
-        super(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(1F, 12.0F).sound(SoundType.GLASS).noOcclusion().dynamicShape().lightLevel(poweredBlockEmission(10)));
+    public SirenLightBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(1F, 12.0F).sound(SoundType.GLASS).noOcclusion().dynamicShape().lightLevel(poweredBlockEmission(10)));
         this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.UP).setValue(POWERED, Boolean.valueOf(false)));
     }
 

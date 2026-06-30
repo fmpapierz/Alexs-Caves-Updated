@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
@@ -44,8 +45,8 @@ public class ConversionCrucibleBlock extends BaseEntityBlock {
     private static final VoxelShape ABOVE = Block.box(0.0D, 16.0D, 0.0D, 16.0D, 20.0D, 16.0D);
     private static final VoxelShape SUCK = Shapes.or(INSIDE, ABOVE);
 
-    public ConversionCrucibleBlock() {
-        super(Properties.of().mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(5F, 12.0F).sound(SoundType.METAL));
+    public ConversionCrucibleBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.GOLD).requiresCorrectToolForDrops().strength(5F, 12.0F).sound(SoundType.METAL));
     }
 
     @Override

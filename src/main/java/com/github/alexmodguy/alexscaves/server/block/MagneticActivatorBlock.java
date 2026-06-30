@@ -16,15 +16,15 @@ import net.minecraft.world.level.material.MapColor;
 
 public class MagneticActivatorBlock extends DirectionalBlock {
 
-    public static final MapCodec<MagneticActivatorBlock> CODEC = simpleCodec((properties) -> new MagneticActivatorBlock());
+    public static final MapCodec<MagneticActivatorBlock> CODEC = simpleCodec(MagneticActivatorBlock::new);
 
     @Override
     protected MapCodec<? extends DirectionalBlock> codec() {
         return CODEC;
     }
 
-    public MagneticActivatorBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(5F, 15.0F).sound(ACSoundTypes.SCRAP_METAL));
+    public MagneticActivatorBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(5F, 15.0F).sound(ACSoundTypes.SCRAP_METAL));
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 

@@ -35,7 +35,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class NuclearFurnaceBlock extends BaseEntityBlock {
 
-    public static final MapCodec<NuclearFurnaceBlock> CODEC = simpleCodec((properties) -> new NuclearFurnaceBlock());
+    public static final MapCodec<NuclearFurnaceBlock> CODEC = simpleCodec(NuclearFurnaceBlock::new);
     public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     @Override
@@ -43,8 +43,8 @@ public class NuclearFurnaceBlock extends BaseEntityBlock {
         return CODEC;
     }
 
-    public NuclearFurnaceBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5, 1001).sound(ACSoundTypes.NUCLEAR_BOMB).noOcclusion());
+    public NuclearFurnaceBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.METAL).strength(5, 1001).sound(ACSoundTypes.NUCLEAR_BOMB).noOcclusion());
         this.registerDefaultState(this.defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 

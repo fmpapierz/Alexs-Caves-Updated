@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.RailShape;
 
 public class MagneticLevitationRailBlock extends BaseRailBlock {
 
-    public static final MapCodec<MagneticLevitationRailBlock> CODEC = simpleCodec((properties) -> new MagneticLevitationRailBlock());
+    public static final MapCodec<MagneticLevitationRailBlock> CODEC = simpleCodec(MagneticLevitationRailBlock::new);
     public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
 
     @Override
@@ -22,8 +22,8 @@ public class MagneticLevitationRailBlock extends BaseRailBlock {
         return CODEC;
     }
 
-    public MagneticLevitationRailBlock() {
-        super(true, BlockBehaviour.Properties.of().noCollision().strength(0.7F).sound(SoundType.METAL).lightLevel((i) -> 3).emissiveRendering((state) -> true));
+    public MagneticLevitationRailBlock(BlockBehaviour.Properties properties) {
+        super(true, properties.noCollision().strength(0.7F).sound(SoundType.METAL).lightLevel((i) -> 3).emissiveRendering((state) -> true));
         this.registerDefaultState(this.defaultBlockState().setValue(SHAPE, RailShape.NORTH_SOUTH).setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

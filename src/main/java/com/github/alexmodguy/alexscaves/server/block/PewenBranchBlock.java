@@ -50,8 +50,8 @@ public class PewenBranchBlock extends Block implements SimpleWaterloggedBlock {
     public static final BooleanProperty PINES = BooleanProperty.create("pines");
     public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 7);
 
-    public PewenBranchBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(DyeColor.GREEN).strength(1.0F).sound(ACSoundTypes.PEWEN_BRANCH).randomTicks());
+    public PewenBranchBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.GREEN).strength(1.0F).sound(ACSoundTypes.PEWEN_BRANCH).randomTicks());
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(ROTATION, Integer.valueOf(0)).setValue(PINES, true));
     }
 

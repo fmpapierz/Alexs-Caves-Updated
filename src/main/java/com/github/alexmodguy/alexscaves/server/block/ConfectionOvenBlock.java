@@ -29,8 +29,8 @@ public class ConfectionOvenBlock extends BaseEntityBlock {
     public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
     public static final IntegerProperty COOKSTATE = IntegerProperty.create("cookstate", 0, 2);
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    public ConfectionOvenBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).strength(1.5F).lightLevel(blockState -> blockState.getValue(COOKSTATE) == 1 ? 10 : 0));
+    public ConfectionOvenBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_BROWN).strength(1.5F).lightLevel(blockState -> blockState.getValue(COOKSTATE) == 1 ? 10 : 0));
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, Boolean.valueOf(false)).setValue(COOKSTATE, 0));
     }
 

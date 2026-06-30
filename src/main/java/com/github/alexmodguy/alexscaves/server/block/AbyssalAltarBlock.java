@@ -52,8 +52,8 @@ public class AbyssalAltarBlock extends BaseEntityBlock implements SimpleWaterlog
         return blockState.getValue(ACTIVE) ? 5 : 0;
     };
 
-    public AbyssalAltarBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).dynamicShape().strength(2.5F, 10.0F).sound(SoundType.DEEPSLATE).lightLevel(LIGHT_EMISSION));
+    public AbyssalAltarBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_BLUE).dynamicShape().strength(2.5F, 10.0F).sound(SoundType.DEEPSLATE).lightLevel(LIGHT_EMISSION));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(ACTIVE, Boolean.valueOf(false)));
     }
 

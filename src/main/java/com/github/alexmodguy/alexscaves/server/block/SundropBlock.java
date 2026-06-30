@@ -21,6 +21,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
@@ -32,15 +33,15 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 public class SundropBlock extends DirectionalBlock {
-    public static final MapCodec<SundropBlock> CODEC = simpleCodec((properties) -> new SundropBlock());
+    public static final MapCodec<SundropBlock> CODEC = simpleCodec((properties) -> new SundropBlock(properties));
 
     @Override
     protected MapCodec<? extends DirectionalBlock> codec() {
         return CODEC;
     }
 
-    public SundropBlock() {
-        super(Properties.of().mapColor(DyeColor.YELLOW).strength(2.0F, 5.0F).sound(ACSoundTypes.SQUISHY_CANDY).lightLevel((i) -> 15).emissiveRendering((state) -> true).bounceRestitution(1.0F).randomTicks().noOcclusion());
+    public SundropBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.YELLOW).strength(2.0F, 5.0F).sound(ACSoundTypes.SQUISHY_CANDY).lightLevel((i) -> 15).emissiveRendering((state) -> true).bounceRestitution(1.0F).randomTicks().noOcclusion());
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
     }
 

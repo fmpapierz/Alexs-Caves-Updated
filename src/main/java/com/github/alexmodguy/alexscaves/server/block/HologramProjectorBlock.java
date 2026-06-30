@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -46,7 +47,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 public class HologramProjectorBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
-    public static final MapCodec<HologramProjectorBlock> CODEC = simpleCodec((properties) -> new HologramProjectorBlock());
+    public static final MapCodec<HologramProjectorBlock> CODEC = simpleCodec(HologramProjectorBlock::new);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 4, 16);
@@ -56,8 +57,8 @@ public class HologramProjectorBlock extends BaseEntityBlock implements SimpleWat
         return CODEC;
     }
 
-    public HologramProjectorBlock() {
-        super(Properties.of().mapColor(DyeColor.WHITE).strength(1.0F, 5.0F).sound(SoundType.METAL).lightLevel((i) -> 10));
+    public HologramProjectorBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.WHITE).strength(1.0F, 5.0F).sound(SoundType.METAL).lightLevel((i) -> 10));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

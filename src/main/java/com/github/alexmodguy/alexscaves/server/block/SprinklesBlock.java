@@ -26,8 +26,8 @@ public class SprinklesBlock extends Block {
     public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 1, 4);
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
 
-    public SprinklesBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
+    public SprinklesBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_PINK).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
         this.registerDefaultState(this.stateDefinition.any().setValue(AMOUNT, Integer.valueOf(1)));
     }
 

@@ -50,8 +50,8 @@ public class HollowBoneBlock extends RotatedPillarBlock implements SimpleWaterlo
     );
 
 
-    public HollowBoneBlock() {
-        super(Properties.of().mapColor(MapColor.SAND).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.BONE_BLOCK).noOcclusion());
+    public HollowBoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.SAND).requiresCorrectToolForDrops().strength(2.0F).sound(SoundType.BONE_BLOCK).noOcclusion());
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(AXIS, Direction.Axis.Y));
     }
 

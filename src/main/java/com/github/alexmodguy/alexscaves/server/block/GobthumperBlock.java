@@ -33,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class GobthumperBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
-    public static final MapCodec<GobthumperBlock> CODEC = simpleCodec((properties) -> new GobthumperBlock());
+    public static final MapCodec<GobthumperBlock> CODEC = simpleCodec(GobthumperBlock::new);
     private static final VoxelShape SHAPE = ACMath.buildShape(Block.box(7, 0, 7, 9, 3, 9), Block.box(6, 3, 6, 10, 11, 10));
 
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -43,8 +43,8 @@ public class GobthumperBlock extends BaseEntityBlock implements SimpleWaterlogge
         return CODEC;
     }
 
-    protected GobthumperBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_PINK).strength(1F, 12.0F).sound(ACSoundTypes.SQUISHY_CANDY));
+    protected GobthumperBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_PINK).strength(1F, 12.0F).sound(ACSoundTypes.SQUISHY_CANDY));
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

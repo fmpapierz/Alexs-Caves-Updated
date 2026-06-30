@@ -7,14 +7,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 
 public class UraniumFullBlock extends RotatedPillarBlock {
 
-    public UraniumFullBlock() {
-        super(Properties.of().mapColor(MapColor.COLOR_LIGHT_GREEN).strength(3.5F).lightLevel((state -> 4)).emissiveRendering((state) -> true).sound(ACSoundTypes.URANIUM));
+    public UraniumFullBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(3.5F).lightLevel((state -> 4)).emissiveRendering((state) -> true).sound(ACSoundTypes.URANIUM));
     }
 
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource randomSource) {

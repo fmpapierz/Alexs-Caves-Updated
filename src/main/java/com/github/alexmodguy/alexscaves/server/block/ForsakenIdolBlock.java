@@ -9,6 +9,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -29,8 +30,8 @@ public class ForsakenIdolBlock extends Block implements SimpleWaterloggedBlock {
     private static final VoxelShape SHAPE_NS = Block.box(3.0D, 0.0D, 2.0D, 13.0D, 16.0D, 14.0D);
     private static final VoxelShape SHAPE_EW = Block.box(2.0D, 0.0D, 3.0D, 14.0D, 16.0D, 13.0D);
 
-    public ForsakenIdolBlock() {
-        super(Properties.of().mapColor(MapColor.SAND).requiresCorrectToolForDrops().strength(2.0F).sound(ACSoundTypes.BEHOLDER).noOcclusion());
+    public ForsakenIdolBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.SAND).requiresCorrectToolForDrops().strength(2.0F).sound(ACSoundTypes.BEHOLDER).noOcclusion());
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(FACING, Direction.NORTH));
     }
 

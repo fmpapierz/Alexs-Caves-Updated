@@ -36,7 +36,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class GeothermalVentBlock extends BaseEntityBlock {
 
-    public static final MapCodec<GeothermalVentBlock> CODEC = simpleCodec((properties) -> new GeothermalVentBlock());
+    public static final MapCodec<GeothermalVentBlock> CODEC = simpleCodec(GeothermalVentBlock::new);
     public static final IntegerProperty SMOKE_TYPE = IntegerProperty.create("smoke_type", 0, 3);
     public static final BooleanProperty SPAWNING_PARTICLES = BooleanProperty.create("spawning_particles");
 
@@ -45,8 +45,8 @@ public class GeothermalVentBlock extends BaseEntityBlock {
         return CODEC;
     }
 
-    public GeothermalVentBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(2F, 5.0F).sound(SoundType.TUFF));
+    public GeothermalVentBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.STONE).requiresCorrectToolForDrops().strength(2F, 5.0F).sound(SoundType.TUFF));
         this.registerDefaultState(this.stateDefinition.any().setValue(SMOKE_TYPE, Integer.valueOf(0)).setValue(SPAWNING_PARTICLES, true));
     }
 

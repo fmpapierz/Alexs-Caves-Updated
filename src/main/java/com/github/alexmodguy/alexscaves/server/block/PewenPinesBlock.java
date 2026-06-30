@@ -17,7 +17,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class PewenPinesBlock extends VegetationBlock {
 
-    public static final MapCodec<PewenPinesBlock> CODEC = simpleCodec((properties) -> new PewenPinesBlock());
+    public static final MapCodec<PewenPinesBlock> CODEC = simpleCodec(PewenPinesBlock::new);
     public static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 13, 14);
 
     @Override
@@ -25,8 +25,8 @@ public class PewenPinesBlock extends VegetationBlock {
         return CODEC;
     }
 
-    public PewenPinesBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(DyeColor.GREEN).instabreak().sound(SoundType.ROOTS).randomTicks().offsetType(BlockBehaviour.OffsetType.XZ).noOcclusion().replaceable().noCollision());
+    public PewenPinesBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.GREEN).instabreak().sound(SoundType.ROOTS).randomTicks().offsetType(BlockBehaviour.OffsetType.XZ).noOcclusion().replaceable().noCollision());
     }
 
     public boolean canSurvive(BlockState state, LevelReader levelReader, BlockPos pos) {

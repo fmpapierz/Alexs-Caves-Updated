@@ -28,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class NuclearSirenBlock extends BaseEntityBlock implements SimpleWaterloggedBlock {
 
-    public static final MapCodec<NuclearSirenBlock> CODEC = simpleCodec((properties) -> new NuclearSirenBlock());
+    public static final MapCodec<NuclearSirenBlock> CODEC = simpleCodec(NuclearSirenBlock::new);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 
@@ -44,8 +44,8 @@ public class NuclearSirenBlock extends BaseEntityBlock implements SimpleWaterlog
             Block.box(10, 9, 6, 16, 13, 10)
     );
 
-    public NuclearSirenBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.RAW_IRON).requiresCorrectToolForDrops().strength(4.0F).sound(SoundType.METAL).noOcclusion().dynamicShape().randomTicks());
+    public NuclearSirenBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.RAW_IRON).requiresCorrectToolForDrops().strength(4.0F).sound(SoundType.METAL).noOcclusion().dynamicShape().randomTicks());
         this.registerDefaultState(this.defaultBlockState().setValue(POWERED, Boolean.valueOf(false)).setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 

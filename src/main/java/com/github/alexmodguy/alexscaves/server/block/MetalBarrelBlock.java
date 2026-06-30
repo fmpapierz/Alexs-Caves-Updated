@@ -24,8 +24,8 @@ import javax.annotation.Nullable;
 
 public class MetalBarrelBlock extends BarrelBlock {
 
-    public MetalBarrelBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(ACSoundTypes.SCRAP_METAL));
+    public MetalBarrelBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.METAL).strength(3.5F).sound(ACSoundTypes.SCRAP_METAL));
     }
 
     public InteractionResult useWithoutItem(BlockState blockState, Level level, BlockPos blockPos, Player player, BlockHitResult result) {

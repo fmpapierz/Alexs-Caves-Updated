@@ -33,15 +33,15 @@ import net.minecraft.world.level.material.MapColor;
 import javax.annotation.Nullable;
 
 public class VolcanicCoreBlock extends BaseEntityBlock {
-    public static final MapCodec<VolcanicCoreBlock> CODEC = simpleCodec((properties) -> new VolcanicCoreBlock());
+    public static final MapCodec<VolcanicCoreBlock> CODEC = simpleCodec((properties) -> new VolcanicCoreBlock(properties));
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         return CODEC;
     }
 
-    public VolcanicCoreBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().lightLevel((state) -> {
+    public VolcanicCoreBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_RED).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().lightLevel((state) -> {
             return 8;
         }).strength(55.0F, 1200.0F).isValidSpawn((state, getter, pos, entityType) -> {
             return entityType.fireImmune();

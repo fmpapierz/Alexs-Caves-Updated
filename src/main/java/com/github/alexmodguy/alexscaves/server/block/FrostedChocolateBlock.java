@@ -37,8 +37,8 @@ public class FrostedChocolateBlock extends Block {
         VORONOI_GENERATOR.setDistanceType(VoronoiGenerator.DistanceType.euclidean);
     }
 
-    public FrostedChocolateBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(1.0F, 2.0F).sound(ACSoundTypes.DENSE_CANDY).instrument(NoteBlockInstrument.BASEDRUM).randomTicks());
+    public FrostedChocolateBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_PINK).strength(1.0F, 2.0F).sound(ACSoundTypes.DENSE_CANDY).instrument(NoteBlockInstrument.BASEDRUM).randomTicks());
     }
 
     private boolean shouldRemain(LevelReader levelReader, BlockPos blockPos) {

@@ -16,8 +16,8 @@ public class WasteDrumBlock extends Block {
 
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
-    public WasteDrumBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(DyeColor.YELLOW).strength(3.5F).sound(ACSoundTypes.SCRAP_METAL));
+    public WasteDrumBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.YELLOW).strength(3.5F).sound(ACSoundTypes.SCRAP_METAL));
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 

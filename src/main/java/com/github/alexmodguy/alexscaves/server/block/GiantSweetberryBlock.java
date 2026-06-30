@@ -41,8 +41,8 @@ public class GiantSweetberryBlock extends Block implements SimpleWaterloggedBloc
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final IntegerProperty ROTATION = IntegerProperty.create("rotation", 0, 7);
 
-    public GiantSweetberryBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(DyeColor.RED).strength(1.0F).sound(SoundType.GRASS).randomTicks());
+    public GiantSweetberryBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(DyeColor.RED).strength(1.0F).sound(SoundType.GRASS).randomTicks());
         this.registerDefaultState(this.stateDefinition.any().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(ROTATION, Integer.valueOf(0)));
     }
 

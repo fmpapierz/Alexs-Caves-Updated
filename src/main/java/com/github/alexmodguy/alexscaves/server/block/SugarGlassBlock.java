@@ -14,8 +14,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class SugarGlassBlock extends TransparentBlock {
 
-    public SugarGlassBlock() {
-        super(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noOcclusion().requiresCorrectToolForDrops().strength(0.3F, 0.0F).sound(SoundType.GLASS));
+    public SugarGlassBlock(BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.COLOR_LIGHT_BLUE).noOcclusion().requiresCorrectToolForDrops().strength(0.3F, 0.0F).sound(SoundType.GLASS));
     }
 
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entityIn, double fallDistance) {

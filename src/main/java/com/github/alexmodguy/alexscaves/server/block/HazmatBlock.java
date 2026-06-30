@@ -11,8 +11,8 @@ import org.jetbrains.annotations.Nullable;
 
 public class HazmatBlock extends RotatedPillarBlock {
 
-    public HazmatBlock() {
-        super(Properties.of().mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.5F, 12.0F).sound(ACSoundTypes.HAZMAT_BLOCK));
+    public HazmatBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties) {
+        super(properties.mapColor(MapColor.METAL).requiresCorrectToolForDrops().strength(3.5F, 12.0F).sound(ACSoundTypes.HAZMAT_BLOCK));
     }
 
     @Override
