@@ -6,10 +6,11 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class BoundroidWinchModel extends AdvancedEntityModel<BoundroidWinchEntity> {
+public class BoundroidWinchModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox coil;
     private final AdvancedModelBox lleg;
@@ -92,7 +93,7 @@ public class BoundroidWinchModel extends AdvancedEntityModel<BoundroidWinchEntit
         return ImmutableList.of(body, coil, rarm, rleg, larm, lleg, cube_r1, cube_r2);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(BoundroidWinchEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTick = ageInTicks - entity.tickCount;

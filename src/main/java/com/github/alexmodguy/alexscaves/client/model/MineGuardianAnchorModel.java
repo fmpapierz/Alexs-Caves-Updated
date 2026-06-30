@@ -6,10 +6,11 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class MineGuardianAnchorModel extends AdvancedEntityModel<MineGuardianAnchorEntity> {
+public class MineGuardianAnchorModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox anchor;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -45,7 +46,7 @@ public class MineGuardianAnchorModel extends AdvancedEntityModel<MineGuardianAnc
         return ImmutableList.of(anchor);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(MineGuardianAnchorEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

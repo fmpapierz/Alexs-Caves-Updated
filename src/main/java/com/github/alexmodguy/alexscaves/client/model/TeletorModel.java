@@ -8,11 +8,12 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.util.Mth;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class TeletorModel extends AdvancedEntityModel<TeletorEntity> {
+public class TeletorModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox head;
     private final AdvancedModelBox rarm;
@@ -91,7 +92,7 @@ public class TeletorModel extends AdvancedEntityModel<TeletorEntity> {
         return ImmutableList.of(body, head, larm, lleg, llegcrossed, rarm, rleg, rlegcrossed, rarmPivot, larmPivot);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(TeletorEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         if (entity.areLegsCrossed(limbSwingAmount)) {

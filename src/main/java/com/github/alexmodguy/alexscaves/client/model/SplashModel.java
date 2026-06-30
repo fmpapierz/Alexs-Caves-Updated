@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class SplashModel extends AdvancedEntityModel<Entity> {
+public class SplashModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox base;
     private final AdvancedModelBox highSplash;
     private final AdvancedModelBox ripple;
@@ -41,7 +42,7 @@ public class SplashModel extends AdvancedEntityModel<Entity> {
         return ImmutableList.of(base, ripple, highSplash);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float limbSwing, float lifetime, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float progress = Math.min(ageInTicks / lifetime, 1F);

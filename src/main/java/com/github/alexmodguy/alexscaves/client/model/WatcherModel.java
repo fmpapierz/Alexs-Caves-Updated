@@ -8,8 +8,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.ModelAnimator;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class WatcherModel extends AdvancedEntityModel<WatcherEntity> {
+public class WatcherModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox body;
     private final AdvancedModelBox larm;
@@ -110,7 +111,7 @@ public class WatcherModel extends AdvancedEntityModel<WatcherEntity> {
         animator = ModelAnimator.create();
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(WatcherEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

@@ -12,9 +12,10 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 
-public class GingerbreadManModel extends AdvancedEntityModel<GingerbreadManEntity> implements ArmedModel {
+public class GingerbreadManModel extends AdvancedEntityModel<LivingEntityRenderState> implements ArmedModel<LivingEntityRenderState> {
 
     private final AdvancedModelBox main;
     private final AdvancedModelBox body;
@@ -191,7 +192,7 @@ public class GingerbreadManModel extends AdvancedEntityModel<GingerbreadManEntit
         animator.resetKeyframe(5);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GingerbreadManEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);
@@ -266,7 +267,7 @@ public class GingerbreadManModel extends AdvancedEntityModel<GingerbreadManEntit
     }
 
     @Override
-    public void translateToHand(HumanoidArm humanoidArm, PoseStack poseStack) {
+    public void translateToHand(LivingEntityRenderState state, HumanoidArm humanoidArm, PoseStack poseStack) {
         main.translateAndRotate(poseStack);
         body.translateAndRotate(poseStack);
         if(humanoidArm == HumanoidArm.LEFT){

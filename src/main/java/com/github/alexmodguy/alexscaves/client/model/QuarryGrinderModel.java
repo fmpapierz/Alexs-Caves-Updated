@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class QuarryGrinderModel extends AdvancedEntityModel {
+public class QuarryGrinderModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox spinner;
 
     public QuarryGrinderModel() {
@@ -25,7 +26,7 @@ public class QuarryGrinderModel extends AdvancedEntityModel {
         return ImmutableList.of(spinner);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float spin, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         spinner.rotateAngleX -= spin * 0.5F;

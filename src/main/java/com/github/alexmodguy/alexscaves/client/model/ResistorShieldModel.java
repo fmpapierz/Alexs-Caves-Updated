@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class ResistorShieldModel extends AdvancedEntityModel<Entity> {
+public class ResistorShieldModel extends AdvancedEntityModel<EntityRenderState> {
 
     private final AdvancedModelBox root;
     private final AdvancedModelBox base;
@@ -40,7 +41,7 @@ public class ResistorShieldModel extends AdvancedEntityModel<Entity> {
         this.updateDefaultPose();
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float useProgress, float switchProgress, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         this.rotationBolt.rotateAngleX = (float) Math.toRadians(360F * useProgress + switchProgress * 180);

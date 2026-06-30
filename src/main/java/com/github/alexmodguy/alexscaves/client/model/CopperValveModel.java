@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class CopperValveModel extends AdvancedEntityModel<Entity> {
+public class CopperValveModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox wheel;
     private final AdvancedModelBox cube_r1;
@@ -42,7 +43,7 @@ public class CopperValveModel extends AdvancedEntityModel<Entity> {
         return ImmutableList.of(root);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float limbSwing, float lifetime, float down, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         this.wheel.rotationPointY += 4 * down;

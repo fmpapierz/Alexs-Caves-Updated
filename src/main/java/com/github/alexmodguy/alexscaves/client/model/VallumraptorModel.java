@@ -12,9 +12,10 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class VallumraptorModel extends AdvancedEntityModel<VallumraptorEntity> {
+public class VallumraptorModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox lleg;
     private final AdvancedModelBox lfoot;
@@ -179,8 +180,9 @@ public class VallumraptorModel extends AdvancedEntityModel<VallumraptorEntity> {
         this.alpha = alpha;
     }
 
+    // TODO(26.2-render): legacy 8-arg renderToBuffer overload kept as helper; baby scaling gated off until render pass wires isBaby from the render state
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alphaIn) {
-        if (this.young) {
+        if (false) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);
@@ -445,7 +447,7 @@ public class VallumraptorModel extends AdvancedEntityModel<VallumraptorEntity> {
         }
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(VallumraptorEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

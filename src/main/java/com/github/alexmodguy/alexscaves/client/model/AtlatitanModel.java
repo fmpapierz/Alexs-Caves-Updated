@@ -1,15 +1,18 @@
 package com.github.alexmodguy.alexscaves.client.model;
 
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
-import com.github.alexmodguy.alexscaves.server.entity.living.AtlatitanEntity;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class AtlatitanModel extends SauropodBaseModel<AtlatitanEntity> {
+public class AtlatitanModel extends SauropodBaseModel<LivingEntityRenderState> {
+
+    // TODO(26.2-render): baby scaling moved to render state; placeholder until render pass wires it in
+    public boolean young = false;
 
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;

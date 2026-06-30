@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class BeholderModel extends AdvancedEntityModel {
+public class BeholderModel extends AdvancedEntityModel<LivingEntityRenderState> {
 	private final AdvancedModelBox main;
 	private final AdvancedModelBox stand;
 	private final AdvancedModelBox cube_r1;
@@ -43,7 +44,7 @@ public class BeholderModel extends AdvancedEntityModel {
 		return ImmutableList.of(main);
 	}
 
-	@Override
+	// TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
 	public void setupAnim(Entity entity, float eyeXRot, float eyeYRot, float ageInTicks, float unused0, float unused1) {
 		this.resetToDefaultPose();
 		this.eye.rotationPointY += Math.sin(ageInTicks * 0.2F) * 0.5F;

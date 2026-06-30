@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class FerrouslimeModel extends AdvancedEntityModel<FerrouslimeEntity> {
+public class FerrouslimeModel extends AdvancedEntityModel<LivingEntityRenderState> {
 
     private final AdvancedModelBox ferrouslime;
 
@@ -27,7 +28,7 @@ public class FerrouslimeModel extends AdvancedEntityModel<FerrouslimeEntity> {
         return ImmutableList.of(ferrouslime);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(FerrouslimeEntity ferrouslimeEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

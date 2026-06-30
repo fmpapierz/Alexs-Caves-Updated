@@ -10,9 +10,10 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 
-public class DeepOneModel extends AdvancedEntityModel<DeepOneEntity> implements ArmedModel {
+public class DeepOneModel extends AdvancedEntityModel<LivingEntityRenderState> implements ArmedModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox tail;
     private final AdvancedModelBox head;
@@ -173,7 +174,7 @@ public class DeepOneModel extends AdvancedEntityModel<DeepOneEntity> implements 
         animator.resetKeyframe(10);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(DeepOneEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);
@@ -245,7 +246,7 @@ public class DeepOneModel extends AdvancedEntityModel<DeepOneEntity> implements 
     }
 
     @Override
-    public void translateToHand(HumanoidArm arm, PoseStack poseStack) {
+    public void translateToHand(LivingEntityRenderState state, HumanoidArm arm, PoseStack poseStack) {
         body.translateAndRotate(poseStack);
         if (arm == HumanoidArm.RIGHT) {
             rarm.translateAndRotate(poseStack);

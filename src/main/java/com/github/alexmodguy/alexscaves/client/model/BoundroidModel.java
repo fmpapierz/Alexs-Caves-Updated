@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class BoundroidModel extends AdvancedEntityModel<BoundroidEntity> {
+public class BoundroidModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox head;
     private final AdvancedModelBox bump1;
     private final AdvancedModelBox bump2;
@@ -54,7 +55,7 @@ public class BoundroidModel extends AdvancedEntityModel<BoundroidEntity> {
         bump2.showModel = false;
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(BoundroidEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float offGroundAmount = 1F - entity.getGroundProgress(ageInTicks - entity.tickCount);

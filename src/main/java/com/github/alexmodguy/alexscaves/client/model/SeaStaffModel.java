@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class SeaStaffModel extends AdvancedEntityModel<Entity> {
+public class SeaStaffModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox bone;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -76,7 +77,7 @@ public class SeaStaffModel extends AdvancedEntityModel<Entity> {
         return ImmutableList.of(bone, cube_r1, cube_r2, cube_r3, cube_r4, sClaw, bClaw);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
 

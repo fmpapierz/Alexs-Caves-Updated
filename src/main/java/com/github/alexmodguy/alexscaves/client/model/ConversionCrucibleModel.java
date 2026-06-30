@@ -6,9 +6,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class ConversionCrucibleModel extends AdvancedEntityModel<Entity> {
+public class ConversionCrucibleModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox crucible;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -98,7 +99,7 @@ public class ConversionCrucibleModel extends AdvancedEntityModel<Entity> {
         this.sauce.showModel = !hide;
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float splashProgress, float conversionProgress, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float f1 = (float)Math.sin(splashProgress * Math.PI * 3F + ageInTicks * 0.3F) * 0.15F + 0.85F;

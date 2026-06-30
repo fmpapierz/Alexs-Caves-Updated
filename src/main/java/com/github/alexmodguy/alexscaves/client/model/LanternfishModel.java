@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class LanternfishModel extends AdvancedEntityModel<LanternfishEntity> {
+public class LanternfishModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox tail;
     private final AdvancedModelBox rightfin;
@@ -48,7 +49,7 @@ public class LanternfishModel extends AdvancedEntityModel<LanternfishEntity> {
         return ImmutableList.of(body);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(LanternfishEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
 

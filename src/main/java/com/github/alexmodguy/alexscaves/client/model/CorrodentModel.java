@@ -8,9 +8,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.ModelAnimator;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class CorrodentModel extends AdvancedEntityModel<CorrodentEntity> {
+public class CorrodentModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox chest;
     private final AdvancedModelBox head;
@@ -178,7 +179,7 @@ public class CorrodentModel extends AdvancedEntityModel<CorrodentEntity> {
         animator.resetKeyframe(5);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(CorrodentEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class SugarStaffModel extends AdvancedEntityModel<Entity> {
+public class SugarStaffModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox staff;
     private final AdvancedModelBox mint;
 
@@ -40,7 +41,7 @@ public class SugarStaffModel extends AdvancedEntityModel<Entity> {
         return ImmutableList.of(staff, mint);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float unused1, float unused2, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         mint.bob(0.2F, 0.5F, false, ageInTicks, 1);

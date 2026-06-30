@@ -13,11 +13,12 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class SubterranodonModel extends AdvancedEntityModel<SubterranodonEntity> {
+public class SubterranodonModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox neck;
     private final AdvancedModelBox head;
@@ -134,7 +135,7 @@ public class SubterranodonModel extends AdvancedEntityModel<SubterranodonEntity>
         return ImmutableList.of(body);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(SubterranodonEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float walkSpeed = 1F;
@@ -278,7 +279,8 @@ public class SubterranodonModel extends AdvancedEntityModel<SubterranodonEntity>
     }
 
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
-        if (this.young) {
+        // TODO(26.2-render): 'young' moved to the render state; defaulting to false until the render pass wires it
+        if (false) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);

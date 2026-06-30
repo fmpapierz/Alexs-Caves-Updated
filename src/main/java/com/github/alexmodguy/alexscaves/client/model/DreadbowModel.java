@@ -5,9 +5,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class DreadbowModel extends AdvancedEntityModel<Entity> {
+public class DreadbowModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox main;
     private final AdvancedModelBox bow;
     private final AdvancedModelBox cube_r1;
@@ -66,7 +67,7 @@ public class DreadbowModel extends AdvancedEntityModel<Entity> {
         this.updateDefaultPose();
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float pullAmount, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         this.bowstring.rotationPointZ += pullAmount * 9;

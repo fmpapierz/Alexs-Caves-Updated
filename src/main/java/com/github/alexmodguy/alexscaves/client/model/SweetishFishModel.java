@@ -6,8 +6,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class SweetishFishModel extends AdvancedEntityModel<SweetishFishEntity> {
+public class SweetishFishModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox bodySeg1;
     private final AdvancedModelBox bodySeg2;
@@ -49,7 +50,7 @@ public class SweetishFishModel extends AdvancedEntityModel<SweetishFishEntity> {
         return ImmutableList.of(root);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(SweetishFishEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

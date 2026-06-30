@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class NuclearFurnaceModel extends AdvancedEntityModel<Entity> {
+public class NuclearFurnaceModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox main;
     private final AdvancedModelBox waste;
@@ -48,6 +49,7 @@ public class NuclearFurnaceModel extends AdvancedEntityModel<Entity> {
         return ImmutableList.of(root, main, waste);
     }
 
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float rot, float criticality, float ageInTicks, float waste, float unused){
         this.resetToDefaultPose();
         this.main.rotateAngleY = (float) Math.toRadians(rot);

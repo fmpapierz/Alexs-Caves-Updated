@@ -7,8 +7,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class SeaPigModel extends AdvancedEntityModel<SeaPigEntity> {
+public class SeaPigModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox rleg1;
     private final AdvancedModelBox rleg2;
@@ -145,7 +146,7 @@ public class SeaPigModel extends AdvancedEntityModel<SeaPigEntity> {
     }
 
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(SeaPigEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float squish = entity.getSquishProgress(ageInTicks - entity.tickCount);

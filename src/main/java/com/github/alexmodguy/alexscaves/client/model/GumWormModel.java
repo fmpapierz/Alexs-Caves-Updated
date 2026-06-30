@@ -13,9 +13,10 @@ import com.google.common.collect.ImmutableList;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.phys.Vec3;
 
-public class GumWormModel extends AdvancedEntityModel<GumWormEntity> {
+public class GumWormModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox main;
     private final AdvancedModelBox head;
     private final AdvancedModelBox bottom_Eye;
@@ -120,6 +121,7 @@ public class GumWormModel extends AdvancedEntityModel<GumWormEntity> {
         return ImmutableList.of(main, head, bottom_Eye, top_Eye, left_Eye, right_Eye, top_Jaw, bottom_Jaw, gum_Strand1, gum_Strand2, gum_Strand3, cube_r1, cube_r2);
     }
 
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GumWormEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

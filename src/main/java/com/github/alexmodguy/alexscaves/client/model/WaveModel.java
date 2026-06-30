@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class WaveModel extends AdvancedEntityModel<WaveEntity> {
+public class WaveModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox main;
     private final AdvancedModelBox top;
 
@@ -31,7 +32,7 @@ public class WaveModel extends AdvancedEntityModel<WaveEntity> {
         return ImmutableList.of(main);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(WaveEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float f = (float) ((Math.sin(ageInTicks * 0.1F) + 1F) * 0.2F);

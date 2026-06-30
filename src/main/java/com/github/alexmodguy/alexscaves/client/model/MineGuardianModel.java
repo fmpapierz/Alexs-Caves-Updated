@@ -8,11 +8,12 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-public class MineGuardianModel extends AdvancedEntityModel<MineGuardianEntity> {
+public class MineGuardianModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox head;
     private final AdvancedModelBox head_r1;
     private final AdvancedModelBox eye;
@@ -186,7 +187,7 @@ public class MineGuardianModel extends AdvancedEntityModel<MineGuardianEntity> {
     }
 
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(MineGuardianEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

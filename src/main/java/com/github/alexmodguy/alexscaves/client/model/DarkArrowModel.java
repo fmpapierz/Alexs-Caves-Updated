@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class DarkArrowModel extends AdvancedEntityModel<DarkArrowEntity> {
+public class DarkArrowModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox main;
     private final AdvancedModelBox head;
     private final AdvancedModelBox cube_r1;
@@ -50,7 +51,7 @@ public class DarkArrowModel extends AdvancedEntityModel<DarkArrowEntity> {
         return ImmutableList.of(main);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(DarkArrowEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float invFade = 1.0F - entity.getFadeOut(ageInTicks - entity.tickCount);

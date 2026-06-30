@@ -14,9 +14,10 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class GrottoceratopsModel extends AdvancedEntityModel<GrottoceratopsEntity> {
+public class GrottoceratopsModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox bodySpikes;
     private final AdvancedModelBox rleg;
@@ -302,7 +303,8 @@ public class GrottoceratopsModel extends AdvancedEntityModel<GrottoceratopsEntit
 
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
         int color = ColorUtil.packColor(red, green, blue, alpha);
-        if (this.young) {
+        // TODO(26.2-render): 'young' moved to the render state; wire baby scaling from LivingEntityRenderState#isBaby during the render pass
+        if (false) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);
@@ -340,7 +342,7 @@ public class GrottoceratopsModel extends AdvancedEntityModel<GrottoceratopsEntit
         }
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GrottoceratopsEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

@@ -5,9 +5,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class MagnetronModel extends AdvancedEntityModel<MagnetronEntity> {
+public class MagnetronModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox wheel;
     private final AdvancedModelBox headPivot;
     private final AdvancedModelBox head;
@@ -48,7 +49,7 @@ public class MagnetronModel extends AdvancedEntityModel<MagnetronEntity> {
         return ImmutableList.of(wheel, headPivot);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(MagnetronEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTick = ageInTicks - entity.tickCount;

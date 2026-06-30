@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class RaygunModel extends AdvancedEntityModel<Entity> {
+public class RaygunModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox handle;
     private final AdvancedModelBox trigger;
@@ -84,7 +85,7 @@ public class RaygunModel extends AdvancedEntityModel<Entity> {
         this.updateDefaultPose();
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float useAmount, float ageInTicks, float unused, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

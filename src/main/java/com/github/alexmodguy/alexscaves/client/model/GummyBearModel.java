@@ -12,9 +12,10 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.ArmedModel;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 
-public class GummyBearModel extends AdvancedEntityModel<GummyBearEntity> implements ArmedModel {
+public class GummyBearModel extends AdvancedEntityModel<LivingEntityRenderState> implements ArmedModel<LivingEntityRenderState> {
     private final AdvancedModelBox main;
     private final AdvancedModelBox body;
     private final AdvancedModelBox head;
@@ -31,6 +32,8 @@ public class GummyBearModel extends AdvancedEntityModel<GummyBearEntity> impleme
     private float blue = 1.0F;
     private float alpha = 1.0F;
     public boolean ignoreColor;
+    // TODO(26.2-render): 'young' was inherited from the old EntityModel; standalone now until render-pass wiring
+    public boolean young;
     private final ModelAnimator animator;
 
     public GummyBearModel(float scale) {
@@ -102,7 +105,8 @@ public class GummyBearModel extends AdvancedEntityModel<GummyBearEntity> impleme
         this.alpha = alpha;
     }
 
-    public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, int packedColor) {
+    // TODO(26.2-render): renamed from renderToBuffer (Model.renderToBuffer is final in 26.2); re-wire during render pass
+    public void renderGummyBear(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, int packedColor) {
         float red = ColorUtil.unpackRed(packedColor);
         float green = ColorUtil.unpackGreen(packedColor);
         float blue = ColorUtil.unpackBlue(packedColor);
@@ -252,6 +256,7 @@ public class GummyBearModel extends AdvancedEntityModel<GummyBearEntity> impleme
 
     }
 
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GummyBearEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);
@@ -362,7 +367,7 @@ public class GummyBearModel extends AdvancedEntityModel<GummyBearEntity> impleme
     }
 
     @Override
-    public void translateToHand(HumanoidArm humanoidArm, PoseStack matrixStackIn) {
+    public void translateToHand(LivingEntityRenderState state, HumanoidArm humanoidArm, PoseStack matrixStackIn) {
         main.translateAndRotate(matrixStackIn);
         body.translateAndRotate(matrixStackIn);
         if(humanoidArm == HumanoidArm.RIGHT){

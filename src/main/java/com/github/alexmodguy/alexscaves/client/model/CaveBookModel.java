@@ -9,10 +9,11 @@ import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
-public class CaveBookModel extends AdvancedEntityModel {
+public class CaveBookModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox spine;
     private final AdvancedModelBox lcover;
@@ -76,7 +77,7 @@ public class CaveBookModel extends AdvancedEntityModel {
         return ImmutableList.of(root);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float openAmount, float pageAngle, float pageUp, float bookRotateX, float bookRotateY) {
         this.resetToDefaultPose();
         float close = 1F - openAmount;

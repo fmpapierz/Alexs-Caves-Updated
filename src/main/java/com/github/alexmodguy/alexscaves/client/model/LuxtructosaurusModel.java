@@ -8,7 +8,8 @@ import net.minecraft.util.RandomSource;
 
 import java.util.List;
 
-public class LuxtructosaurusModel extends SauropodBaseModel<LuxtructosaurusEntity> {
+// TODO(26.2-render): SauropodBaseModel is no longer generic over the entity (now AdvancedEntityModel<LivingEntityRenderState>)
+public class LuxtructosaurusModel extends SauropodBaseModel {
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
     private final AdvancedModelBox cube_r3;
@@ -91,7 +92,7 @@ public class LuxtructosaurusModel extends SauropodBaseModel<LuxtructosaurusEntit
 
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass; calls SauropodBaseModel helper
     public void setupAnim(SauropodBaseEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         this.walk(jaw, 0.05F, 0.1F, true, 1F, -0.1F, ageInTicks, 1);

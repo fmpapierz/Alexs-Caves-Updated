@@ -13,9 +13,10 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class RelicheirusModel extends AdvancedEntityModel<RelicheirusEntity> {
+public class RelicheirusModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox chest;
     private final AdvancedModelBox chestFeathers;
@@ -262,7 +263,8 @@ public class RelicheirusModel extends AdvancedEntityModel<RelicheirusEntity> {
     }
 
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
-        if (this.young) {
+        // TODO(26.2-render): 'young' moved to the render state; defaulting to false until the render pass wires it
+        if (false) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);
@@ -675,7 +677,7 @@ public class RelicheirusModel extends AdvancedEntityModel<RelicheirusEntity> {
         }
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(RelicheirusEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

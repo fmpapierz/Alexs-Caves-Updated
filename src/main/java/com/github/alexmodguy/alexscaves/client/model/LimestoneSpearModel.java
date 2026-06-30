@@ -4,9 +4,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
 
-public class LimestoneSpearModel extends AdvancedEntityModel {
+public class LimestoneSpearModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox spear;
     private final AdvancedModelBox spear2;
 
@@ -46,7 +47,7 @@ public class LimestoneSpearModel extends AdvancedEntityModel {
         return ImmutableList.of(spear, spear2);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

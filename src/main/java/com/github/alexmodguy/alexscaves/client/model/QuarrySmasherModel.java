@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class QuarrySmasherModel extends AdvancedEntityModel<QuarrySmasherEntity> {
+public class QuarrySmasherModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox body;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -99,7 +100,7 @@ public class QuarrySmasherModel extends AdvancedEntityModel<QuarrySmasherEntity>
         return ImmutableList.of(body);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(QuarrySmasherEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTick = ageInTicks - entity.tickCount;

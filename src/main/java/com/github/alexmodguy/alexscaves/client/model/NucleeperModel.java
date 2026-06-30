@@ -7,12 +7,13 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class NucleeperModel extends AdvancedEntityModel<NucleeperEntity> {
+public class NucleeperModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox base;
     private final AdvancedModelBox coreTop;
     private final AdvancedModelBox head;
@@ -117,7 +118,7 @@ public class NucleeperModel extends AdvancedEntityModel<NucleeperEntity> {
     }
 
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(NucleeperEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float walkSpeed = 0.8F;

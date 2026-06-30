@@ -5,12 +5,13 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-public class SubmarineModel extends AdvancedEntityModel<SubmarineEntity> {
+public class SubmarineModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox hull;
     private final AdvancedModelBox rarm;
     private final AdvancedModelBox leftpropeller;
@@ -116,7 +117,7 @@ public class SubmarineModel extends AdvancedEntityModel<SubmarineEntity> {
         return watermask;
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(SubmarineEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

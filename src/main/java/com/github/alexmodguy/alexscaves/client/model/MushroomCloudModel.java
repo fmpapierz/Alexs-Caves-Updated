@@ -4,10 +4,11 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 
-public class MushroomCloudModel extends AdvancedEntityModel {
+public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox mushroom_cloud;
     private final AdvancedModelBox lightBall;
     private final AdvancedModelBox lowerCloud;
@@ -174,7 +175,7 @@ public class MushroomCloudModel extends AdvancedEntityModel {
     }
 
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(Entity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

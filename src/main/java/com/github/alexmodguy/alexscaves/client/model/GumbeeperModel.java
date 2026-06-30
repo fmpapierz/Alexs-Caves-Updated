@@ -7,8 +7,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class GumbeeperModel extends AdvancedEntityModel<GumbeeperEntity> {
+public class GumbeeperModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox root;
     private final AdvancedModelBox body;
     private final AdvancedModelBox coin_Wheel;
@@ -134,6 +135,7 @@ public class GumbeeperModel extends AdvancedEntityModel<GumbeeperEntity> {
         return ImmutableList.of(root, body, head, gum_layer, gum_layers, gum_layer2, gum_layer3, gum_layer4, gum_layer5, gum_layer6, gum_layerFinal, coin_Wheel, left_backLeg, left_frontLeg, right_backLeg, right_frontLeg);
     }
 
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GumbeeperEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float walkSpeed = 0.8F;

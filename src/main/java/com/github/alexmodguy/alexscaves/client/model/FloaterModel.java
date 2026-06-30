@@ -6,8 +6,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class FloaterModel extends AdvancedEntityModel<FloaterEntity> {
+public class FloaterModel extends AdvancedEntityModel<EntityRenderState> {
 	private final AdvancedModelBox root;
 	private final AdvancedModelBox main;
 	private final AdvancedModelBox propellor;
@@ -49,7 +50,7 @@ public class FloaterModel extends AdvancedEntityModel<FloaterEntity> {
 		return ImmutableList.of(root, cube_r1, propellor);
 	}
 
-	@Override
+	// TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
 	public void setupAnim(FloaterEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		this.resetToDefaultPose();
 		this.propellor.rotateAngleY += ageInTicks * 0.5F;

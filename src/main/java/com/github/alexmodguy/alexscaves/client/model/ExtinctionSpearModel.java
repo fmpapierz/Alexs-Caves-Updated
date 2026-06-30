@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class ExtinctionSpearModel extends AdvancedEntityModel<ExtinctionSpearEntity> {
+public class ExtinctionSpearModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox spear;
     private final AdvancedModelBox spear2;
 
@@ -46,7 +47,7 @@ public class ExtinctionSpearModel extends AdvancedEntityModel<ExtinctionSpearEnt
         return ImmutableList.of(spear, spear2);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(ExtinctionSpearEntity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         if(entity.isWiggling()){

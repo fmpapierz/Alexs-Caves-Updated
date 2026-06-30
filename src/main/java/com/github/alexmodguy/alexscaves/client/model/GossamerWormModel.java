@@ -5,9 +5,10 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
-public class GossamerWormModel extends AdvancedEntityModel<GossamerWormEntity> {
+public class GossamerWormModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox head;
     private final AdvancedModelBox antennae;
     private final AdvancedModelBox antennae2;
@@ -266,7 +267,7 @@ public class GossamerWormModel extends AdvancedEntityModel<GossamerWormEntity> {
         return ImmutableList.of(head);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(GossamerWormEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

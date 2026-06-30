@@ -5,9 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class FrostmintSpearModel extends AdvancedEntityModel<FrostmintSpearEntity> {
+public class FrostmintSpearModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox spear;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -51,7 +51,7 @@ public class FrostmintSpearModel extends AdvancedEntityModel<FrostmintSpearEntit
         return ImmutableList.of(spear, cube_r1, cube_r2, cube_r3);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(FrostmintSpearEntity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

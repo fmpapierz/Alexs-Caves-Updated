@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class TripodfishModel extends AdvancedEntityModel<TripodfishEntity> {
+public class TripodfishModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox mainBody;
     private final AdvancedModelBox dorsalfin;
     private final AdvancedModelBox bfin;
@@ -98,7 +99,7 @@ public class TripodfishModel extends AdvancedEntityModel<TripodfishEntity> {
         return ImmutableList.of(mainBody);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(TripodfishEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

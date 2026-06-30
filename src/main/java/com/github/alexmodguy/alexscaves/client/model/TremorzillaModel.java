@@ -14,11 +14,12 @@ import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class TremorzillaModel extends AdvancedEntityModel<TremorzillaEntity> {
+public class TremorzillaModel extends AdvancedEntityModel<LivingEntityRenderState> {
     private final AdvancedModelBox root;
     private final HideableModelBoxWithChildren torso;
     private final AdvancedModelBox torsoSpikes;
@@ -264,8 +265,9 @@ public class TremorzillaModel extends AdvancedEntityModel<TremorzillaEntity> {
         animator = ModelAnimator.create();
     }
 
+    // TODO(26.2-render): legacy 8-arg renderToBuffer overload kept as helper; baby scaling gated off until render pass wires isBaby from the render state
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
-        if (this.young) {
+        if (false) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);
@@ -495,7 +497,7 @@ public class TremorzillaModel extends AdvancedEntityModel<TremorzillaEntity> {
 
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
     public void setupAnim(TremorzillaEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

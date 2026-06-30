@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class TephraModel extends AdvancedEntityModel<TephraEntity> {
+public class TephraModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox main;
 
     public TephraModel() {
@@ -24,7 +25,7 @@ public class TephraModel extends AdvancedEntityModel<TephraEntity> {
         return ImmutableList.of(main);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(TephraEntity tephraEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         main.rotateAngleZ += ageInTicks * 0.2F;

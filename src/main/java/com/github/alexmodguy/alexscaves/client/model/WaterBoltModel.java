@@ -5,8 +5,9 @@ import com.github.alexthe666.citadel.client.model.AdvancedEntityModel;
 import com.github.alexthe666.citadel.client.model.AdvancedModelBox;
 import com.github.alexthe666.citadel.client.model.basic.BasicModelPart;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
-public class WaterBoltModel extends AdvancedEntityModel<WaterBoltEntity> {
+public class WaterBoltModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox bb_main;
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
@@ -55,7 +56,7 @@ public class WaterBoltModel extends AdvancedEntityModel<WaterBoltEntity> {
         return ImmutableList.of(bb_main);
     }
 
-    @Override
+    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
     public void setupAnim(WaterBoltEntity waterBoltEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float stretch = Math.min(20F, ageInTicks) / 20F;
