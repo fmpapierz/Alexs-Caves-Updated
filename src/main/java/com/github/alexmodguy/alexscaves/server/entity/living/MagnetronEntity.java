@@ -56,10 +56,9 @@ import java.util.function.Predicate;
 
 public class MagnetronEntity extends Monster {
 
+    // 26.2: modded EntityDataSerializers must be registered to NeoForgeRegistries.ENTITY_DATA_SERIALIZERS (see ACEntityDataRegistry).
     private static final net.minecraft.network.syncher.EntityDataSerializer<CompoundTag> COMPOUND_TAG_SERIALIZER =
-            net.minecraft.util.Util.make(
-                net.minecraft.network.syncher.EntityDataSerializer.forValueType(net.minecraft.network.codec.ByteBufCodecs.TRUSTED_COMPOUND_TAG),
-                EntityDataSerializers::registerSerializer);
+            com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry.TRUSTED_COMPOUND_TAG.get();
     private static final EntityDataAccessor<CompoundTag> BLOCKSTATES = SynchedEntityData.defineId(MagnetronEntity.class, COMPOUND_TAG_SERIALIZER);
     private static final EntityDataAccessor<CompoundTag> BLOCK_POSES = SynchedEntityData.defineId(MagnetronEntity.class, COMPOUND_TAG_SERIALIZER);
     private static final EntityDataAccessor<Boolean> FORMED = SynchedEntityData.defineId(MagnetronEntity.class, EntityDataSerializers.BOOLEAN);

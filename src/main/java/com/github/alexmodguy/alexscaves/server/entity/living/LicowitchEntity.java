@@ -71,10 +71,9 @@ import java.util.UUID;
 
 public class LicowitchEntity extends Monster implements IAnimatedEntity {
 
+    // 26.2: modded EntityDataSerializers must be registered to NeoForgeRegistries.ENTITY_DATA_SERIALIZERS (see ACEntityDataRegistry).
     private static final net.minecraft.network.syncher.EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID_SERIALIZER =
-            net.minecraft.util.Util.make(
-                net.minecraft.network.syncher.EntityDataSerializer.forValueType(net.minecraft.core.UUIDUtil.STREAM_CODEC.apply(net.minecraft.network.codec.ByteBufCodecs::optional)),
-                EntityDataSerializers::registerSerializer);
+            com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry.OPTIONAL_UUID.get();
     private static final EntityDataAccessor<Boolean> CROSSED_ARMS = SynchedEntityData.defineId(LicowitchEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<UUID>> POSSESSED_UUID_0 = SynchedEntityData.defineId(LicowitchEntity.class, OPTIONAL_UUID_SERIALIZER);
     private static final EntityDataAccessor<Optional<UUID>> POSSESSED_UUID_1 = SynchedEntityData.defineId(LicowitchEntity.class, OPTIONAL_UUID_SERIALIZER);

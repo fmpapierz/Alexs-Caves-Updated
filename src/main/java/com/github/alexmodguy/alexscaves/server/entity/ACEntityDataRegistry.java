@@ -23,5 +23,6 @@ public class ACEntityDataRegistry {
     // Vanilla EntityDataSerializers.OPTIONAL_UUID and COMPOUND_TAG were removed in 26.2; re-provide them as mod serializers.
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<Optional<UUID>>> OPTIONAL_UUID = DEF_REG.register("optional_uuid", () -> EntityDataSerializer.forValueType(ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC)));
     public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<CompoundTag>> COMPOUND_TAG = DEF_REG.register("compound_tag", () -> EntityDataSerializer.forValueType(ByteBufCodecs.COMPOUND_TAG));
+    public static final DeferredHolder<EntityDataSerializer<?>, EntityDataSerializer<CompoundTag>> TRUSTED_COMPOUND_TAG = DEF_REG.register("trusted_compound_tag", () -> EntityDataSerializer.forValueType(ByteBufCodecs.TRUSTED_COMPOUND_TAG));
 
 }
