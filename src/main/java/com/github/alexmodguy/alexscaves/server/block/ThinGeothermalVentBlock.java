@@ -23,8 +23,8 @@ public class ThinGeothermalVentBlock extends GeothermalVentBlock implements Simp
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private final VoxelShape shape;
 
-    public ThinGeothermalVentBlock(int pixWidth) {
-        super();
+    public ThinGeothermalVentBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, int pixWidth) {
+        super(properties);
         shape = Block.box(8 - pixWidth / 2, 0.0D, 8 - pixWidth / 2, 8 + pixWidth / 2, 16.0D, 8 + pixWidth / 2);
         this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)).setValue(SMOKE_TYPE, 0).setValue(SPAWNING_PARTICLES, true));
     }
