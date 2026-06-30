@@ -14,7 +14,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.core.particles.ParticleGroup;
+import net.minecraft.core.particles.ParticleLimit;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -29,7 +29,7 @@ import java.util.Optional;
 import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class RainbowParticle extends Particle {
-    public static final ParticleGroup PARTICLE_GROUP = new ParticleGroup(100);
+    public static final ParticleLimit PARTICLE_GROUP = new ParticleLimit(100);
     private static final RenderType RAINBOW_RENDER_TYPE = ACRenderTypes.getRainbow(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/rainbow.png"));
     public int rainbowVecCount = 64;
     public int fadeSpeed = 15;
@@ -150,7 +150,7 @@ public class RainbowParticle extends Particle {
     }
 
     @Override
-    public Optional<ParticleGroup> getParticleGroup() {
+    public Optional<ParticleLimit> getParticleLimit() {
         return Optional.of(PARTICLE_GROUP);
     }
 

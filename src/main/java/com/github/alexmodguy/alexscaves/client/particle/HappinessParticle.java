@@ -11,7 +11,7 @@ public class HappinessParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
     protected HappinessParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
         this.sprites = spriteSet;
         this.setSpriteFromAge(this.sprites);
         this.xd = xSpeed;
@@ -41,8 +41,8 @@ public class HappinessParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     public int getLightCoords(float partialTicks) {

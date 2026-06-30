@@ -10,8 +10,8 @@ public class IceCreamSplashParticle extends SingleQuadParticle {
     private boolean fallLeft;
 
     public IceCreamSplashParticle(ClientLevel world, double x, double y, double z, double xSpeed, int iceCreamType, double zSpeed, SpriteSet sprites) {
-        super(world, x, y, z);
-        this.pickSprite(sprites);
+        super(world, x, y, z, sprites.first());
+        this.setSprite(sprites.get(this.random));
         this.lifetime = 10 + random.nextInt(10);
         this.quadSize = 0.1F + random.nextFloat() * 0.3F;
         this.gravity = 0.1F;
@@ -50,8 +50,8 @@ public class IceCreamSplashParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
 

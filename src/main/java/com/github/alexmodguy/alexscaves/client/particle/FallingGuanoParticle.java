@@ -12,7 +12,7 @@ public class FallingGuanoParticle extends SingleQuadParticle {
     private float initialColor = 0;
 
     protected FallingGuanoParticle(ClientLevel level, double x, double y, double z, double xMotion, double yMotion, double zMotion, SpriteSet sprites) {
-        super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+        super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.first());
         this.friction = 0.96F;
         this.gravity = 0.03F + random.nextFloat() * 0.05F;
         this.speedUpWhenYMotionIsBlocked = true;
@@ -47,8 +47,8 @@ public class FallingGuanoParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
 

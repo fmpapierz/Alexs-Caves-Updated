@@ -10,8 +10,7 @@ public class RadgillSplashParticle extends SingleQuadParticle {
     private boolean fallLeft;
 
     public RadgillSplashParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
-        super(world, x, y, z);
-        this.pickSprite(sprites);
+        super(world, x, y, z, sprites.get(world.getRandom()));
         this.lifetime = 10 + random.nextInt(10);
         this.quadSize = 0.1F + random.nextFloat() * 0.3F;
         this.gravity = 0.1F;
@@ -51,8 +50,8 @@ public class RadgillSplashParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
 

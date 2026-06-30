@@ -13,7 +13,7 @@ public class FalloutParticle extends SingleQuadParticle {
     private float initialColor = 0;
 
     protected FalloutParticle(ClientLevel level, double x, double y, double z, double xMotion, double yMotion, double zMotion, SpriteSet sprites) {
-        super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+        super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.first());
         this.friction = 0.96F;
         this.gravity = 0.05F;
         this.speedUpWhenYMotionIsBlocked = true;
@@ -51,8 +51,8 @@ public class FalloutParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
 

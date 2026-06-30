@@ -14,7 +14,7 @@ public class TremorzillaSteamParticle  extends SingleQuadParticle {
     private final Vec3 inMouthOffset;
 
     protected TremorzillaSteamParticle(ClientLevel level, double x, double y, double z, int tremorzillaId, SpriteSet sprites) {
-        super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+        super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.first());
         this.friction = 0.96F;
         this.speedUpWhenYMotionIsBlocked = true;
         this.sprites = sprites;
@@ -53,8 +53,8 @@ public class TremorzillaSteamParticle  extends SingleQuadParticle {
         return Vec3.ZERO;
     }
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
 

@@ -15,11 +15,11 @@ public class FerrouslimeParticle extends SingleQuadParticle {
     private final int followEntityId;
 
     protected FerrouslimeParticle(ClientLevel world, double x, double y, double z, double followEntityId, SpriteSet spriteSet) {
-        super(world, x, y, z, 0, 0, 0);
+        super(world, x, y, z, 0, 0, 0, spriteSet.first());
         this.quadSize *= 1.2F + world.getRandom().nextFloat() * 0.5F;
         this.hasPhysics = true;
         this.followEntityId = (int) followEntityId;
-        this.pickSprite(spriteSet);
+        this.setSprite(spriteSet.get(world.getRandom()));
         this.lifetime = (int) (Math.random() * 30.0D) + 40;
         this.rCol = 0.22F - (world.getRandom().nextFloat() * 0.05F);
         this.gCol = 0.23F - (world.getRandom().nextFloat() * 0.05F);
@@ -57,8 +57,8 @@ public class FerrouslimeParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     @OnlyIn(Dist.CLIENT)

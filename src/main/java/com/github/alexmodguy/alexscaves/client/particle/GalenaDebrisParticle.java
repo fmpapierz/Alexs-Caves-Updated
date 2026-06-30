@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -17,8 +15,8 @@ public class GalenaDebrisParticle extends SingleQuadParticle {
     private int hoverTime = 0;
 
     public GalenaDebrisParticle(ClientLevel world, double x, double y, double z, boolean fromRoof, SpriteSet sprites) {
-        super(world, x, y, z);
-        this.pickSprite(sprites);
+        super(world, x, y, z, sprites.first());
+        this.setSprite(sprites.get(this.random));
         this.fromRoof = fromRoof;
         this.gravity = fromRoof ? 0.001F : -0.001F;
         this.lifetime = 200 + random.nextInt(200);
@@ -53,13 +51,9 @@ public class GalenaDebrisParticle extends SingleQuadParticle {
         }
     }
 
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        super.render(consumer, camera, partialTick);
-    }
-
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
 

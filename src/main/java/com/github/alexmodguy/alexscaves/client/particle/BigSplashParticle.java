@@ -3,23 +3,14 @@ package com.github.alexmodguy.alexscaves.client.particle;
 import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.SplashModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public class BigSplashParticle extends Particle {
@@ -27,6 +18,7 @@ public class BigSplashParticle extends Particle {
     private static final Identifier TEXTURE_OVERLAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/splash_overlay.png");
     private static final SplashModel MODEL = new SplashModel();
     private float scale;
+    private float alpha = 1.0F;
     private final int waterColor;
 
     protected BigSplashParticle(ClientLevel level, double x, double y, double z, float scale, int lifetime) {
@@ -47,7 +39,7 @@ public class BigSplashParticle extends Particle {
         int k = this.lifetime - this.age;
         if (k < 5) {
             float f = k / 5F;
-            this.setAlpha(f);
+            this.alpha = f;
         } else {
             for (int j = 0; j < scale * 2 + 1; j++) {
                 Vec3 sputterFrom = new Vec3((level.getRandom().nextFloat() - 0.5F) * 0.1F * scale, -0.25F, (level.getRandom().nextFloat() - 0.5F) * 0.1F * scale).add(this.x, this.y, this.z);
@@ -61,32 +53,15 @@ public class BigSplashParticle extends Particle {
         super.remove();
     }
 
-    public void render(VertexConsumer vertexConsumer, Camera camera, float partialTick) {
-        Vec3 vec3 = camera.getPosition();
-        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - vec3.x());
-        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - vec3.y());
-        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - vec3.z());
-        int packedLight = getLightCoords(partialTick);
-        float colorR = (waterColor >> 16 & 255) / 255F;
-        float colorG = (waterColor >> 8 & 255) / 255F;
-        float colorB = (waterColor & 255) / 255F;
-        PoseStack posestack = new PoseStack();
-        posestack.pushPose();
-        posestack.translate(f, f1 - 0.5F, f2);
-        posestack.scale(-scale, -scale, scale);
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        MODEL.setupAnim(null, 0, lifetime, age + partialTick, 0, 0);
-        VertexConsumer baseConsumer = multibuffersource$buffersource.getBuffer(RenderType.entityTranslucent(TEXTURE));
-        MODEL.renderToBuffer(posestack, baseConsumer, packedLight, OverlayTexture.NO_OVERLAY, ColorUtil.packColor(colorR, colorG, colorB, alpha));
-        VertexConsumer overlayconsumer = multibuffersource$buffersource.getBuffer(RenderType.entityTranslucent(TEXTURE_OVERLAY));
-        MODEL.renderToBuffer(posestack, overlayconsumer, packedLight, OverlayTexture.NO_OVERLAY, ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
-        multibuffersource$buffersource.endBatch();
-        posestack.popPose();
-    }
-
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        // 26.2: custom model-based splash rendering requires a dedicated ParticleGroup /
+        // ParticleGroupRenderState submitted via SubmitNodeCollector (the old
+        // render(VertexConsumer, Camera, float) hook, MultiBufferSource and direct
+        // RenderType.entityTranslucent buffering were removed). Until that infra exists,
+        // suppress rendering rather than crash; spawn/tick logic (including the
+        // BIG_SPLASH_EFFECT sputter particles) is preserved. See crossCutting note.
+        return ParticleRenderType.NO_RENDER;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

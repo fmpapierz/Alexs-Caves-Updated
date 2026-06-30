@@ -12,7 +12,7 @@ public class AcidBubbleParticle extends SingleQuadParticle {
     private SpriteSet spriteSet;
 
     protected AcidBubbleParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
         this.quadSize *= 0.9F + world.getRandom().nextFloat() * 0.5F;
         this.hasPhysics = true;
         this.xd = xSpeed;
@@ -46,8 +46,8 @@ public class AcidBubbleParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     @OnlyIn(Dist.CLIENT)

@@ -20,7 +20,7 @@ public class FlyParticle extends SingleQuadParticle {
     private Vec3 orbitOffset;
 
     protected FlyParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
         this.quadSize *= 1F + world.getRandom().nextFloat() * 0.3F;
         this.hasPhysics = true;
         this.orbitX = xSpeed;
@@ -71,8 +71,8 @@ public class FlyParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     @OnlyIn(Dist.CLIENT)

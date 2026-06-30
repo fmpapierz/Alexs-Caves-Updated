@@ -13,7 +13,7 @@ public class PurpleSodaFizzParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     protected PurpleSodaFizzParticle(ClientLevel world, double x, double y, double z, SpriteSet spriteSet, boolean spinning) {
-        super(world, x, y, z);
+        super(world, x, y, z, spriteSet.first());
         this.sprites = spriteSet;
         this.setSpriteFromAge(this.sprites);
         this.xd = 0.0D;
@@ -31,8 +31,8 @@ public class PurpleSodaFizzParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     @OnlyIn(Dist.CLIENT)

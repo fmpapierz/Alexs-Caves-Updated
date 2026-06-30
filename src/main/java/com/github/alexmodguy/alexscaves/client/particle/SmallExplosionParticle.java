@@ -14,7 +14,7 @@ public class SmallExplosionParticle extends SingleQuadParticle {
     private float fadeG;
     private float fadeB;
     protected SmallExplosionParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites, boolean shortLifespan, int color1) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, sprites.first());
         this.xd = xSpeed;
         this.yd = ySpeed;
         this.zd = zSpeed;
@@ -59,8 +59,8 @@ public class SmallExplosionParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     public float getQuadSize(float scaleFactor) {

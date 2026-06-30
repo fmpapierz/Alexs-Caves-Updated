@@ -16,7 +16,7 @@ public class SleepParticle extends SingleQuadParticle {
     private static final Vec3 ROTATE_BY = new Vec3(1F, 0, 0);
 
     protected SleepParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
         this.sprites = spriteSet;
         this.yRotAngle = (float) (Math.PI * 2 * random.nextFloat());
         this.rotations = random.nextFloat() * 5F + 5F;
@@ -43,8 +43,8 @@ public class SleepParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     @OnlyIn(Dist.CLIENT)

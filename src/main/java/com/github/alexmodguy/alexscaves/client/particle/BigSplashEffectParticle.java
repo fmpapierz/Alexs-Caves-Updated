@@ -6,14 +6,15 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.WaterDropParticle;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 public class BigSplashEffectParticle extends WaterDropParticle {
 
-    public BigSplashEffectParticle(ClientLevel level, double x, double y, double z, double xMotion, double yMotion, double zMotion) {
-        super(level, x, y, z);
+    public BigSplashEffectParticle(ClientLevel level, double x, double y, double z, double xMotion, double yMotion, double zMotion, TextureAtlasSprite sprite) {
+        super(level, x, y, z, sprite);
         this.gravity = 0.04F;
         this.xd = xMotion;
         this.yd = yMotion;
@@ -31,8 +32,7 @@ public class BigSplashEffectParticle extends WaterDropParticle {
         }
 
         public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double x, double y, double z, double xMotion, double yMotion, double zMotion, RandomSource random) {
-            BigSplashEffectParticle splashparticle = new BigSplashEffectParticle(clientLevel, x, y, z, xMotion, yMotion, zMotion);
-            splashparticle.pickSprite(this.sprite);
+            BigSplashEffectParticle splashparticle = new BigSplashEffectParticle(clientLevel, x, y, z, xMotion, yMotion, zMotion, this.sprite.get(random));
             return splashparticle;
         }
     }

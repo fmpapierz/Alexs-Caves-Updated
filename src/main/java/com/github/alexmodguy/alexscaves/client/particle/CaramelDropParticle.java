@@ -10,7 +10,7 @@ public class CaramelDropParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     protected CaramelDropParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, sprites.first());
         this.quadSize = 0.15F + world.getRandom().nextFloat() * 0.05F;
         this.lifetime = 8 + world.getRandom().nextInt(8);
         this.sprites = sprites;
@@ -25,8 +25,8 @@ public class CaramelDropParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.OPAQUE;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

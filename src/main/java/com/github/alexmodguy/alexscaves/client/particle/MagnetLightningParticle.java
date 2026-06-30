@@ -87,7 +87,7 @@ public class MagnetLightningParticle extends Particle {
 
     public void render(VertexConsumer consumer, Camera camera, float partialTick) {
         MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         float x = (float) (Mth.lerp((double) partialTick, this.xo, this.x));
         float y = (float) (Mth.lerp((double) partialTick, this.yo, this.y));
         float z = (float) (Mth.lerp((double) partialTick, this.zo, this.z));

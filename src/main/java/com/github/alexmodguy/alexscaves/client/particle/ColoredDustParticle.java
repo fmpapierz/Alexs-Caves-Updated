@@ -4,6 +4,7 @@ import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.render.misc.BlockColorFinder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -12,8 +13,8 @@ import net.minecraft.world.level.block.state.BlockState;
 public class ColoredDustParticle extends SingleQuadParticle {
 
     private float initialAlpha = 0.5F;
-    protected ColoredDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+    protected ColoredDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, TextureAtlasSprite sprite) {
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, sprite);
         this.setSize(0.5F, 0.5F);
         this.quadSize = 0.5F + world.getRandom().nextFloat() * 0.2F;
         this.lifetime = 10 + world.getRandom().nextInt(4);
@@ -43,8 +44,8 @@ public class ColoredDustParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public float getQuadSize(float scaleFactor) {
@@ -63,8 +64,7 @@ public class ColoredDustParticle extends SingleQuadParticle {
         }
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
-            ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
-            particle.pickSprite(spriteSet);
+            ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.get(random));
             return particle;
         }
     }
@@ -77,8 +77,7 @@ public class ColoredDustParticle extends SingleQuadParticle {
         }
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
-            ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
-            particle.pickSprite(spriteSet);
+            ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.get(random));
             particle.quadSize = 0.2F + worldIn.getRandom().nextFloat() * 0.15F;
             particle.lifetime = 15 + worldIn.getRandom().nextInt(15);
             particle.xd = 0.0F;

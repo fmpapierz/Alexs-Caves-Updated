@@ -18,7 +18,7 @@ public class SundropParticle extends SingleQuadParticle {
     private final float initialSize;
     private BlockPos blockPos;
     protected SundropParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
         this.sprites = spriteSet;
         this.setSpriteFromAge(this.sprites);
         this.gravity = 0.0F;
@@ -63,8 +63,8 @@ public class SundropParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public int getLightCoords(float partialTicks) {

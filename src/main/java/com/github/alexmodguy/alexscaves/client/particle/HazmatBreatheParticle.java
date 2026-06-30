@@ -13,7 +13,7 @@ public class HazmatBreatheParticle extends SingleQuadParticle {
     private float initialColor = 0;
 
     protected HazmatBreatheParticle(ClientLevel level, double x, double y, double z, double xMotion, double yMotion, double zMotion, SpriteSet sprites, boolean blue) {
-        super(level, x, y, z, xMotion, yMotion, zMotion);
+        super(level, x, y, z, xMotion, yMotion, zMotion, sprites.first());
         this.friction = 0.96F;
         this.gravity = -0.02F - 0.03F * level.getRandom().nextFloat();
         this.speedUpWhenYMotionIsBlocked = true;
@@ -44,8 +44,8 @@ public class HazmatBreatheParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
 

@@ -12,7 +12,7 @@ public class MothDustParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     protected MothDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, sprites.first());
         this.setSize(0.5F, 0.5F);
         this.quadSize = 0.1F + world.getRandom().nextFloat() * 0.7F;
         this.lifetime = 20 + world.getRandom().nextInt(20);
@@ -49,8 +49,8 @@ public class MothDustParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public float getQuadSize(float scaleFactor) {

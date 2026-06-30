@@ -14,7 +14,7 @@ public class SugarFlakeParticle extends SingleQuadParticle {
     private final float maxLife;
     private final  SpriteSet sprites;
     public SugarFlakeParticle(ClientLevel world, double x, double y, double z, SpriteSet sprites) {
-        super(world, x, y, z);
+        super(world, x, y, z, sprites.first());
         this.sprites = sprites;
         this.maxLife = 50 + random.nextInt(50);
         this.lifetime = (int) maxLife;
@@ -28,8 +28,9 @@ public class SugarFlakeParticle extends SingleQuadParticle {
         this.setSprite(sprites.get(this.lifetime, this.lifetime));
     }
 
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    @Override
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
 
@@ -63,11 +64,6 @@ public class SugarFlakeParticle extends SingleQuadParticle {
             this.alpha = (float) Math.sin((this.lifetime / maxLife) * Math.PI) * 0.7F;
         }
     }
-
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        super.render(consumer, camera, partialTick);
-    }
-
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet spriteSet;

@@ -16,8 +16,9 @@ public class WaterFoamParticle extends SingleQuadParticle {
     private float fadeG;
     private float fadeB;
 
-    protected WaterFoamParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        super(world, x, y, z, xSpeed, ySpeed, zSpeed);
+    protected WaterFoamParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet spriteSet) {
+        super(world, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet.first());
+        this.setSprite(spriteSet.get(world.getRandom()));
         this.xd = xSpeed;
         this.yd = ySpeed;
         this.zd = zSpeed;
@@ -59,8 +60,8 @@ public class WaterFoamParticle extends SingleQuadParticle {
     }
 
     @Override
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public float getQuadSize(float scaleFactor) {
@@ -76,8 +77,7 @@ public class WaterFoamParticle extends SingleQuadParticle {
         }
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
-            WaterFoamParticle particle = new WaterFoamParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
-            particle.pickSprite(spriteSet);
+            WaterFoamParticle particle = new WaterFoamParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet);
             return particle;
         }
     }

@@ -13,7 +13,7 @@ public class DeepOneMagicParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     public DeepOneMagicParticle(ClientLevel level, double x, double y, double z, double xDelta, double yDelta, double zDelta, SpriteSet spriteSet) {
-        super(level, x, y, z, 0.5D - RANDOM.nextDouble(), yDelta, 0.5D - RANDOM.nextDouble());
+        super(level, x, y, z, 0.5D - RANDOM.nextDouble(), yDelta, 0.5D - RANDOM.nextDouble(), spriteSet.first());
         this.friction = 0.96F;
         this.gravity = 0.1F;
         this.speedUpWhenYMotionIsBlocked = true;
@@ -29,8 +29,9 @@ public class DeepOneMagicParticle extends SingleQuadParticle {
         this.setSpriteFromAge(spriteSet);
     }
 
-    public ParticleRenderType getGroup() {
-        return ParticleRenderType.SINGLE_QUADS;
+    @Override
+    protected SingleQuadParticle.Layer getLayer() {
+        return SingleQuadParticle.Layer.TRANSLUCENT;
     }
 
     public int getLightCoords(float partialTicks) {
