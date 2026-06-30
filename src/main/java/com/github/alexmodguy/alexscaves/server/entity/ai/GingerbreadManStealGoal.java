@@ -110,7 +110,7 @@ public class GingerbreadManStealGoal extends Goal {
         if(!canStealFromEntityType(entity)){
             return false;
         }
-        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.ItemHandler.ENTITY);
+        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.Item.ENTITY);
         if (handler != null) {
             for (int i = 0; i < handler.size(); i++) {
                 if (handler.getResource(i).toStack(handler.getAmountAsInt(i)).is(ACTagRegistry.GINGERBREAD_MAN_STEALS)) {
@@ -129,7 +129,7 @@ public class GingerbreadManStealGoal extends Goal {
     }
 
     public ItemStack stealOneFrom(Entity entity) {
-        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.ItemHandler.ENTITY);
+        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.Item.ENTITY);
         if (handler != null) {
             List<Integer> validSlots = new ArrayList<>();
             for (int i = 0; i < handler.size(); i++) {

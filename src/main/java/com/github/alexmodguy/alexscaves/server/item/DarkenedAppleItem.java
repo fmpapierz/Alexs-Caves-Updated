@@ -2,6 +2,7 @@ package com.github.alexmodguy.alexscaves.server.item;
 
 import com.github.alexmodguy.alexscaves.server.misc.ACAdvancementTriggerRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.food.FoodProperties;
@@ -17,7 +18,7 @@ public class DarkenedAppleItem extends Item {
 
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity livingEntity) {
         MobEffectInstance mobEffectInstance = livingEntity.getEffect(ACEffectRegistry.DARKNESS_INCARNATE);
-        FoodProperties foodProperties = this.getFoodProperties(stack, livingEntity);
+        FoodProperties foodProperties = stack.get(DataComponents.FOOD);
         if (mobEffectInstance != null && foodProperties != null) {
             int newDuration = mobEffectInstance.getDuration() + 600;
             MobEffectInstance newEffect = new MobEffectInstance(ACEffectRegistry.DARKNESS_INCARNATE, newDuration, mobEffectInstance.getAmplifier());

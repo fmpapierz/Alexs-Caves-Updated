@@ -169,7 +169,7 @@ public class LicowitchAttackGoal extends Goal {
             if (summonSpot != null) {
                 Mob summoned = licowitch.createRandomPossessedMob();
                 if (licowitch.level() instanceof ServerLevel serverLevel) {
-                    summoned.finalizeSpawn(serverLevel, licowitch.level().getCurrentDifficultyAt(BlockPos.containing(summonSpot)), EntitySpawnReason.MOB_SUMMONED, null);
+                    summoned.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(BlockPos.containing(summonSpot)), EntitySpawnReason.MOB_SUMMONED, null);
                 }
                 if (summoned instanceof PossessedByLicowitch possessed) {
                     possessed.setPossessedByLicowitch(licowitch);

@@ -23,12 +23,11 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 public class PrimitiveClubItem extends Item {
 
     public PrimitiveClubItem(Item.Properties properties) {
-        super(properties);
+        super(properties.enchantable(1).repairable(ACItemRegistry.HEAVY_BONE.get()));
     }
 
     private static ItemAttributeModifiers createDefaultAttributes() {
@@ -49,16 +48,7 @@ public class PrimitiveClubItem extends Item {
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return stack.getCount() == 1;
-    }
-
-    public boolean hurtEnemy(ItemStack stack, LivingEntity hurtEntity, LivingEntity player) {
+    public void hurtEnemy(ItemStack stack, LivingEntity hurtEntity, LivingEntity player) {
         stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         if (!hurtEntity.level().isClientSide()) {
             SoundEvent soundEvent = ACSoundRegistry.PRIMITIVE_CLUB_MISS.get();
@@ -97,7 +87,6 @@ public class PrimitiveClubItem extends Item {
             player.level().playSound((Player) null, player.getX(), player.getY(), player.getZ(), soundEvent, player.getSoundSource(), 1.0F, 1.0F);
 
         }
-        return true;
     }
 
     public boolean mineBlock(ItemStack itemStack, Level level, BlockState state, BlockPos blockPos, LivingEntity
@@ -107,10 +96,6 @@ public class PrimitiveClubItem extends Item {
         }
 
         return true;
-    }
-
-    public boolean isValidRepairItem(ItemStack item, ItemStack repairItem) {
-        return repairItem.is(ACItemRegistry.HEAVY_BONE.get()) || super.isValidRepairItem(item, repairItem);
     }
 
     @Override
@@ -123,17 +108,12 @@ public class PrimitiveClubItem extends Item {
     }
 
     @Override
-    public void initializeClient(java.util.function.Consumer<IClientItemExtensions> consumer) {
-        consumer.accept((IClientItemExtensions) AlexsCaves.PROXY.getISTERProperties());
-    }
-
-    @Override
     public boolean onLeftClickEntity(ItemStack stack, Player player, Entity entity) {
         return player.getAttackStrengthScale(0) < 0.95 || player.attackAnim != 0;
     }
 
     @Override
-    public boolean onEntitySwing(ItemStack stack, LivingEntity entity) {
+    public boolean onEntitySwing(ItemStack stack, LivingEntity entity, net.minecraft.world.InteractionHand hand) {
         if (entity instanceof Player player) {
             if (player.getAttackStrengthScale(0) < 1 && player.attackAnim > 0) {
                 return true;

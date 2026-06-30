@@ -330,7 +330,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         AABB aabb = new AABB(pos.getX() - 32, pos.getY() - 32, pos.getZ() - 32, pos.getX() + 32, pos.getY() + 32, pos.getZ() + 32);
         for (Player player : level.getEntitiesOfClass(Player.class, aabb, EntitySelector.NO_SPECTATORS)) {
             ACAdvancementTriggerRegistry.CONVERT_BIOME.get().triggerForEntity(player);
-            if (biomeHolder.get().is(BiomeTags.IS_NETHER) && this.level.dimensionType().bedWorks()) {
+            if (biomeHolder.get().is(BiomeTags.IS_NETHER) && !this.level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.BED_RULE, this.getBlockPos()).explodes()) {
                 ACAdvancementTriggerRegistry.CONVERT_NETHER_BIOME.get().triggerForEntity(player);
             }
         }
@@ -450,7 +450,7 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
             output.store("DisplayStack", ItemStack.CODEC, this.displayStack);
         }
         if (convertingToBiome != null) {
-            output.putString("ConvertingToBiome", convertingToBiome.location().toString());
+            output.putString("ConvertingToBiome", convertingToBiome.identifier().toString());
         }
         output.putInt("FilledLevel", filledLevel);
         output.putInt("BiomeColor", biomeColor);

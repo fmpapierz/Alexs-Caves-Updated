@@ -12,6 +12,7 @@ import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -53,7 +55,7 @@ public class AcidBlock extends LiquidBlock {
     }
 
     public void entityInside(BlockState blockState, Level level, BlockPos pos, Entity entity) {
-        if (!entity.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_ACID) && entity.getFluidTypeHeight(ACFluidRegistry.ACID_FLUID_TYPE.get()) > 0.1) {
+        if (!entity.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_ACID) && getAcidHeight(level, entity) > 0.1) {
             boolean armor = false;
             boolean hurtSound = false;
             float dmgMultiplier = 1.0F;
@@ -123,6 +125,42 @@ public class AcidBlock extends LiquidBlock {
         }
     }
 
+    // NeoForge 26.2 removed Entity#getFluidTypeHeight; replicate vanilla EntityFluidInteraction height
+    // tracking but restricted to the acid fluid. Returns the height of acid above the entity's feet.
+    private static double getAcidHeight(Level level, Entity entity) {
+        AABB box = entity.getFluidInteractionBox();
+        if (box == null) {
+            return 0.0D;
+        }
+        Fluid acidSource = ACFluidRegistry.ACID_FLUID_SOURCE.get();
+        Fluid acidFlowing = ACFluidRegistry.ACID_FLUID_FLOWING.get();
+        double entityY = entity.getBoundingBox().minY;
+        int x0 = Mth.floor(box.minX);
+        int y0 = Mth.floor(box.minY);
+        int z0 = Mth.floor(box.minZ);
+        int x1 = Mth.ceil(box.maxX) - 1;
+        int y1 = Mth.ceil(box.maxY) - 1;
+        int z1 = Mth.ceil(box.maxZ) - 1;
+        double height = 0.0D;
+        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+        for (int x = x0; x <= x1; x++) {
+            for (int y = y0; y <= y1; y++) {
+                for (int z = z0; z <= z1; z++) {
+                    mutablePos.set(x, y, z);
+                    var fluidState = level.getFluidState(mutablePos);
+                    Fluid fluidType = fluidState.getType();
+                    if (fluidType == acidSource || fluidType == acidFlowing) {
+                        double fluidTop = mutablePos.getY() + fluidState.getHeight(level, mutablePos);
+                        if (fluidTop >= box.minY) {
+                            height = Math.max(fluidTop - entityY, height);
+                        }
+                    }
+                }
+            }
+        }
+        return height;
+    }
+
     public static boolean doesBlockCorrode(BlockState state) {
         initCorrosion();
         return CORRODES_INTERACTIONS.containsKey(state.getBlock());
@@ -133,38 +171,41 @@ public class AcidBlock extends LiquidBlock {
             return;
         }
         CORRODES_INTERACTIONS = Util.make(Maps.newHashMap(), (map) -> {
-            map.put(Blocks.COPPER_BLOCK, Blocks.WEATHERED_COPPER);
-            map.put(Blocks.WEATHERED_COPPER, Blocks.EXPOSED_COPPER);
-            map.put(Blocks.EXPOSED_COPPER, Blocks.OXIDIZED_COPPER);
-            map.put(Blocks.CUT_COPPER, Blocks.WEATHERED_CUT_COPPER);
-            map.put(Blocks.WEATHERED_CUT_COPPER, Blocks.EXPOSED_CUT_COPPER);
-            map.put(Blocks.EXPOSED_CUT_COPPER, Blocks.OXIDIZED_CUT_COPPER);
-            map.put(Blocks.CUT_COPPER_SLAB, Blocks.WEATHERED_CUT_COPPER_SLAB);
-            map.put(Blocks.WEATHERED_CUT_COPPER_SLAB, Blocks.EXPOSED_CUT_COPPER_SLAB);
-            map.put(Blocks.EXPOSED_CUT_COPPER_SLAB, Blocks.OXIDIZED_CUT_COPPER_SLAB);
-            map.put(Blocks.CUT_COPPER_STAIRS, Blocks.WEATHERED_CUT_COPPER_STAIRS);
-            map.put(Blocks.WEATHERED_CUT_COPPER_STAIRS, Blocks.EXPOSED_CUT_COPPER_STAIRS);
-            map.put(Blocks.EXPOSED_CUT_COPPER_STAIRS, Blocks.OXIDIZED_CUT_COPPER_STAIRS);
+            // Weathering order: UNAFFECTED -> EXPOSED -> WEATHERED -> OXIDIZED.
+            // 26.2 groups copper variants into WeatheringCopperCollection; pick the concrete
+            // Block for each weather state via weathering().<state>().
+            map.put(Blocks.COPPER_BLOCK.weathering().unaffected(), Blocks.COPPER_BLOCK.weathering().exposed());
+            map.put(Blocks.COPPER_BLOCK.weathering().exposed(), Blocks.COPPER_BLOCK.weathering().weathered());
+            map.put(Blocks.COPPER_BLOCK.weathering().weathered(), Blocks.COPPER_BLOCK.weathering().oxidized());
+            map.put(Blocks.CUT_COPPER.weathering().unaffected(), Blocks.CUT_COPPER.weathering().exposed());
+            map.put(Blocks.CUT_COPPER.weathering().exposed(), Blocks.CUT_COPPER.weathering().weathered());
+            map.put(Blocks.CUT_COPPER.weathering().weathered(), Blocks.CUT_COPPER.weathering().oxidized());
+            map.put(Blocks.CUT_COPPER_SLAB.weathering().unaffected(), Blocks.CUT_COPPER_SLAB.weathering().exposed());
+            map.put(Blocks.CUT_COPPER_SLAB.weathering().exposed(), Blocks.CUT_COPPER_SLAB.weathering().weathered());
+            map.put(Blocks.CUT_COPPER_SLAB.weathering().weathered(), Blocks.CUT_COPPER_SLAB.weathering().oxidized());
+            map.put(Blocks.CUT_COPPER_STAIRS.weathering().unaffected(), Blocks.CUT_COPPER_STAIRS.weathering().exposed());
+            map.put(Blocks.CUT_COPPER_STAIRS.weathering().exposed(), Blocks.CUT_COPPER_STAIRS.weathering().weathered());
+            map.put(Blocks.CUT_COPPER_STAIRS.weathering().weathered(), Blocks.CUT_COPPER_STAIRS.weathering().oxidized());
             // Chiseled Copper
-            map.put(Blocks.CHISELED_COPPER, Blocks.WEATHERED_CHISELED_COPPER);
-            map.put(Blocks.WEATHERED_CHISELED_COPPER, Blocks.EXPOSED_CHISELED_COPPER);
-            map.put(Blocks.EXPOSED_CHISELED_COPPER, Blocks.OXIDIZED_CHISELED_COPPER);
+            map.put(Blocks.CHISELED_COPPER.weathering().unaffected(), Blocks.CHISELED_COPPER.weathering().exposed());
+            map.put(Blocks.CHISELED_COPPER.weathering().exposed(), Blocks.CHISELED_COPPER.weathering().weathered());
+            map.put(Blocks.CHISELED_COPPER.weathering().weathered(), Blocks.CHISELED_COPPER.weathering().oxidized());
             // Copper Grate
-            map.put(Blocks.COPPER_GRATE, Blocks.WEATHERED_COPPER_GRATE);
-            map.put(Blocks.WEATHERED_COPPER_GRATE, Blocks.EXPOSED_COPPER_GRATE);
-            map.put(Blocks.EXPOSED_COPPER_GRATE, Blocks.OXIDIZED_COPPER_GRATE);
+            map.put(Blocks.COPPER_GRATE.weathering().unaffected(), Blocks.COPPER_GRATE.weathering().exposed());
+            map.put(Blocks.COPPER_GRATE.weathering().exposed(), Blocks.COPPER_GRATE.weathering().weathered());
+            map.put(Blocks.COPPER_GRATE.weathering().weathered(), Blocks.COPPER_GRATE.weathering().oxidized());
             // Copper Bulb
-            map.put(Blocks.COPPER_BULB, Blocks.WEATHERED_COPPER_BULB);
-            map.put(Blocks.WEATHERED_COPPER_BULB, Blocks.EXPOSED_COPPER_BULB);
-            map.put(Blocks.EXPOSED_COPPER_BULB, Blocks.OXIDIZED_COPPER_BULB);
+            map.put(Blocks.COPPER_BULB.weathering().unaffected(), Blocks.COPPER_BULB.weathering().exposed());
+            map.put(Blocks.COPPER_BULB.weathering().exposed(), Blocks.COPPER_BULB.weathering().weathered());
+            map.put(Blocks.COPPER_BULB.weathering().weathered(), Blocks.COPPER_BULB.weathering().oxidized());
             // Copper Door
-            map.put(Blocks.COPPER_DOOR, Blocks.WEATHERED_COPPER_DOOR);
-            map.put(Blocks.WEATHERED_COPPER_DOOR, Blocks.EXPOSED_COPPER_DOOR);
-            map.put(Blocks.EXPOSED_COPPER_DOOR, Blocks.OXIDIZED_COPPER_DOOR);
+            map.put(Blocks.COPPER_DOOR.weathering().unaffected(), Blocks.COPPER_DOOR.weathering().exposed());
+            map.put(Blocks.COPPER_DOOR.weathering().exposed(), Blocks.COPPER_DOOR.weathering().weathered());
+            map.put(Blocks.COPPER_DOOR.weathering().weathered(), Blocks.COPPER_DOOR.weathering().oxidized());
             // Copper Trapdoor
-            map.put(Blocks.COPPER_TRAPDOOR, Blocks.WEATHERED_COPPER_TRAPDOOR);
-            map.put(Blocks.WEATHERED_COPPER_TRAPDOOR, Blocks.EXPOSED_COPPER_TRAPDOOR);
-            map.put(Blocks.EXPOSED_COPPER_TRAPDOOR, Blocks.OXIDIZED_COPPER_TRAPDOOR);
+            map.put(Blocks.COPPER_TRAPDOOR.weathering().unaffected(), Blocks.COPPER_TRAPDOOR.weathering().exposed());
+            map.put(Blocks.COPPER_TRAPDOOR.weathering().exposed(), Blocks.COPPER_TRAPDOOR.weathering().weathered());
+            map.put(Blocks.COPPER_TRAPDOOR.weathering().weathered(), Blocks.COPPER_TRAPDOOR.weathering().oxidized());
             map.put(ACBlockRegistry.SCRAP_METAL.get(), ACBlockRegistry.RUSTY_SCRAP_METAL.get());
             map.put(ACBlockRegistry.SCRAP_METAL_PLATE.get(), ACBlockRegistry.RUSTY_SCRAP_METAL_PLATE.get());
             map.put(ACBlockRegistry.METAL_BARREL.get(), ACBlockRegistry.RUSTY_BARREL.get());

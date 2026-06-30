@@ -6,6 +6,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -57,7 +58,7 @@ public class TeslaBulbBlockEntity extends BlockEntity {
                 }
             } else if (entity.explodeProgress % 1.0F == 0) {
                 if (entity.dummyBolt == null) {
-                    entity.dummyBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
+                    entity.dummyBolt = new LightningBolt(EntityTypes.LIGHTNING_BOLT, level);
                     entity.dummyBolt.setVisualOnly(true);
                 }
                 BlockPos min = blockPos.offset(-5, -5, -5);
@@ -78,7 +79,7 @@ public class TeslaBulbBlockEntity extends BlockEntity {
                 if (entity.lightningPos != null && entity.strikeTime == -1) {
                     AABB aabb = new AABB(entity.lightningPos.subtract(1, 1, 1), entity.lightningPos.add(1, 1, 1));
                     if (entity.dummyBolt == null) {
-                        entity.dummyBolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
+                        entity.dummyBolt = new LightningBolt(EntityTypes.LIGHTNING_BOLT, level);
                         entity.dummyBolt.setVisualOnly(true);
                     }
                     for (LivingEntity entity1 : level.getEntitiesOfClass(LivingEntity.class, aabb)) {

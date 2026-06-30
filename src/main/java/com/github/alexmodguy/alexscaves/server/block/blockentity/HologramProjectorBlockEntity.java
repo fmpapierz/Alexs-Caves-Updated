@@ -142,7 +142,7 @@ public class HologramProjectorBlockEntity extends BlockEntity {
     }
 
     public boolean isPlayerRender() {
-        return entityType == EntityType.PLAYER;
+        return entityType == net.minecraft.world.entity.EntityTypes.PLAYER;
     }
 
     public UUID getLastPlayerUUID() {

@@ -93,9 +93,9 @@ public class DarknessArmorItem extends Item implements CustomArmorPostRender, Ke
                     tag.putBoolean("CanCharge", canChargeUp(living, true));
                     modified = true;
                 }
-                if (lastEquipMessageTime <= 0 && entity instanceof Player player) {
+                if (lastEquipMessageTime <= 0 && entity instanceof ServerPlayer player) {
                     tag.putLong("LastEquipMessageTime", level.getGameTime());
-                    player.displayClientMessage(Component.translatable("item.alexscaves.cloak_of_darkness.equip"), true);
+                    player.sendSystemMessage(Component.translatable("item.alexscaves.cloak_of_darkness.equip"), true);
                     modified = true;
                 }
                 if (modified) {
@@ -112,8 +112,8 @@ public class DarknessArmorItem extends Item implements CustomArmorPostRender, Ke
             tag.putInt("CloakCharge", 0);
             itemStack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             living.addEffect(new MobEffectInstance(ACEffectRegistry.DARKNESS_INCARNATE, AlexsCaves.COMMON_CONFIG.darknessCloakFlightTime.get(), 0, false, false, false));
-        } else if (wearer instanceof Player player && !wearer.level().isClientSide()) {
-            player.displayClientMessage(Component.translatable("item.alexscaves.cloak_of_darkness.requires_darkness"), true);
+        } else if (wearer instanceof ServerPlayer player && !wearer.level().isClientSide()) {
+            player.sendSystemMessage(Component.translatable("item.alexscaves.cloak_of_darkness.requires_darkness"), true);
         }
     }
 }

@@ -61,7 +61,7 @@ public class MarineSnowItem extends Item {
                 if(!context.getPlayer().isCreative()){
                     context.getItemInHand().shrink(1);
                 }
-                return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+                return InteractionResult.SUCCESS;
             }
         }
 

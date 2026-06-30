@@ -115,8 +115,9 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
                 int charge = getCharge(stack);
                 if (charge > 0 && level.getRandom().nextFloat() < 0.02F) {
                     BlockPos playerPos = entity.blockPosition().above();
-                    float timeOfDay = level.getTimeOfDay(1.0F); //night starts at 0.259 and ends at 0.74
-                    if (level.canSeeSky(playerPos) && level.isDay() && !level.dimensionType().hasFixedTime() && (timeOfDay < 0.259 || timeOfDay > 0.74)) {
+                    // 26.2 removed Level#getTimeOfDay/#isDay from the server-side API; isBrightOutside()
+                    // already means "daytime in a non-fixed-time dimension" (skyDarken < 4 && !hasFixedTime).
+                    if (level.canSeeSky(playerPos) && level.isBrightOutside()) {
                         setCharge(stack, charge - 1);
                         setUseTime(stack, 0);
                     }
@@ -190,7 +191,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
             while(fakeRayTraceProgress < maxDist){
                 startClip = startClip.add(living.getViewVector(1.0F));
                 Vec3 endClip = startClip.add(living.getViewVector(1.0F));
-                HitResult attemptedHitResult = ProjectileUtil.getEntityHitResult(level, living, startClip, endClip, maxAABB, Entity::canBeHitByProjectile);
+                HitResult attemptedHitResult = ProjectileUtil.getEntityHitResult(level, living, startClip, endClip, maxAABB, Entity::canBeHitByProjectile, 0.3F);
                 if(attemptedHitResult != null){
                     realHitResult = attemptedHitResult;
                     break;
@@ -223,7 +224,7 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
             for (Entity entity : level.getEntities(living, hitBox, Entity::canBeHitByProjectile)) {
                 if (!entity.is(living) && !entity.isAlliedTo(living) && !living.isAlliedTo(entity) && !living.isPassengerOfSameVehicle(entity)) {
                     boolean flag = entity instanceof TremorzillaEntity || entity.hurtServer((ServerLevel) level, ACDamageTypes.causeRaygunDamage(level.registryAccess(), living), gamma ? 2F : 1.5F);
-                    if (flag && entity instanceof LivingEntity livingEntity && !livingEntity.getType().is(ACTagRegistry.RESISTS_RADIATION)) {
+                    if (flag && entity instanceof LivingEntity livingEntity && !livingEntity.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_RADIATION)) {
                         if (livingEntity.addEffect(new MobEffectInstance(ACEffectRegistry.IRRADIATED, 800, radiationLevel))) {
                             AlexsCaves.sendMSGToAll(new UpdateEffectVisualityEntityMessage(entity.getId(), living.getId(), gamma ? 4 : 0, 800));
                         }

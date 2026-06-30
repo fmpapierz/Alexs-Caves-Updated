@@ -369,7 +369,9 @@ public class TrilocarisEntity extends WaterAnimal implements Bucketable {
                     TrilocarisEntity.this.getNavigation().moveTo(target, 1F);
                 }
                 if (TrilocarisEntity.this.distanceTo(target) < 1.2F && cooldown == 0) {
-                    TrilocarisEntity.this.doHurtTarget(target);
+                    if (TrilocarisEntity.this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                        TrilocarisEntity.this.doHurtTarget(serverLevel, target);
+                    }
                     cooldown = 30;
                 }
             }

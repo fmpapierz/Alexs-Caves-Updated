@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -88,18 +89,18 @@ public class CaveInfoItem extends Item {
             CaveBookProgress progress = CaveBookProgress.getCaveBookProgress(player);
             if(progress.unlockNextFor(biomeStr)){
                 player.swing(hand);
-                if(!level.isClientSide()){
+                if(!level.isClientSide() && player instanceof ServerPlayer serverPlayer){
                     CaveBookProgress.saveCaveBookProgress(progress, player);
                     CaveBookProgress.Subcategory subcategory = progress.getLastUnlockedCategory(biomeStr);
                     Component biomeTitle = Component.translatable("biome." + biomeResourceKey.identifier().toString().replace(":", "."));
                     if(AlexsCaves.COMMON_CONFIG.onlyOneResearchNeeded.get()){
-                        player.displayClientMessage(Component.translatable("item.alexscaves.cave_codex.add_all", biomeTitle), true);
+                        serverPlayer.sendSystemMessage(Component.translatable("item.alexscaves.cave_codex.add_all", biomeTitle), true);
                     }else{
                         MutableComponent unlocked = Component.translatable("item.alexscaves.cave_codex.add", biomeTitle, Component.translatable("item.alexscaves.cave_book." + subcategory.toString().toLowerCase()));
                         if(subcategory == CaveBookProgress.Subcategory.SECRETS){
                             unlocked = unlocked.withStyle(ChatFormatting.LIGHT_PURPLE);
                         }
-                        player.displayClientMessage(unlocked, true);
+                        serverPlayer.sendSystemMessage(unlocked, true);
                     }
                 }
                 if(!player.isCreative()){
@@ -107,8 +108,8 @@ public class CaveInfoItem extends Item {
                 }
                 player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP);
                 return InteractionResult.CONSUME;
-            }else{
-                player.displayClientMessage(Component.translatable("item.alexscaves.cave_codex.end").withStyle(ChatFormatting.RED), true);
+            }else if(player instanceof ServerPlayer serverPlayer){
+                serverPlayer.sendSystemMessage(Component.translatable("item.alexscaves.cave_codex.end").withStyle(ChatFormatting.RED), true);
             }
         }
         return InteractionResult.PASS;

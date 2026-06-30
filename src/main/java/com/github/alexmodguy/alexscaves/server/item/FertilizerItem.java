@@ -30,7 +30,7 @@ public class FertilizerItem extends Item {
             if(!context.getPlayer().isCreative()){
                 itemStack.shrink(1);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return InteractionResult.SUCCESS;
         } else {
             BlockState blockstate = level.getBlockState(blockpos);
             boolean flag = blockstate.isFaceSturdy(level, blockpos, context.getClickedFace());
@@ -41,7 +41,7 @@ public class FertilizerItem extends Item {
                 if(!context.getPlayer().isCreative()){
                     itemStack.shrink(1);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return InteractionResult.SUCCESS;
             } else {
                 return InteractionResult.PASS;
             }

@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.server.level.feature;
 import com.github.alexmodguy.alexscaves.server.level.feature.config.CoveredBlockBlobConfiguration;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +25,7 @@ public class CoveredBlockBlobFeature extends Feature<CoveredBlockBlobConfigurati
         for (blockstateconfiguration = context.config(); blockpos.getY() > worldgenlevel.getMinY() + 3; blockpos = blockpos.below()) {
             if (!worldgenlevel.isEmptyBlock(blockpos.below())) {
                 BlockState blockstate = worldgenlevel.getBlockState(blockpos.below());
-                if (isDirt(blockstate) || isStone(blockstate)) {
+                if (blockstate.is(BlockTags.DIRT) || blockstate.is(BlockTags.BASE_STONE_OVERWORLD)) {
                     break;
                 }
             }

@@ -24,7 +24,7 @@ public class RecipeCaveMap extends CustomRecipe implements SpecialRecipeInGuideB
     public static final StreamCodec<RegistryFriendlyByteBuf, RecipeCaveMap> STREAM_CODEC = StreamCodec.unit(new RecipeCaveMap());
     public static final RecipeSerializer<RecipeCaveMap> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
-    private static final NonNullList<Ingredient> DISPLAY_INGREDIENTS = NonNullList.of(Ingredient.EMPTY,
+    private static final NonNullList<Ingredient> DISPLAY_INGREDIENTS = NonNullList.of(Ingredient.of(Items.PAPER),
         Ingredient.of(Items.PAPER), Ingredient.of(Items.PAPER), Ingredient.of(Items.PAPER),
         Ingredient.of(Items.PAPER), Ingredient.of(ACItemRegistry.CAVE_CODEX.get()), Ingredient.of(Items.PAPER),
         Ingredient.of(Items.PAPER), Ingredient.of(Items.PAPER), Ingredient.of(Items.PAPER));

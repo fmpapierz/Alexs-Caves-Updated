@@ -245,7 +245,7 @@ public class SpinningPeppermintEntity extends Entity {
         this.despawnsIn = input.getIntOr("DespawnsIn", this.despawnsIn);
         this.setLifespan(input.getIntOr("Lifespan", this.getLifespan()));
         this.ownerUUID = input.read("Owner", UUIDUtil.CODEC).orElse(null);
-        if (input.getDouble("AroundX").isPresent() && input.getDouble("AroundY").isPresent() && input.getDouble("AroundZ").isPresent()) {
+        if (input.read("AroundX", com.mojang.serialization.Codec.DOUBLE).isPresent() && input.read("AroundY", com.mojang.serialization.Codec.DOUBLE).isPresent() && input.read("AroundZ", com.mojang.serialization.Codec.DOUBLE).isPresent()) {
             this.setSpinAroundPosition(new Vec3(input.getDoubleOr("AroundX", 0), input.getDoubleOr("AroundZ", 0), input.getDoubleOr("AroundZ", 0)));
         }
         this.setSpinSpeed(input.getFloatOr("SpinSpeed", 0));

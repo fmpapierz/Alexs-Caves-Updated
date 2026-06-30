@@ -88,7 +88,7 @@ public class BeholderBlockEntity extends BlockEntity  {
         beholderEyeEntity.setYRot(player.getYRot());
         level.addFreshEntity(beholderEyeEntity);
         this.currentlyUsingEntityId = beholderEyeEntity.getId();
-        player.displayClientMessage(Component.translatable("item.alexscaves.occult_gem.start_observing"), true);
+        player.sendOverlayMessage(Component.translatable("item.alexscaves.occult_gem.start_observing"));
     }
 
     @Override

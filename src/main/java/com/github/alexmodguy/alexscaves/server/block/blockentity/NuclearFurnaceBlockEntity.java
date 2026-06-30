@@ -250,7 +250,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
             }
         }
         for (int i = 0; i < wasteBlocks; i++) {
-            FallingBlockEntity fallingblockentity = EntityType.FALLING_BLOCK.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
+            FallingBlockEntity fallingblockentity = net.minecraft.world.entity.EntityTypes.FALLING_BLOCK.create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (fallingblockentity instanceof FallingBlockEntityAccessor accessor) {
                 accessor.setBlockState(waste);
             }
@@ -510,7 +510,7 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
     }
 
     public void awardUsedRecipesAndPopExperience(ServerPlayer serverPlayer) {
-        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(serverPlayer.serverLevel(), serverPlayer.position());
+        List<RecipeHolder<?>> list = this.getRecipesToAwardAndPopExperience(serverPlayer.level(), serverPlayer.position());
         serverPlayer.awardRecipes(list);
 
         for(RecipeHolder<?> recipeHolder : list) {
