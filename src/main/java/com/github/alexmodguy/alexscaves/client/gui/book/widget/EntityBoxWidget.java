@@ -58,3 +58,4 @@ public class EntityBoxWidget extends EntityWidget {
         // boxWidth x boxHeight at (getX,getY) scaled by boxScale, with PIX_WIDTH_CORNER=10 / PIX_WIDTH_LINE=4 atlas
         // regions on a 64px texture (see renderCorner/renderQuad below). All draw helpers removed for COMPILE-FIRST.
     }
+}
