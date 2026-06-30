@@ -19,11 +19,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(FlowingFluid.class)
 public abstract class FlowingFluidMixin extends Fluid {
 
+    // TODO(26.2-runtime): re-anchor "does not flow into waterloggable blocks" — FlowingFluid#canHoldFluid is now
+    // private STATIC in 26.2 (was an instance method), so this instance handler using this.is(tag) can no longer
+    // bind to it. The spreadTo HEAD injection below still enforces the no-flow behavior at the actual placement
+    // site, so this injection is made optional. Re-anchor onto a static call site (or the new spread gating in
+    // FlowingFluid#getNewLiquid / canMaybePassThrough) if finer-grained control is needed later.
     @Inject(
             method = {"Lnet/minecraft/world/level/material/FlowingFluid;canHoldFluid(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z"},
             cancellable = true,
             remap = true,
-            at = @At(value = "HEAD")
+            at = @At(value = "HEAD"),
+            require = 0
     )
     public void ac_canHoldFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Fluid fluid, CallbackInfoReturnable<Boolean> cir) {
         if (blockState.getBlock() instanceof LiquidBlockContainer && this.is(ACTagRegistry.DOES_NOT_FLOW_INTO_WATERLOGGABLE_BLOCKS)) {

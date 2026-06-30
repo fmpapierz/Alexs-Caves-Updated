@@ -27,7 +27,7 @@ public abstract class AbstractArrowMixin extends Projectile {
     }
 
     @Inject(
-            method = {"Lnet/minecraft/world/entity/projectile/AbstractArrow;canHitEntity(Lnet/minecraft/world/entity/Entity;)Z"},
+            method = {"Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;canHitEntity(Lnet/minecraft/world/entity/Entity;)Z"},
             cancellable = true,
             at = @At(value = "HEAD")
     )
@@ -39,7 +39,7 @@ public abstract class AbstractArrowMixin extends Projectile {
 
     // In 1.21, the constructor signature changed to include ItemStack parameters
     @Inject(
-            method = {"Lnet/minecraft/world/entity/projectile/AbstractArrow;<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V"},
+            method = {"Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;<init>(Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V"},
             at = @At(value = "TAIL")
     )
     private void ac_playerConstructor(EntityType arrowEntityType, LivingEntity shooter, Level level, ItemStack arrowStack, @Nullable ItemStack weaponStack, CallbackInfo ci) {

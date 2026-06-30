@@ -20,9 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Player.class)
 public abstract class FoodDataMixin {
 
+    // TODO(26.2-runtime): re-anchor Primordial Armor raw-meat bonus — Player.eat(Level,ItemStack,FoodProperties)
+    // was removed in the Consumable data-component rework; food is now consumed via the Consumable component
+    // (DataComponents.CONSUMABLE / Consumable#onConsume) rather than a Player.eat() method. Re-anchor onto the
+    // Consumable consume path (e.g. a FoodProperties application hook) once the new entry point is identified.
     @Inject(
             method = "eat(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/food/FoodProperties;)Lnet/minecraft/world/item/ItemStack;",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/food/FoodData;eat(Lnet/minecraft/world/food/FoodProperties;)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/food/FoodData;eat(Lnet/minecraft/world/food/FoodProperties;)V"),
+            require = 0
     )
     public void ac_eat(Level level, ItemStack food, FoodProperties foodProperties, CallbackInfoReturnable<ItemStack> cir) {
         Player player = (Player) (Object) this;

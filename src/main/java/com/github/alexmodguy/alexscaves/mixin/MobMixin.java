@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.mixin;
 
 import com.github.alexmodguy.alexscaves.server.entity.util.EntityDropChanceAccessor;
+import net.minecraft.world.entity.DropChances;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -14,7 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin(Mob.class)
 public abstract class MobMixin extends LivingEntity implements EntityDropChanceAccessor {
 
-    @Shadow protected abstract float getEquipmentDropChance(EquipmentSlot p_21520_);
+    @Shadow public abstract DropChances getDropChances();
 
     @Shadow public abstract void setDropChance(EquipmentSlot p_21410_, float p_21411_);
 
@@ -27,7 +28,7 @@ public abstract class MobMixin extends LivingEntity implements EntityDropChanceA
     }
 
     public float ac_getEquipmentDropChance(EquipmentSlot equipmentSlot){
-        return this.getEquipmentDropChance(equipmentSlot);
+        return this.getDropChances().byEquipment(equipmentSlot);
     }
 
     public void ac_setDropChance(EquipmentSlot equipmentSlot, float chance){

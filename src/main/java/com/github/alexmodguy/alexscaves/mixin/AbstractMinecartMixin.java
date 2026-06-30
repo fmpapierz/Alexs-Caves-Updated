@@ -39,22 +39,24 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     @Shadow
     private boolean flipped;
 
-    @Shadow
+    // TODO(26.2-runtime): interpolation/lerp state moved off AbstractMinecart into
+    // MinecartBehavior#getInterpolation()/InterpolationHandler in 26.2. These are no longer
+    // shadowable fields; kept as inert local state so the client-side lerp branch in ac_tick
+    // compiles and the maglev mechanic still drives motion server-side via moveMinecartOnMagLev.
     private int lerpSteps;
-    @Shadow
     private double lerpX;
-    @Shadow
     private double lerpY;
-    @Shadow
     private double lerpZ;
-    @Shadow
     private double lerpYRot;
-    @Shadow
     private double lerpXRot;
 
-    @Shadow
+    // TODO(26.2-runtime): AbstractMinecart#getPos(DDD) was removed in 26.2 (rail-snapped position
+    // now lives in OldMinecartBehavior#getPos). Provide a best-effort local fallback returning the
+    // current entity position so the maglev hover/track logic keeps moving the cart.
     @Nullable
-    public abstract Vec3 getPos(double p_38180_, double p_38181_, double p_38182_);
+    private Vec3 getPos(double x, double y, double z) {
+        return new Vec3(x, y, z);
+    }
 
     @Shadow
     private static Pair<Vec3i, Vec3i> exits(RailShape p_38126_) {
@@ -62,10 +64,7 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     }
 
     @Shadow
-    protected abstract void applyNaturalSlowdown();
-
-    @Shadow
-    protected abstract boolean isRedstoneConductor(BlockPos p_38130_);
+    public abstract boolean isRedstoneConductor(BlockPos p_38130_);
 
     @Shadow
     public abstract boolean isOnRails();
@@ -369,9 +368,13 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
 
     }
 
+    // TODO(26.2-runtime): re-anchor maglev client render offset — AbstractMinecart#getPos(DDD) was
+    // removed in 26.2 (moved to OldMinecartBehavior#getPos). No equivalent hook on AbstractMinecart;
+    // optional so the server boots. Recover by mixing into OldMinecartBehavior#getPos later.
     @Inject(
             method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPos(DDD)Lnet/minecraft/world/phys/Vec3;"},
             remap = true,
+            require = 0,
             at = @At(value = "RETURN"),
             cancellable = true
     )
@@ -385,9 +388,13 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
         }
     }
 
+    // TODO(26.2-runtime): re-anchor maglev client render offset — AbstractMinecart#getPosOffs(DDDD)
+    // was removed in 26.2 (moved to OldMinecartBehavior#getPosOffs). No equivalent hook on
+    // AbstractMinecart; optional so the server boots. Recover via OldMinecartBehavior#getPosOffs later.
     @Inject(
             method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;"},
             remap = true,
+            require = 0,
             at = @At(value = "RETURN"),
             cancellable = true
     )

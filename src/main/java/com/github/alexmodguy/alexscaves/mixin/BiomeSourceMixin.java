@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 
 import java.util.HashMap;
@@ -18,8 +19,11 @@ import java.util.function.Supplier;
 @Mixin(BiomeSource.class)
 public class BiomeSourceMixin implements BiomeSourceAccessor {
 
+    // 26.2: BiomeSource#possibleBiomes is private final; @Mutable lets us reassign it in
+    // expandBiomesWith to inject the mod's extra worldgen biomes.
+    @Mutable
     @Shadow
-    public Supplier<Set<Holder<Biome>>> possibleBiomes;
+    private Supplier<Set<Holder<Biome>>> possibleBiomes;
     private boolean expanded;
     private Map<ResourceKey<Biome>, Holder<Biome>> map = new HashMap<>();
 
