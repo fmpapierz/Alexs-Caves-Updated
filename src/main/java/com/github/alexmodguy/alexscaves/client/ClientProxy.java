@@ -1138,7 +1138,7 @@ public class ClientProxy extends CommonProxy {
     }
 
     public void openBookGUI(ItemStack itemStackIn) {
-        Minecraft.getInstance().setScreen(new CaveBookScreen());
+        Minecraft.getInstance().setScreenAndShow(new CaveBookScreen());
     }
 
     @Override
