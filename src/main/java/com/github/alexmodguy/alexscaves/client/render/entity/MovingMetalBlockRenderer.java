@@ -30,7 +30,6 @@ public class MovingMetalBlockRenderer extends EntityRenderer<MovingMetalBlockEnt
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }

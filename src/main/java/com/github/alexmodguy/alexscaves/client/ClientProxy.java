@@ -39,11 +39,8 @@ import com.github.alexthe666.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexthe666.citadel.server.tick.ServerTickRateTracker;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+// TODO(26.2-render): BufferUploader, Tesselator, DefaultVertexFormat-based immediate-mode drawing
+// removed in 26.2 (replaced by RenderPipeline + GpuBuffer). preScreenRender() overlay drawing stubbed below.
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.CameraType;
@@ -57,8 +54,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.resources.model.ModelResourceLocation;
+// TODO(26.2-render): ItemProperties (predicate-driven item model overrides) and ModelResourceLocation
+// removed in 26.2; item models are now fully data-driven (ConditionalItemModel / range_dispatch JSON).
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;
@@ -185,7 +182,8 @@ public class ClientProxy extends CommonProxy {
         NeoForge.EVENT_BUS.register(new ClientEvents());
         modEventBus.addListener(ClientLayerRegistry::addLayers);
         modEventBus.addListener(this::bakeModels);
-        modEventBus.addListener(this::registerShaders);
+        // TODO(26.2-render): RegisterShadersEvent removed in 26.2 (ShaderInstance gone, replaced by
+        // RenderPipeline/ShaderManager). Custom rendertype shader registration listener dropped.
         EntityRenderers.register(ACEntityRegistry.BOAT.get(), (context) -> {
             return new AlexsCavesBoatRenderer(context, false);
         });
@@ -300,68 +298,28 @@ public class ClientProxy extends CommonProxy {
         EntityRenderers.register(ACEntityRegistry.THROWN_ICE_CREAM_SCOOP.get(), (context) -> {
             return new ThrownItemRenderer<>(context, 1.25F, false);
         });
-        Sheets.addWoodType(ACBlockRegistry.PEWEN_WOOD_TYPE);
-        Sheets.addWoodType(ACBlockRegistry.THORNWOOD_WOOD_TYPE);
-        ItemProperties.register(ACItemRegistry.HOLOCODER.get(), Identifier.withDefaultNamespace("bound"),
-                (stack, level, living, j) -> {
-                    return HolocoderItem.isBound(stack) ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.DINOSAUR_NUGGET.get(), Identifier.withDefaultNamespace("nugget"),
-                (stack, level, living, j) -> {
-                    return (stack.getCount() % 4) / 4F;
-                });
-        ItemProperties.register(ACItemRegistry.LIMESTONE_SPEAR.get(), Identifier.withDefaultNamespace("throwing"),
-                (stack, level, living, j) -> {
-                    return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.EXTINCTION_SPEAR.get(),
-                Identifier.withDefaultNamespace("throwing"), (stack, level, living, j) -> {
-                    return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.REMOTE_DETONATOR.get(), Identifier.withDefaultNamespace("active"),
-                (stack, level, living, j) -> {
-                    return RemoteDetonatorItem.isActive(stack) ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.MAGIC_CONCH.get(), Identifier.withDefaultNamespace("tooting"),
-                (stack, level, living, j) -> {
-                    return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.ORTHOLANCE.get(), Identifier.withDefaultNamespace("charging"),
-                (stack, level, living, j) -> {
-                    return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.TOTEM_OF_POSSESSION.get(),
-                Identifier.withDefaultNamespace("totem"), (stack, level, living, j) -> {
-                    return TotemOfPossessionItem.isBound(stack)
-                            ? living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.5F
-                            : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.CANDY_CANE_HOOK.get(), Identifier.withDefaultNamespace("cast"),
-                (stack, level, holder, i) -> {
-                    return holder != null && CandyCaneHookItem.isActive(stack) ? 1.0F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.SACK_OF_SATING.get(), Identifier.withDefaultNamespace("open"),
-                (stack, level, living, j) -> {
-                    return level != null && SackOfSatingItem.isChewing(stack, level.getGameTime()) ? 1.0F
-                            : stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).isEmpty()
-                                    || living instanceof Player player && player.containerMenu != null
-                                            && SackOfSatingItem.calculateWholeStackHungerValue(
-                                                    player.containerMenu.getCarried(), player) > 0 ? 0.5F : 0.0F;
-                });
-        ItemProperties.register(ACItemRegistry.FROSTMINT_SPEAR.get(), Identifier.withDefaultNamespace("throwing"),
-                (stack, level, living, j) -> {
-                    return living != null && living.isUsingItem() && living.getUseItem() == stack ? 1.0F : 0.0F;
-                });
+        // TODO(26.2-render): Sheets.addWoodType removed; sign/wood-type material registration is now
+        // handled by the data-driven model system. Re-register PEWEN_WOOD_TYPE / THORNWOOD_WOOD_TYPE
+        // via the 26.2 material API when porting sign rendering.
+        // TODO(26.2-render): ItemProperties.register (predicate item-model overrides) removed in 26.2.
+        // The following dynamic item-model predicates must be reimplemented as data-driven item models
+        // (range_dispatch / conditional select properties in assets JSON):
+        //   HOLOCODER "bound" -> HolocoderItem.isBound
+        //   DINOSAUR_NUGGET "nugget" -> (count % 4) / 4
+        //   LIMESTONE_SPEAR / EXTINCTION_SPEAR / MAGIC_CONCH / ORTHOLANCE / FROSTMINT_SPEAR "throwing"/"charging"/"tooting" -> isUsingItem && useItem == stack
+        //   REMOTE_DETONATOR "active" -> RemoteDetonatorItem.isActive
+        //   TOTEM_OF_POSSESSION "totem" -> TotemOfPossessionItem.isBound (+ using)
+        //   CANDY_CANE_HOOK "cast" -> CandyCaneHookItem.isActive
+        //   SACK_OF_SATING "open" -> SackOfSatingItem.isChewing / hunger value
         blockedParticleLocations.clear();
         PostEffectRegistry.registerEffect(IRRADIATED_SHADER);
         PostEffectRegistry.registerEffect(HOLOGRAM_SHADER);
         PostEffectRegistry.registerEffect(PURPLE_WITCH_SHADER);
         // Menu screens are now registered via RegisterMenuScreensEvent in commonInit
         hasACSplashText = random.nextInt(300) == 0;
-        ItemBlockRenderTypes.setRenderLayer(ACFluidRegistry.ACID_FLUID_SOURCE.get(), RenderType.cutoutMipped());
-        ItemBlockRenderTypes.setRenderLayer(ACFluidRegistry.ACID_FLUID_FLOWING.get(), RenderType.cutoutMipped());
-        ItemBlockRenderTypes.setRenderLayer(ACFluidRegistry.PURPLE_SODA_FLUID_SOURCE.get(), RenderType.translucent());
-        ItemBlockRenderTypes.setRenderLayer(ACFluidRegistry.PURPLE_SODA_FLUID_FLOWING.get(), RenderType.translucent());
+        // TODO(26.2-render): ItemBlockRenderTypes.setRenderLayer removed in 26.2 (fluid/block render
+        // layers are now data-driven). ACID_FLUID (cutoutMipped) and PURPLE_SODA_FLUID (translucent)
+        // render-layer assignment must be reimplemented via the 26.2 fluid render-type API.
     }
 
     public void setupParticles(RegisterParticleProvidersEvent registry) {
@@ -497,34 +455,21 @@ public class ClientProxy extends CommonProxy {
         registry.registerSpriteSet(ACParticleRegistry.SUGAR_FLAKE.get(), SugarFlakeParticle.Factory::new);
     }
 
-    public void onItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register(
-                (stack, colorIn) -> colorIn != 1 ? -1
-                        : CaveInfoItem.getBiomeColorOf(Minecraft.getInstance().level, stack, false) | 0xFF000000,
-                ACItemRegistry.CAVE_TABLET.get());
-        event.register(
-                (stack, colorIn) -> colorIn != 1 ? -1
-                        : CaveInfoItem.getBiomeColorOf(Minecraft.getInstance().level, stack, false) | 0xFF000000,
-                ACItemRegistry.CAVE_CODEX.get());
-        event.register((stack, colorIn) -> colorIn != 0 ? -1 : GazingPearlItem.getPearlColor(stack),
-                ACItemRegistry.GAZING_PEARL.get());
-        event.register((stack, colorIn) -> colorIn != 0 ? -1 : JellyBeanItem.getBeanColor(stack),
-                ACItemRegistry.JELLY_BEAN.get());
-        event.register(
-                (stack, colorIn) -> colorIn != 1 ? -1
-                        : BiomeTreatItem.getBiomeTreatColorOf(Minecraft.getInstance().level, stack) | 0xFF000000,
-                ACItemRegistry.BIOME_TREAT.get());
+    public void onItemColors(RegisterColorHandlersEvent.ItemTintSources event) {
+        // TODO(26.2-render): RegisterColorHandlersEvent.Item (ItemColor lambda) removed in 26.2.
+        // Item tints are now data-driven ItemTintSource codecs registered by Identifier. The following
+        // dynamic tints must be reimplemented as custom ItemTintSource implementations + assets:
+        //   CAVE_TABLET / CAVE_CODEX (tintIndex 1) -> CaveInfoItem.getBiomeColorOf(level, stack, false) | 0xFF000000
+        //   GAZING_PEARL (tintIndex 0) -> GazingPearlItem.getPearlColor(stack)
+        //   JELLY_BEAN (tintIndex 0) -> JellyBeanItem.getBeanColor(stack)
+        //   BIOME_TREAT (tintIndex 1) -> BiomeTreatItem.getBiomeTreatColorOf(level, stack) | 0xFF000000
     }
 
-    public void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(
-                (blockState, blockAndTintGetter, blockPos, colorIn) -> colorIn != 0 ? -1
-                        : FrostedChocolateBlock.calculateFrostingColor(blockPos),
-                ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get());
-        event.register(
-                (blockState, blockAndTintGetter, blockPos, colorIn) -> colorIn != 0 ? -1
-                        : FrostedChocolateBlock.calculateFrostingColor(blockPos),
-                ACBlockRegistry.BLOCK_OF_FROSTING.get());
+    public void onBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
+        // TODO(26.2-render): RegisterColorHandlersEvent.Block (BlockColor lambda) removed in 26.2.
+        // Block tints are now data-driven BlockTintSource lists registered per block. Reimplement:
+        //   BLOCK_OF_FROSTED_CHOCOLATE / BLOCK_OF_FROSTING (tintIndex 0)
+        //     -> FrostedChocolateBlock.calculateFrostingColor(blockPos)
     }
 
     private void onRegisterTooltips(RegisterClientTooltipComponentFactoriesEvent registry) {
@@ -532,54 +477,20 @@ public class ClientProxy extends CommonProxy {
     }
 
     private void bakeModels(final ModelEvent.ModifyBakingResult e) {
+        // TODO(26.2-render): ModelEvent.ModifyBakingResult.getModels() (Map<ModelResourceLocation,BakedModel>)
+        // removed in 26.2. Models are now in e.getBakingResult().blockStateModels() keyed by BlockState with
+        // BlockStateModel values, and ModelResourceLocation no longer exists. The emissive-block fullbright
+        // wrap (BakedModelShadeLayerFullbright over FULLBRIGHTS-matched models) must be reimplemented against
+        // the new BlockStateModel pipeline (match by BlockState's block id, wrap with a DelegateBlockStateModel).
         if (AlexsCaves.CLIENT_CONFIG.emissiveBlockModels.get()) {
-            long time = System.currentTimeMillis();
-            for (ModelResourceLocation id : e.getModels().keySet()) {
-                if (FULLBRIGHTS.stream().anyMatch(str -> id.toString().startsWith(str))) {
-                    e.getModels().put(id, new BakedModelShadeLayerFullbright(e.getModels().get(id)));
-                }
-            }
-            AlexsCaves.LOGGER.info("Loaded emissive block models in {} ms", System.currentTimeMillis() - time);
-
+            // disabled until reimplemented; see BakedModelShadeLayerFullbright
         }
     }
 
-    private void registerShaders(final RegisterShadersEvent e) {
-        try {
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_ferrouslime_gel"),
-                    DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeFerrouslimeGelShader);
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_hologram"),
-                    DefaultVertexFormat.POSITION_COLOR), ACInternalShaders::setRenderTypeHologramShader);
-            e.registerShader(
-                    new ShaderInstance(e.getResourceProvider(),
-                            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_irradiated"),
-                            DefaultVertexFormat.NEW_ENTITY),
-                    ACInternalShaders::setRenderTypeIrradiatedShader);
-            e.registerShader(
-                    new ShaderInstance(e.getResourceProvider(),
-                            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_blue_irradiated"),
-                            DefaultVertexFormat.NEW_ENTITY),
-                    ACInternalShaders::setRenderTypeBlueIrradiatedShader);
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_bubbled"),
-                    DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeBubbledShader);
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_sepia"),
-                    DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeSepiaShader);
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_red_ghost"),
-                    DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypeRedGhostShader);
-            e.registerShader(new ShaderInstance(e.getResourceProvider(),
-                    Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "rendertype_purple_witch"),
-                    DefaultVertexFormat.NEW_ENTITY), ACInternalShaders::setRenderTypePurpleWitchShader);
-            AlexsCaves.LOGGER.info("registered internal shaders");
-        } catch (IOException exception) {
-            AlexsCaves.LOGGER.error("could not register internal shaders");
-            exception.printStackTrace();
-        }
-    }
+    // TODO(26.2-render): RegisterShadersEvent + ShaderInstance removed in 26.2 (replaced by
+    // RenderPipeline / ShaderManager). The custom rendertype shaders previously registered here
+    // (ferrouslime_gel, hologram, irradiated, blue_irradiated, bubbled, sepia, red_ghost, purple_witch)
+    // must be re-declared as RenderPipelines and the ACInternalShaders setters reworked. Method dropped.
 
     private void registerKeybinds(RegisterKeyMappingsEvent e) {
         e.register(ACKeybindRegistry.KEY_SPECIAL_ABILITY);
@@ -690,7 +601,9 @@ public class ClientProxy extends CommonProxy {
             Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
         }
         if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
-            Minecraft.getInstance().levelRenderer.allChanged();
+            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData() as the
+            // closest equivalent (forces section render-data rebuild after camera-entity swap).
+            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
             lastCameraEntity = Minecraft.getInstance().getCameraEntity();
         }
     }
@@ -702,7 +615,8 @@ public class ClientProxy extends CommonProxy {
             Minecraft.getInstance().options.setCameraType(lastPOV);
         }
         if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
-            Minecraft.getInstance().levelRenderer.allChanged();
+            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData().
+            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
             lastCameraEntity = Minecraft.getInstance().getCameraEntity();
         }
     }
@@ -729,7 +643,7 @@ public class ClientProxy extends CommonProxy {
             // If entity doesn't exist on client and we have spawn data, create it
             // This is necessary when viewing a Beholder from far away (unloaded chunks)
             if (watcher == null && active && usingPlayerUUID != null) {
-                BeholderEyeEntity beholderEye = ACEntityRegistry.BEHOLDER_EYE.get().create(clientLevel);
+                BeholderEyeEntity beholderEye = ACEntityRegistry.BEHOLDER_EYE.get().create(clientLevel, net.minecraft.world.entity.EntitySpawnReason.LOAD);
                 if (beholderEye != null) {
                     beholderEye.setId(beholderId);
                     beholderEye.setPos(x, y, z);
@@ -1291,7 +1205,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public boolean isFarFromCamera(double x, double y, double z) {
-        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(x, y, z) >= 256.0D;
+        return Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(x, y, z) >= 256.0D;
     }
 
     public void renderVanillaMapDecoration(MapDecoration mapDecoration, int index) {

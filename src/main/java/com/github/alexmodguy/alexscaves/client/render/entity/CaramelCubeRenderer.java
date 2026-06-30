@@ -33,6 +33,11 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, LivingEn
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
         // TODO(26.2-render): was entity.getSlimeSize() -> scale 1/2/4
         // int size = state...; float scaleBy = size == 2 ? 4 : size == 1 ? 2 : 1;

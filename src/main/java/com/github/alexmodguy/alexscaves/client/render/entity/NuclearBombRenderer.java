@@ -31,7 +31,6 @@ public class NuclearBombRenderer extends EntityRenderer<NuclearBombEntity, Entit
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }

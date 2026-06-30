@@ -29,7 +29,6 @@ public class MeltedCaramelRenderer extends EntityRenderer<MeltedCaramelEntity, E
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }

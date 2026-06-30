@@ -45,10 +45,12 @@ import net.minecraft.advancements.AdvancementHolder;
 import com.github.alexmodguy.alexscaves.mixin.client.AdvancementTabAccessor;
 import com.github.alexmodguy.alexscaves.mixin.client.AdvancementWidgetAccessor;
 import com.github.alexmodguy.alexscaves.mixin.client.AdvancementsScreenAccessor;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+// TODO(26.2-render): FogRenderer.FogMode and MultiBufferSource were removed in 26.2.
+// Fog is now driven by FogData/FogEnvironment on ViewportEvent.RenderFog; geometry batching
+// is done via SubmitNodeCollector. The custom trail/map/HUD draws below are stubbed.
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -117,9 +119,11 @@ public class ClientEvents {
     private static Vec3 lastSampledWaterFogColor = Vec3.ZERO;
 
     public static PoseStack lastVanillaMapPoseStack;
-    public static MultiBufferSource lastVanillaMapRenderBuffer;
+    // TODO(26.2-render): MultiBufferSource removed; vanilla map decoration batching now goes
+    // through SubmitNodeCollector. Field kept as Object so callers still compile.
+    public static Object lastVanillaMapRenderBuffer;
     public static int lastVanillaMapRenderPackedLight;
-    private static final RenderType UNDERGROUND_CABIN_MAP_ICONS = RenderType.text(
+    private static final RenderType UNDERGROUND_CABIN_MAP_ICONS = RenderTypes.text(
             Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/underground_cabin_map_icons.png"));
 
     @SubscribeEvent
@@ -140,169 +144,50 @@ public class ClientEvents {
         }
     }
 
+    // TODO(26.2-render): RenderLivingEvent in 26.2 no longer exposes the LivingEntity
+    // (getEntity()), MultiBufferSource (getMultiBufferSource()) or getPackedLight(); it now
+    // provides a LivingEntityRenderState (getRenderState()) and a SubmitNodeCollector
+    // (getSubmitNodeCollector()). The pre/post hooks below relied on the live entity (UUID
+    // blocking, magnet head rotation reset, raygun rays, darkness-incarnate trail mesh) which
+    // cannot be reconstructed from the render state without capturing that data at extraction
+    // time. Logic preserved here for the render pass; handlers stubbed so they compile.
     @SubscribeEvent
-    public void preRenderLiving(RenderLivingEvent.Pre event) {
-        if (event.getEntity() instanceof HeadRotationEntityAccessor magnetic) {
-            magnetic.setMagnetHeadRotation();
-        }
-
-        if (ClientProxy.blockedEntityRenders.contains(event.getEntity().getUUID())) {
-            if (!AlexsCaves.PROXY.isFirstPersonPlayer(event.getEntity())) {
-                NeoForge.EVENT_BUS
-                        .post(new RenderLivingEvent.Post(event.getEntity(), event.getRenderer(), event.getPartialTick(),
-                                event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight()));
-                event.setCanceled(true);
-            }
-            ClientProxy.blockedEntityRenders.remove(event.getEntity().getUUID());
-        }
+    public void preRenderLiving(RenderLivingEvent.Pre<?, ?, ?> event) {
+        // TODO(26.2-render): port UUID-based render blocking + magnet head rotation using the
+        // render state / entity capture. Original logic:
+        //   if (entity instanceof HeadRotationEntityAccessor m) m.setMagnetHeadRotation();
+        //   if (blockedEntityRenders.contains(entity.getUUID())) { ... event.setCanceled(true); }
     }
 
     @SubscribeEvent
-    public void postRenderLiving(RenderLivingEvent.Post event) {
-        LivingEntity entity = event.getEntity();
-        float partialTick = event.getPartialTick();
-        if (entity instanceof HeadRotationEntityAccessor magnetic) {
-            magnetic.resetMagnetHeadRotation();
-        }
-        if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            RaygunRenderHelper.renderRaysFor(entity, entity.getPosition(partialTick), event.getPoseStack(),
-                    event.getMultiBufferSource(), partialTick, false, 0);
-        }
-        if (entity.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && entity.isAlive()) {
-            Vec3 trailOffset = new Vec3(0, entity.getBbHeight() * 0.5F, 0);
-            double x = Mth.lerp(partialTick, entity.xOld, entity.getX());
-            double y = Mth.lerp(partialTick, entity.yOld, entity.getY());
-            double z = Mth.lerp(partialTick, entity.zOld, entity.getZ());
-            int samples = 0;
-            int sampleSize = 60;
-            float trailHeight = entity.getBbHeight() * 0.8F;
-            Vec3 topAngleVec = new Vec3(0, trailHeight, 0);
-            Vec3 bottomAngleVec = new Vec3(0, -trailHeight, 0);
-            Vec3 drawFrom = trailOffset;
-            VertexConsumer vertexconsumer = event.getMultiBufferSource()
-                    .getBuffer(RenderType.entityTranslucent(TRAIL_TEXTURE));
-            float trailA = DarknessIncarnateEffect.getIntensity(entity, partialTick, 20F);
-            int packedLightIn = event.getPackedLight();
-            while (samples < sampleSize) {
-                Vec3 sample = AlexsCaves.PROXY.getDarknessTrailPosFor(entity, samples + 5, partialTick)
-                        .subtract(x, y, z).add(trailOffset);
-                float u1 = samples / (float) sampleSize;
-                float u2 = u1 + 1 / (float) sampleSize;
-
-                Vec3 draw1 = drawFrom;
-                Vec3 draw2 = sample;
-
-                PoseStack.Pose posestack$pose = event.getPoseStack().last();
-                Matrix4f matrix4f = posestack$pose.pose();
-                Matrix3f matrix3f = posestack$pose.normal();
-
-                vertexconsumer
-                        .addVertex(matrix4f, (float) draw1.x + (float) bottomAngleVec.x,
-                                (float) draw1.y + (float) bottomAngleVec.y, (float) draw1.z + (float) bottomAngleVec.z)
-                        .setColor(0, 0, 0, trailA).setUv(u1, 1F).setOverlay(NO_OVERLAY).setLight(packedLightIn)
-                        .setNormal(0.0F, 1.0F, 0.0F);
-                vertexconsumer
-                        .addVertex(matrix4f, (float) draw2.x + (float) bottomAngleVec.x,
-                                (float) draw2.y + (float) bottomAngleVec.y, (float) draw2.z + (float) bottomAngleVec.z)
-                        .setColor(0, 0, 0, trailA).setUv(u2, 1F).setOverlay(NO_OVERLAY).setLight(packedLightIn)
-                        .setNormal(0.0F, 1.0F, 0.0F);
-                vertexconsumer
-                        .addVertex(matrix4f, (float) draw2.x + (float) topAngleVec.x,
-                                (float) draw2.y + (float) topAngleVec.y, (float) draw2.z + (float) topAngleVec.z)
-                        .setColor(0, 0, 0, trailA).setUv(u2, 0).setOverlay(NO_OVERLAY).setLight(packedLightIn)
-                        .setNormal(0.0F, 1.0F, 0.0F);
-                vertexconsumer
-                        .addVertex(matrix4f, (float) draw1.x + (float) topAngleVec.x,
-                                (float) draw1.y + (float) topAngleVec.y, (float) draw1.z + (float) topAngleVec.z)
-                        .setColor(0, 0, 0, trailA).setUv(u1, 0).setOverlay(NO_OVERLAY).setLight(packedLightIn)
-                        .setNormal(0.0F, 1.0F, 0.0F);
-                samples++;
-                drawFrom = sample;
-            }
-        }
+    public void postRenderLiving(RenderLivingEvent.Post<?, ?, ?> event) {
+        // TODO(26.2-render): port magnet head reset, RaygunRenderHelper.renderRaysFor, and the
+        // DARKNESS_INCARNATE trail quad mesh (was drawn into MultiBufferSource via
+        // RenderTypes.entityTranslucent(TRAIL_TEXTURE)). Needs SubmitNodeCollector +
+        // captured entity data on the render state.
     }
 
+    // TODO(26.2-render): custom JSON post-effect loading changed. GameRenderer.loadEffect /
+    // currentEffect() were removed; setPostEffect(Identifier) is now private and the public
+    // entry point is checkEntityPostEffect(Entity). The submarine/watcher/sugar-rush post
+    // shaders and the GameRendererAccessor.isEffectActive accessor no longer apply. Stubbed.
     private static void attemptLoadShader(Identifier resourceLocation) {
-        GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-        if (ClientProxy.shaderLoadAttemptCooldown <= 0) {
-            renderer.loadEffect(resourceLocation);
-            if (!((GameRendererAccessor) renderer).isEffectActive()) {
-                ClientProxy.shaderLoadAttemptCooldown = 12000;
-                AlexsCaves.LOGGER.warn(
-                        "Alex's Caves could not load the shader {}, will attempt to load shader in 30 seconds",
-                        resourceLocation);
-            }
-        }
+        // TODO(26.2-render): re-implement custom post-effect activation against the 26.2
+        // PostChain / ShaderManager pipeline.
     }
 
     @SubscribeEvent
     public void postRenderStage(RenderLevelStageEvent event) {
-        Entity player = Minecraft.getInstance().getCameraEntity();
-        boolean firstPerson = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            if (firstPerson && player instanceof LivingEntity living) {
-                MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers()
-                        .bufferSource();
-                Vec3 cameraPos = event.getCamera().getPosition();
-                RaygunRenderHelper.renderRaysFor(living, cameraPos, event.getPoseStack(),
-                        multibuffersource$buffersource, event.getPartialTick().getGameTimeDeltaPartialTick(false), true,
-                        2);
-            }
-            GameRenderer renderer = Minecraft.getInstance().gameRenderer;
-            if (firstPerson && player.isPassenger() && player.getVehicle() instanceof SubmarineEntity submarine
-                    && SubmarineRenderer.isFirstPersonFloodlightsMode(submarine)) {
-                if (renderer.currentEffect() == null
-                        || !SUBMARINE_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                    attemptLoadShader(SUBMARINE_SHADER);
-                }
-            } else if (renderer.currentEffect() != null
-                    && SUBMARINE_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                renderer.checkEntityPostEffect(null);
-            } else if (firstPerson && player instanceof PossessesCamera || player instanceof LivingEntity afflicted
-                    && afflicted.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE)) {
-                if (renderer.currentEffect() == null
-                        || !WATCHER_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                    attemptLoadShader(WATCHER_SHADER);
-                }
-            } else if (renderer.currentEffect() != null
-                    && WATCHER_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                renderer.checkEntityPostEffect(null);
-            } else if (player instanceof LivingEntity afflicted && afflicted.hasEffect(ACEffectRegistry.SUGAR_RUSH)
-                    && AlexsCaves.CLIENT_CONFIG.sugarRushSaturationEffect.get()) {
-                if (renderer.currentEffect() == null
-                        || !SUGAR_RUSH_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                    attemptLoadShader(SUGAR_RUSH_SHADER);
-                }
-            } else if (renderer.currentEffect() != null
-                    && SUGAR_RUSH_SHADER.toString().equals(renderer.currentEffect().getName())) {
-                renderer.checkEntityPostEffect(null);
-            }
-        }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
-            if (firstPerson && player instanceof LivingEntity living) {
-                MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers()
-                        .bufferSource();
-                Vec3 cameraPos = event.getCamera().getPosition();
-                RaygunRenderHelper.renderRaysFor(living, cameraPos, event.getPoseStack(),
-                        multibuffersource$buffersource, event.getPartialTick().getGameTimeDeltaPartialTick(false), true,
-                        1);
-            }
-            RenderSystem.runAsFancy(() -> HologramProjectorBlockRenderer.renderEntireBatch(event.getLevelRenderer(),
-                    event.getPoseStack(), event.getRenderTick(), event.getCamera(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false)));
-            RenderSystem.runAsFancy(() -> CorrodentRenderer.renderEntireBatch(event.getLevelRenderer(),
-                    event.getPoseStack(), event.getRenderTick(), event.getCamera(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false)));
-            RenderSystem.runAsFancy(() -> LicowitchRenderer.renderEntireBatch(event.getLevelRenderer(),
-                    event.getPoseStack(), event.getRenderTick(), event.getCamera(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false)));
-        }
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS
-                && AlexsCaves.CLIENT_CONFIG.ambersolShines.get()) {
-            RenderSystem.runAsFancy(() -> AmbersolBlockRenderer.renderEntireBatch(event.getLevelRenderer(),
-                    event.getPoseStack(), event.getRenderTick(), event.getCamera(),
-                    event.getPartialTick().getGameTimeDeltaPartialTick(false)));
-        }
+        // TODO(26.2-render): RenderLevelStageEvent in 26.2 dropped the Stage enum (now fired as
+        // distinct subclasses: AfterSky, AfterEntities-equivalent, AfterTranslucentBlocks, ...),
+        // and no longer exposes getCamera(), getPartialTick(), getRenderTick(), or a
+        // MultiBufferSource. The original logic:
+        //   - AFTER_SKY: apply submarine/watcher/sugar-rush post-effects and first-person raygun rays
+        //   - AFTER_ENTITIES: first-person raygun rays + HologramProjector/Corrodent/Licowitch
+        //     renderEntireBatch() (those helpers took LevelRenderer, PoseStack, renderTick, Camera, partialTick)
+        //   - AFTER_TRANSLUCENT_BLOCKS: AmbersolBlockRenderer.renderEntireBatch()
+        // Re-port each as a separate @SubscribeEvent on the matching subclass once the batch
+        // renderers are migrated to SubmitNodeCollector.
     }
 
     @SubscribeEvent
@@ -388,14 +273,16 @@ public class ClientEvents {
     @SubscribeEvent
     public void onPreRenderGuiOverlay(RenderGuiLayerEvent.Pre event) {
         Entity player = Minecraft.getInstance().getCameraEntity();
+        // TODO(26.2-render): VanillaGuiLayers.EXPERIENCE_BAR -> EXPERIENCE_LEVEL, and JUMP_METER
+        // was folded into the contextual info bar (CONTEXTUAL_INFO_BAR) in 26.2.
         if (player instanceof PossessesCamera && (event.getName().equals(VanillaGuiLayers.CROSSHAIR)
-                || event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)
-                || event.getName().equals(VanillaGuiLayers.JUMP_METER)
+                || event.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
+                || event.getName().equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR)
                 || event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {
             event.setCanceled(true);
         }
         if (player != null && player.getVehicle() instanceof RidingMeterMount dinosaur && dinosaur.hasRidingMeter()
-                && event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) {
+                && event.getName().equals(VanillaGuiLayers.EXPERIENCE_LEVEL)) {
             event.setCanceled(true);
         }
     }
@@ -503,7 +390,9 @@ public class ClientEvents {
             float useProgress = Math.min(10F, leftHandResistorShieldUseProgress) / 10F;
             float useProgressTurn = Math.min(useProgress * 4F, 1F);
             float useProgressUp = (float) Math.sin(useProgress * Math.PI);
-            float armTilt = event.getModel().crouching ? 120F : 80F;
+            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
+            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
+            float armTilt = player.isCrouching() ? 120F : 80F;
             event.getModel().leftArm.xRot = -(float) Math.toRadians(armTilt)
                     - (float) Math.toRadians(80F) * useProgressUp;
             event.getModel().leftArm.yRot = (float) Math.toRadians(20F) * useProgressTurn;
@@ -513,7 +402,9 @@ public class ClientEvents {
             float useProgress = Math.min(10F, rightHandResistorShieldUseProgress) / 10F;
             float useProgressTurn = Math.min(useProgress * 4F, 1F);
             float useProgressUp = (float) Math.sin(useProgress * Math.PI);
-            float armTilt = event.getModel().crouching ? 120F : 80F;
+            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
+            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
+            float armTilt = player.isCrouching() ? 120F : 80F;
             event.getModel().rightArm.xRot = -(float) Math.toRadians(armTilt)
                     - (float) Math.toRadians(80F) * useProgressUp;
             event.getModel().rightArm.yRot = -(float) Math.toRadians(20F) * useProgressTurn;

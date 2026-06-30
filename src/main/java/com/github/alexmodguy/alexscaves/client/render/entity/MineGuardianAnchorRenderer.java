@@ -52,7 +52,6 @@ public class MineGuardianAnchorRenderer extends EntityRenderer<MineGuardianAncho
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }

@@ -21,6 +21,11 @@ public class BoundroidRenderer extends MobRenderer<BoundroidEntity, LivingEntity
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state (was entity.isScared() -> TEXTURE_SCARED)
         return TEXTURE;

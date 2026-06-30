@@ -31,6 +31,11 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Li
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     public boolean shouldRender(BoundroidWinchEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;

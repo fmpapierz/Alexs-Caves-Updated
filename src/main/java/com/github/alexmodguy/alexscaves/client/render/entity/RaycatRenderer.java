@@ -28,6 +28,11 @@ public class RaycatRenderer extends MobRenderer<RaycatEntity, LivingEntityRender
         this.addLayer(new LayerGlow());
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     @Nullable
     @Override
     protected RenderType getRenderType(LivingEntityRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {

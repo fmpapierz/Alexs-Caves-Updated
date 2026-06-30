@@ -20,6 +20,11 @@ public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, Livi
 
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state (was entity.getAltSkin(): 1=retro, 2=tectonic).
         return TEXTURE;

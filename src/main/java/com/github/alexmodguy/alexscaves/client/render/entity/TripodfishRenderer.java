@@ -18,6 +18,11 @@ public class TripodfishRenderer extends MobRenderer<TripodfishEntity, LivingEnti
 
     // TODO(26.2-render): original empty scale(entity, PoseStack, partialTick) override removed; re-add scale(S, PoseStack) if needed.
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }

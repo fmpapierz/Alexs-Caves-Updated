@@ -29,6 +29,11 @@ public class NucleeperRenderer extends MobRenderer<NucleeperEntity, LivingEntity
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
     }
 

@@ -34,7 +34,8 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Living
             return true;
         } else {
             for (PartEntity part : entity.getParts()) {
-                if (camera.isVisible(part.getBoundingBoxForCulling())) {
+                // TODO(26.2-render): getBoundingBoxForCulling() removed in 26.2; using getBoundingBox().
+                if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }
             }

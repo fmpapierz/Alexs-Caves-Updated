@@ -35,7 +35,6 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }

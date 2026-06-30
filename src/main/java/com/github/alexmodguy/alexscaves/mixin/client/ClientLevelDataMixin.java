@@ -19,7 +19,7 @@ public abstract class ClientLevelDataMixin  {
             cancellable = true)
     private void ac_getSkyDarken_timeOfDay(LevelHeightAccessor heightAccessor, CallbackInfoReturnable<Double> cir) {
         if (AlexsCaves.CLIENT_CONFIG.biomeSkyOverrides.get()) {
-            cir.setReturnValue((double) -heightAccessor.getMaxBuildHeight());
+            cir.setReturnValue((double) -heightAccessor.getMaxY());
 
         }
     }

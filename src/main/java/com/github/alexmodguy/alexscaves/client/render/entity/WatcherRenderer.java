@@ -27,6 +27,11 @@ public class WatcherRenderer extends MobRenderer<WatcherEntity, LivingEntityRend
         this.addLayer(new LayerGlow());
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
     }
 

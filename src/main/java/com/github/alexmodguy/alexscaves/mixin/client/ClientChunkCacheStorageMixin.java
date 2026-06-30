@@ -17,7 +17,7 @@ public class ClientChunkCacheStorageMixin {
             cancellable = true
     )
     private void ac_inRange(int x, int z, CallbackInfoReturnable<Boolean> cir) {
-        if(Minecraft.getInstance().cameraEntity != null && !(Minecraft.getInstance().cameraEntity instanceof Player)){
+        if(Minecraft.getInstance().getCameraEntity() != null && !(Minecraft.getInstance().getCameraEntity() instanceof Player)){
             cir.setReturnValue(true);
         }
     }

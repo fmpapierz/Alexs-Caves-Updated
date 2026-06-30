@@ -1,27 +1,12 @@
 package com.github.alexmodguy.alexscaves.client.sound;
 
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import net.minecraft.core.Holder;
 import net.minecraft.sounds.Music;
-import net.minecraft.sounds.SoundEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ACMusics {
 
-    public static final ForgeMusic LUXTRUCTOSAURUS_BOSS_MUSIC = new ForgeMusic(ACSoundRegistry.LUXTRUCTOSAURUS_BOSS_MUSIC, 0, 0, true);
-
-    private static class ForgeMusic extends Music {
-
-        private final DeferredHolder<SoundEvent, SoundEvent> registryObject;
-
-        public ForgeMusic(DeferredHolder<SoundEvent, SoundEvent> registryObject, int minDelay, int maxDelay, boolean replaceCurrentMusic) {
-            super(null, minDelay, maxDelay, replaceCurrentMusic);
-            this.registryObject = registryObject;
-        }
-
-        @Override
-        public Holder<SoundEvent> getEvent() {
-            return this.registryObject;
-        }
-    }
+    // 26.2: Music is now a final record(Holder<SoundEvent>, int, int, boolean); the old
+    // ForgeMusic subclass that lazily resolved the SoundEvent is no longer possible.
+    // The DeferredHolder is itself a Holder<SoundEvent>, so it can be passed directly.
+    public static final Music LUXTRUCTOSAURUS_BOSS_MUSIC = new Music(ACSoundRegistry.LUXTRUCTOSAURUS_BOSS_MUSIC, 0, 0, true);
 }

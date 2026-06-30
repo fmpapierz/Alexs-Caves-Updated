@@ -12,7 +12,6 @@ import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -67,6 +66,11 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, LivingEn
         super(renderManagerIn, new TremorzillaModel(), 4.0F);
         this.addLayer(new LayerGlow());
         this.addLayer(new TremorzillaRiderLayer(this));
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
     @Override
@@ -194,7 +198,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, LivingEn
             return true;
         } else {
             for (PartEntity part : entity.getParts()) {
-                if (camera.isVisible(part.getBoundingBoxForCulling())) {
+                if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }
             }

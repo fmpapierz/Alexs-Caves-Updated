@@ -22,6 +22,11 @@ public class SweetishFishRenderer extends MobRenderer<SweetishFishEntity, Living
 
     // TODO(26.2-render): original empty scale(entity, PoseStack, partialTick) override removed.
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state (was entity.getGummyColor() -> RED/GREEN/YELLOW/BLUE/PINK).
         return TEXTURE_RED;

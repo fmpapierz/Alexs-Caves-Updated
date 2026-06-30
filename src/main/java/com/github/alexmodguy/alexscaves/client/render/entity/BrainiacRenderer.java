@@ -23,6 +23,11 @@ public class BrainiacRenderer extends MobRenderer<BrainiacEntity, LivingEntityRe
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
         matrixStackIn.scale(0.9F, 0.9F, 0.9F);
     }

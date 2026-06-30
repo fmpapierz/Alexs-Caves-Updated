@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.client.gui;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
@@ -32,7 +32,7 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
     }
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         if (!parent.hasTablet()) {
             return;
         }
@@ -91,9 +91,9 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
         return normalText;
     }
 
-    public void renderTranslationText(int tickCount, int textColor, GuiGraphics guiGraphics, Font font, float magnifyingXMin, float magnifyingXMax, float magnifyingYMin, float magnifyingYMax) {
+    public void renderTranslationText(int tickCount, int textColor, GuiGraphicsExtractor guiGraphics, Font font, float magnifyingXMin, float magnifyingXMax, float magnifyingYMin, float magnifyingYMax) {
         if (!this.active) {
-            guiGraphics.pose().pushPose();
+            guiGraphics.pose().pushMatrix();
             guiGraphics.enableScissor((int) magnifyingXMin, (int) magnifyingYMin, (int) magnifyingXMax, (int) magnifyingYMax);
             float age = (float) (Math.sin((tickCount + Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks()) * 0.2F) + 1F) * 0.5F;
             int alpha = (int) (Mth.clamp(age, 0.1F, 1F) * 255);
@@ -102,14 +102,14 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
             int b = (int) (textColor & 255);
             drawEquidistantWord(font, guiGraphics, this.normalText, this.getX(), this.getY(), ARGB.color(alpha, r, g, b));
             guiGraphics.disableScissor();
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
     }
 
-    private void drawEquidistantWord(Font font, GuiGraphics guiGraphics, Component component, int x, int y, int color) {
+    private void drawEquidistantWord(Font font, GuiGraphicsExtractor guiGraphics, Component component, int x, int y, int color) {
         int letterWidth = 6;
         StringDecomposer.iterateFormatted(component, Style.EMPTY, (position, style, j) -> {
-            guiGraphics.drawString(font, Component.literal(String.valueOf((char) j)).withStyle(style), x + letterWidth * position, y, color, false);
+            guiGraphics.text(font, Component.literal(String.valueOf((char) j)).withStyle(style), x + letterWidth * position, y, color, false);
             return true;
         });
     }

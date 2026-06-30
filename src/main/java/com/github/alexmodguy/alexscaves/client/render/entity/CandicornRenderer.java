@@ -24,6 +24,11 @@ public class CandicornRenderer extends MobRenderer<CandicornEntity, LivingEntity
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state (was entity.getVariant() 0-4)
         return TEXTURE_0;

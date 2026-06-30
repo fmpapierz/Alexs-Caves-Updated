@@ -33,7 +33,8 @@ public class ThrownWasteDrumEntityRenderer extends EntityRenderer<ThrownWasteDru
         //   render state must carry onGround/progress/yRot. Stubbed for compile-first.
     }
 
-    @Override
+    // TODO(26.2-render): EntityRenderer#getTextureLocation was removed in 26.2; texture is now bound via the
+    //   render type passed to the SubmitNodeCollector. Kept as a plain helper for the eventual render pass.
     public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }

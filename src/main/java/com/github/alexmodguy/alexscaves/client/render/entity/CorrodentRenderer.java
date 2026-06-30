@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+// TODO(26.2-render): MultiBufferSource removed in 26.2; crumbling/break-overlay batch reimplemented later.
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -32,6 +32,11 @@ public class CorrodentRenderer extends MobRenderer<CorrodentEntity, LivingEntity
     public CorrodentRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new CorrodentModel(), 0.5F);
         this.addLayer(new LayerGlow());
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
     @Override

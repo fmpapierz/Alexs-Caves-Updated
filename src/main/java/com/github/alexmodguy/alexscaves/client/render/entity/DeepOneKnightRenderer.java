@@ -26,6 +26,11 @@ public class DeepOneKnightRenderer extends MobRenderer<DeepOneKnightEntity, Livi
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
         // TODO(26.2-render): translate up while summoning. Old logic (needs per-entity state):
         //   if (mob.isSummoned()) matrixStack.translate(0, (bbHeight+1) * (1 - summonProgress), 0);

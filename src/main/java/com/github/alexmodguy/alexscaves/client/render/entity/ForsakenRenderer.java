@@ -31,6 +31,11 @@ public class ForsakenRenderer extends MobRenderer<ForsakenEntity, LivingEntityRe
         this.addLayer(new ForsakenHeldMobLayer(this));
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public static void renderEntireBatch(LevelRenderer levelRenderer, PoseStack poseStack, int renderTick, Camera camera, float partialTick) {
         mouthParticlePositions.clear();
     }

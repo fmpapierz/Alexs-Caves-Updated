@@ -1,43 +1,30 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.util.UnderzealotSacrifice;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.joml.Matrix3f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 public class VoidBeingCloudParticle extends Particle {
 
     private final int textureSize;
     private static int currentlyUsedTextures = 0;
     private final DynamicTexture dynamicTexture;
-    private final RenderType renderType;
     private boolean requiresUpload = true;
     private float size;
     private int id = 0;
@@ -61,11 +48,13 @@ public class VoidBeingCloudParticle extends Particle {
         this.size = size + 1;
         this.setSize(this.size, this.size);
         textureSize = 32 + (int) size * 32;
-        dynamicTexture = new DynamicTexture(textureSize, textureSize, true);
+        dynamicTexture = new DynamicTexture("alexscavesvoid_particle/void_cloud_" + currentlyUsedTextures, textureSize, textureSize, true);
         id = currentlyUsedTextures;
-        Identifier resourcelocation = Minecraft.getInstance().getTextureManager().register("alexscavesvoid_particle/void_cloud_" + id, dynamicTexture);
+        // 26.2: TextureManager.register now takes an Identifier (not a String) and returns void.
+        Identifier resourcelocation = Identifier.fromNamespaceAndPath(com.github.alexmodguy.alexscaves.AlexsCaves.MODID, "void_particle/void_cloud_" + id);
+        Minecraft.getInstance().getTextureManager().register(resourcelocation, dynamicTexture);
         currentlyUsedTextures++;
-        this.renderType = ACRenderTypes.getVoidBeingCloud(resourcelocation);
+        // TODO(26.2-render): renderType used the removed ACRenderTypes.getVoidBeingCloud + MultiBufferSource path.
         this.targetId = target;
         this.totalTendrils = totalTendrils;
     }
@@ -123,9 +112,9 @@ public class VoidBeingCloudParticle extends Particle {
                 double d2 = (d0 * d0 + d1 * d1);
                 double alpha = (1F - d2 / (radiusSq - f1 * f1 * radiusSq)) * alphaFadeOut;
                 if (alpha < 0) {
-                    this.dynamicTexture.getPixels().setPixelRGBA(j, i, 0);
+                    this.dynamicTexture.getPixels().setPixel(j, i, 0);
                 } else {
-                    this.dynamicTexture.getPixels().setPixelRGBA(j, i, ARGB.color((int) Math.min(alpha * 255, 255), black, black, black));
+                    this.dynamicTexture.getPixels().setPixel(j, i, ARGB.color((int) Math.min(alpha * 255, 255), black, black, black));
                 }
             }
         }
@@ -143,57 +132,15 @@ public class VoidBeingCloudParticle extends Particle {
         currentlyUsedTextures--;
     }
 
-    public void render(VertexConsumer vertexConsumer, Camera camera, float partialTick) {
-        if (this.requiresUpload) {
-            this.updateTexture();
-            this.requiresUpload = false;
-        }
-        Vec3 vec3 = camera.getPosition();
-        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - vec3.x());
-        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - vec3.y());
-        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - vec3.z());
-        Quaternionf quaternion;
-        if (this.roll == 0.0F) {
-            quaternion = camera.rotation();
-        } else {
-            quaternion = new Quaternionf(camera.rotation());
-            float f3 = Mth.lerp(partialTick, this.oRoll, this.roll);
-            quaternion.mul(Axis.ZP.rotation(f3));
-        }
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        VertexConsumer vertexConsumer1 = multibuffersource$buffersource.getBuffer(renderType);
-        PoseStack posestack = new PoseStack();
-        PoseStack.Pose posestack$pose = posestack.last();
-        Matrix3f matrix3f = posestack$pose.normal();
-        float zFightFix = 0;
-        Vector3f vector3f1 = new Vector3f(-1.0F, -1.0F, 0.0F);
-        vector3f1.rotate(quaternion);
-        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, zFightFix), new Vector3f(-1.0F, 1.0F, zFightFix), new Vector3f(1.0F, 1.0F, zFightFix), new Vector3f(1.0F, -1.0F, zFightFix)};
-        float f4 = size;
-
-        for (int i = 0; i < 4; ++i) {
-            Vector3f vector3f = avector3f[i].add(0, 0.2F * (float) Math.sin((age + partialTick) * 0.1F), 0);
-            vector3f.rotate(quaternion);
-            vector3f.mul(f4);
-            vector3f.add(f, f1, f2);
-        }
-        float f7 = 0;
-        float f8 = 1;
-        float f5 = 0;
-        float f6 = 1;
-        int j = 240;
-        int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
-        vertexConsumer1.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(packedColor).setUv(f8, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
-        vertexConsumer1.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(packedColor).setUv(f8, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
-        vertexConsumer1.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(packedColor).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
-        vertexConsumer1.addVertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(packedColor).setUv(f7, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
-
-        multibuffersource$buffersource.endBatch();
-    }
+    // TODO(26.2-render): camera-facing quad textured by the DynamicTexture used MultiBufferSource +
+    // the removed ACRenderTypes.getVoidBeingCloud render type and the removed
+    // Particle.render(VertexConsumer, Camera, float) hook (plus roll/rCol/alpha fields). The dynamic
+    // texture is still generated each tick (updateTexture); re-implement the quad draw + custom
+    // RenderType against the new ParticleGroup/ParticleGroupRenderState API.
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        return ParticleRenderType.NO_RENDER;
     }
 
     @OnlyIn(Dist.CLIENT)

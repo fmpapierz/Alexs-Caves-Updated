@@ -26,6 +26,11 @@ public class SeaPigRenderer extends MobRenderer<SeaPigEntity, LivingEntityRender
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE_INNARDS;
     }

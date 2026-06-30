@@ -36,7 +36,8 @@ public class TephraRenderer extends EntityRenderer<TephraEntity, EntityRenderSta
         //   A custom Tephra render state is needed to carry the lerped scale / glow amount.
     }
 
-    @Override
+    // TODO(26.2-render): EntityRenderer#getTextureLocation was removed in 26.2; texture is now bound via the
+    //   render type passed to the SubmitNodeCollector. Kept as a plain helper for the eventual render pass.
     public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }

@@ -17,6 +17,11 @@ public class TrilocarisRenderer extends MobRenderer<TrilocarisEntity, LivingEnti
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected float getFlipDegrees() {
         return 180.0F;
     }

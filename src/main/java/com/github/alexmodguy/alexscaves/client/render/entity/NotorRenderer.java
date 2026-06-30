@@ -4,7 +4,6 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.NotorModel;
 import com.github.alexmodguy.alexscaves.server.entity.living.NotorEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -29,6 +28,11 @@ public class NotorRenderer extends MobRenderer<NotorEntity, LivingEntityRenderSt
     public NotorRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new NotorModel(), 0.25F);
         this.addLayer(new NotorRenderer.LayerGlow());
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
     public boolean shouldRender(NotorEntity entity, Frustum camera, double x, double y, double z) {
@@ -59,7 +63,7 @@ public class NotorRenderer extends MobRenderer<NotorEntity, LivingEntityRenderSt
      * path depends on the removed Model#setupAnim(Entity)/renderToBuffer and render-state pipeline; it must be rebuilt
      * around EntityRenderState + SubmitNodeCollector. Kept as a no-op so call sites still compile.
      */
-    public static <E extends Entity> void renderEntityInHologram(E entityIn, double x, double y, double z, float yaw, float partialTicks, PoseStack matrixStack, MultiBufferSource bufferIn, int packedLight) {
+    public static <E extends Entity> void renderEntityInHologram(E entityIn, double x, double y, double z, float yaw, float partialTicks, PoseStack matrixStack, SubmitNodeCollector bufferIn, int packedLight) {
         // no-op stub
     }
 

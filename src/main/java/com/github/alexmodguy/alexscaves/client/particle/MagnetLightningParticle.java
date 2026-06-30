@@ -3,17 +3,11 @@ package com.github.alexmodguy.alexscaves.client.particle;
 import net.minecraft.util.RandomSource;
 import com.github.alexthe666.citadel.client.render.LightningBoltData;
 import com.github.alexthe666.citadel.client.render.LightningRender;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -85,24 +79,15 @@ public class MagnetLightningParticle extends Particle {
     }
 
 
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        Vec3 cameraPos = camera.position();
-        float x = (float) (Mth.lerp((double) partialTick, this.xo, this.x));
-        float y = (float) (Mth.lerp((double) partialTick, this.yo, this.y));
-        float z = (float) (Mth.lerp((double) partialTick, this.zo, this.z));
-        PoseStack posestack = new PoseStack();
-        posestack.pushPose();
-        posestack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-        posestack.translate(x, y, z);
-        lightningRender.render(partialTick, posestack, multibuffersource$buffersource);
-        multibuffersource$buffersource.endBatch();
-        posestack.popPose();
-    }
+    // TODO(26.2-render): original drew the Citadel LightningBolt via a custom
+    // render(VertexConsumer, Camera, float) override using MultiBufferSource + PoseStack. Both the
+    // particle render hook and MultiBufferSource were removed in 26.2 (particles render through
+    // ParticleGroupRenderState/SubmitNodeCollector now). The LightningRender/bolt data are still built
+    // and updated in the constructor; reattach the draw via the new submit pipeline when revisited.
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        return ParticleRenderType.NO_RENDER;
     }
 
     @OnlyIn(Dist.CLIENT)

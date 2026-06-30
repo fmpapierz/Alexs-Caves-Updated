@@ -47,7 +47,7 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
             return true;
         } else {
             for (PartEntity part : entity.getParts()) {
-                if (camera.isVisible(part.getBoundingBoxForCulling())) {
+                if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }
             }
@@ -72,7 +72,6 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
         return lightningRenderMap.get(uuid);
     }
 
-    @Override
     public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }

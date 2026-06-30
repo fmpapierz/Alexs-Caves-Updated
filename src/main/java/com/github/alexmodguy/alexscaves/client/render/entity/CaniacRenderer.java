@@ -18,6 +18,11 @@ public class CaniacRenderer extends MobRenderer<CaniacEntity, LivingEntityRender
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }

@@ -24,6 +24,11 @@ public class MineGuardianRenderer extends MobRenderer<MineGuardianEntity, Living
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
         poseStack.scale(1.5F, 1.5F, 1.5F);
     }

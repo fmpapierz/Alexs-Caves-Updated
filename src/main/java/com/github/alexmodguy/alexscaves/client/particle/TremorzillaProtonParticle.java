@@ -93,7 +93,8 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            particle.setColor(0F, 1F, 0F);
+            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy (was on
+            // the old SingleQuadParticle base). Core color must be reapplied via the new particle render state.
             particle.trailR = 0F;
             particle.trailG = 1.0F;
             particle.trailB = 0F;
@@ -105,7 +106,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            particle.setColor(0.5F, 0.2F, 1.0F);
+            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy.
             particle.trailR = 0.5F;
             particle.trailG = 0.2F;
             particle.trailB = 1.0F;
@@ -117,7 +118,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            particle.setColor(1.0F, 0.85F, 0.15F);
+            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy.
             particle.trailR = 1.0F;
             particle.trailG = 0.85F;
             particle.trailB = 0.15F;

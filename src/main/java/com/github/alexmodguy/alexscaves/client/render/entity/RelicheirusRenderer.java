@@ -21,6 +21,11 @@ public class RelicheirusRenderer extends MobRenderer<RelicheirusEntity, LivingEn
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
     }
 

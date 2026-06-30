@@ -15,6 +15,11 @@ public class VesperRenderer extends MobRenderer<VesperEntity, LivingEntityRender
         super(renderManagerIn, new VesperModel(), 0.35F);
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }

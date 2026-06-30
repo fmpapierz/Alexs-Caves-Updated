@@ -24,6 +24,11 @@ public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, LivingEn
     // entity.getBuriedProgress(partialTick) == 1.0F (unless sepia). Reapply via extractRenderState/shouldRenderLayers
     // and a custom render state in the runtime render pass.
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     @Nullable
     protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
         return sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : super.getRenderType(state, normal, translucent, outline);

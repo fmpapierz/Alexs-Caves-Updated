@@ -31,6 +31,11 @@ public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, Living
     }
 
     @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
+    @Override
     protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
         // TODO(26.2-render): was: if(mob.isElder()) scale(1.1F); model.setAlpha(1 - 0.9F*mob.getHideProgress(pt)).
         // Reapply using elder/hide-progress copied into a custom render state during the render pass.

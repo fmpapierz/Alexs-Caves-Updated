@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.client.model.CandyCaneHookModel;
 import com.github.alexmodguy.alexscaves.server.entity.item.CandyCaneHookEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+// TODO(26.2-render): MultiBufferSource removed in 26.2; licorice string must be re-submitted via SubmitNodeCollector.
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -70,28 +70,13 @@ public class CandyCaneHookRenderer extends EntityRenderer<CandyCaneHookEntity, E
     }
 
 
-    public void renderLicoriceString(CandyCaneHookEntity from, Vec3 fromVec, PoseStack poseStack, MultiBufferSource bufferSource, Vec3 to) {
-        poseStack.pushPose();
-        double d3 = fromVec.x;
-        double d4 = fromVec.y;
-        double d5 = fromVec.z;
-        poseStack.translate(d3, d4, d5);
-        float f = (float) (to.x - d3);
-        float f1 = (float) (to.y - d4);
-        float f2 = (float) (to.z - d5);
-        VertexConsumer vertexconsumer = bufferSource.getBuffer(RenderTypes.leash());
-        Matrix4f matrix4f = poseStack.last().pose();
-        BlockPos blockpos = BlockPos.containing(fromVec);
-        BlockPos blockpos1 = BlockPos.containing(to);
-        int i = from.level().getBrightness(LightLayer.BLOCK, blockpos);
-        int j = from.level().getBrightness(LightLayer.BLOCK, blockpos1);
-        int k = from.level().getBrightness(LightLayer.SKY, blockpos);
-        int l = from.level().getBrightness(LightLayer.SKY, blockpos1);
-        for (int i1 = 0; i1 <= 32; ++i1) {
-            float width = 0.07F - (i1 / 32F) * 0.035F;
-            addLicoriceStringVertexPair(vertexconsumer, matrix4f, f, f1, f2, i, j, k, l, 0.2F, width, width, width, i1);
-        }
-        poseStack.popPose();
+    // TODO(26.2-render): port the licorice string draw to the submit pipeline. The old path obtained a
+    // VertexConsumer from a MultiBufferSource (removed in 26.2) using RenderTypes.leash() and built a
+    // tapered, two-tone strand from the hook back to the player's hand via addLicoriceStringVertexPair(...).
+    // Reimplement against SubmitNodeCollector + the new leash render type. Signature kept entity/Vec3-based
+    // for the future caller; the VertexConsumer-based helper below is retained for that pass.
+    public void renderLicoriceString(CandyCaneHookEntity from, Vec3 fromVec, PoseStack poseStack, Vec3 to) {
+        // no-op until the submit-pipeline reimplementation lands
     }
 
     private static void addLicoriceStringVertexPair(VertexConsumer vertexConsumer, Matrix4f matrix4f, float x, float y, float z, int blockLightFrom, int blockLightTo, int skyLightFrom, int skyLightTo, float height, float yWidth, float xWidth, float zWidth, int vertIndex) {

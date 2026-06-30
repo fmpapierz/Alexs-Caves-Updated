@@ -42,6 +42,11 @@ public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, Li
         // Old: this.addLayer(new LicowitchPossessionLayer<>(this));
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state. Old logic chose a named texture by
         // entity.getName() (alex/carro/deno/gatetoh/holiday/pinky/plummet/vaky) else

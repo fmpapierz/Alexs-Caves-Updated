@@ -32,7 +32,7 @@ public class SubmarineSound extends AbstractTickableSoundInstance {
             this.y = (double)((float)this.submarine.getY());
             this.z = (double)((float)this.submarine.getZ());
             float f = submarine.getAcceleration();
-            if (f <= 0.1F || !this.submarine.isVehicle() || !this.submarine.isInWaterOrBubble()) {
+            if (f <= 0.1F || !this.submarine.isVehicle() || !this.submarine.isInWater()) { // TODO(26.2-render): isInWaterOrBubble removed, using isInWater
                 this.moveFade = Math.min(1F, this.moveFade + 0.1F);
             }else{
                 this.moveFade = Math.max(0F, this.moveFade - 0.25F);

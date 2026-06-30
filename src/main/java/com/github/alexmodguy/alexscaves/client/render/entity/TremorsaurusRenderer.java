@@ -25,6 +25,11 @@ public class TremorsaurusRenderer extends MobRenderer<TremorsaurusEntity, Living
 
     // TODO(26.2-render): original empty scale(entity, PoseStack, partialTick) override removed.
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     public Identifier getTextureLocation(LivingEntityRenderState state) {
         // TODO(26.2-render): pick texture from render state (was "princess" custom name -> PRINCESS, altSkin 1=retro, 2=tectonic).
         return TEXTURE;

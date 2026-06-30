@@ -8,7 +8,6 @@ import com.github.alexmodguy.alexscaves.server.entity.item.SugarStaffHexEntity;
 import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -42,15 +41,11 @@ public class SugarStaffHexRenderer extends EntityRenderer<SugarStaffHexEntity, E
         //   custom SugarStaffHex render state and re-submission through the SubmitNodeCollector pipeline.
     }
 
-    public static void renderHex(PoseStack poseStack, MultiBufferSource multiBufferSource, RenderType renderType, float alpha, float r, float g, float b){
-        PoseStack.Pose posestack$pose = poseStack.last();
-        Matrix4f matrix4f = posestack$pose.pose();
-        Matrix3f matrix3f = posestack$pose.normal();
-        VertexConsumer vertexconsumer = multiBufferSource.getBuffer(renderType);
-        vertex(vertexconsumer, matrix4f, matrix3f, 240, 0.0F, 0, 0, 1, alpha, r, g, b);
-        vertex(vertexconsumer, matrix4f, matrix3f, 240, 1.0F, 0, 1, 1, alpha, r, g, b);
-        vertex(vertexconsumer, matrix4f, matrix3f, 240, 1.0F, 1, 1, 0, alpha, r, g, b);
-        vertex(vertexconsumer, matrix4f, matrix3f, 240, 0.0F, 1, 0, 0, alpha, r, g, b);
+    // TODO(26.2-render): renderHex drew the rotating hex quad into a MultiBufferSource VertexConsumer.
+    //   MultiBufferSource was removed in 26.2; quads must now be submitted via SubmitNodeCollector. The vertex
+    //   layout (4 corners at y=0.01, NO_OVERLAY, light 240, up normal) is preserved in the vertex() helper below.
+    public static void renderHex(PoseStack poseStack, RenderType renderType, float alpha, float r, float g, float b){
+        // stubbed for compile-first; see TODO above.
     }
 
     private static void vertex(VertexConsumer vertexConsumer, Matrix4f matrix4f, Matrix3f matrix3f, int p_253829_, float x, int y, int u, int v, float alpha, float r, float g, float b) {

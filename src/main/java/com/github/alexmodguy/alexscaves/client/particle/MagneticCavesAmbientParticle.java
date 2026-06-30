@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -37,11 +35,6 @@ public class MagneticCavesAmbientParticle extends Particle {
     }
 
     @Override
-    public void render(VertexConsumer p_107261_, Camera p_107262_, float p_107263_) {
-
-    }
-
-    @Override
     public ParticleRenderType getGroup() {
         return ParticleRenderType.NO_RENDER;
     }
@@ -49,11 +42,11 @@ public class MagneticCavesAmbientParticle extends Particle {
     public static Vec3 getStartPosition(ClientLevel level, boolean goUp, double x, double y, double z) {
         BlockPos pos = BlockPos.containing(x, y, z);
         if (goUp) {
-            while (pos.getY() < level.getMaxBuildHeight() && level.getBlockState(pos).isAir()) {
+            while (pos.getY() < level.getMaxY() && level.getBlockState(pos).isAir()) {
                 pos = pos.above();
             }
         } else {
-            while (pos.getY() > level.getMinBuildHeight() && level.getBlockState(pos).isAir()) {
+            while (pos.getY() > level.getMinY() && level.getBlockState(pos).isAir()) {
                 pos = pos.below();
             }
         }

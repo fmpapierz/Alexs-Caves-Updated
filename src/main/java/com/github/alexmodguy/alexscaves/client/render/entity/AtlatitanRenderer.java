@@ -28,6 +28,11 @@ public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, LivingEntity
         this.addLayer(new AtlatitanRiderLayer(this));
     }
 
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
+    }
+
     @Nullable
     @Override
     protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
@@ -61,7 +66,8 @@ public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, LivingEntity
             return true;
         } else {
             for (PartEntity part : entity.getParts()) {
-                if (camera.isVisible(part.getBoundingBoxForCulling())) {
+                // TODO(26.2-render): getBoundingBoxForCulling() removed in 26.2; using getBoundingBox().
+                if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }
             }

@@ -6,17 +6,16 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.CaveInfoItem;
 import com.github.alexmodguy.alexscaves.server.message.SpelunkeryTableChangeMessage;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
@@ -27,7 +26,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.io.IOUtils;
-import org.joml.Matrix4f;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -38,7 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTableMenu> {
 
     protected static final Style GLYPH_FONT = Style.EMPTY
-            .withFont(Identifier.fromNamespaceAndPath("minecraft", "alt"));
+            .withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("minecraft", "alt")));
 
     public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/gui/spelunkery_table.png");
@@ -82,9 +80,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
     private Random random = new Random();
 
     public SpelunkeryTableScreen(SpelunkeryTableMenu menu, Inventory inventory, Component name) {
-        super(menu, inventory, name);
-        this.imageWidth = 208;
-        this.imageHeight = 256;
+        super(menu, inventory, name, 208, 256);
         this.titleLabelX = this.imageWidth / 2;
     }
 
@@ -100,64 +96,66 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         }
     }
 
-    public void render(GuiGraphics guiGraphics, int x, int y, float partialTick) {
-        this.renderBackground(guiGraphics, x, y, partialTick);
+    @Override
+    public void extractContents(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
         this.renderBg(guiGraphics, partialTick, x, y);
-        super.render(guiGraphics, x, y, partialTick);
+        super.extractContents(guiGraphics, x, y, partialTick);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
+        super.extractRenderState(guiGraphics, x, y, partialTick);
         this.renderMagnify(guiGraphics, partialTick);
         this.renderTooltip(guiGraphics, x, y);
         this.renderDescText(guiGraphics);
         this.renderTabletText(guiGraphics);
     }
 
-    private void renderDescText(GuiGraphics guiGraphics) {
+    private void renderDescText(GuiGraphicsExtractor guiGraphics) {
         int i = this.leftPos - 58;
         int j = this.topPos;
         if (invalidTablet) {
             Component badTablet = Component.translatable("alexscaves.container.spelunkery_table.bad_tablet");
-            guiGraphics.drawString(font, badTablet, leftPos + 105 - (font.width(badTablet) / 2), j + 60, 0X000000,
+            guiGraphics.text(font, badTablet, leftPos + 105 - (font.width(badTablet) / 2), j + 60, 0X000000,
                     false);
             // Invalid tablet display simplified for 1.21 - uses DataComponents instead of NBT
 
         } else if (targetWordButton != null && hasTablet() && hasPaper()) {
             Component find = Component.translatable("alexscaves.container.spelunkery_table.find");
             Component attempts = Component.translatable("alexscaves.container.spelunkery_table.attempts");
-            guiGraphics.drawString(font, find, i + 20 - (font.width(find) / 2), j + 20, 0X99876C, false);
-            guiGraphics.drawString(font, targetWordButton.getNormalText(),
+            guiGraphics.text(font, find, i + 20 - (font.width(find) / 2), j + 20, 0X99876C, false);
+            guiGraphics.text(font, targetWordButton.getNormalText(),
                     i + 20 - (font.width(targetWordButton.getNormalText()) / 2), j + 35, highlightColor, false);
-            guiGraphics.drawString(font, attempts, i + 20 - (font.width(attempts) / 2), j + 60, 0X99876C, false);
+            guiGraphics.text(font, attempts, i + 20 - (font.width(attempts) / 2), j + 60, 0X99876C, false);
             int tallySpace = 0;
             for (int tally = 1; tally <= attemptsLeft; tally++) {
                 if (tally % 5 == 0) {
-                    guiGraphics.blit(WIDGETS_TEXTURE, i + 10 + tallySpace - 22, j + 70, 3, 52, 27, 14);
+                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i + 10 + tallySpace - 22, j + 70, 3, 52, 27, 14, 256, 256);
                     tallySpace += 7;
                 } else {
-                    guiGraphics.blit(WIDGETS_TEXTURE, i + 10 + tallySpace, j + 70, 0, 52, 3, 14);
-                    guiGraphics.blit(WIDGETS_TEXTURE, i + 10 + tallySpace, j + 70, 0, 52, 3, 14);
+                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i + 10 + tallySpace, j + 70, 0, 52, 3, 14, 256, 256);
+                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i + 10 + tallySpace, j + 70, 0, 52, 3, 14, 256, 256);
                     tallySpace += 4;
                 }
             }
         }
     }
 
-    private void renderTabletText(GuiGraphics guiGraphics) {
+    private void renderTabletText(GuiGraphicsExtractor guiGraphics) {
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
         float x = getMagnifyPosX(partialTick);
         float y = getMagnifyPosY(partialTick);
         if (hasTablet()) {
-            guiGraphics.pose().pushPose();
-            for (Renderable renderable : renderables) {
-                if (renderable instanceof SpelunkeryTableWordButton tableWordButton) {
-                    tableWordButton.renderTranslationText(tickCount, highlightColor, guiGraphics, font, x + 5, x + 32,
-                            y + 6, y + 32);
-                }
+            guiGraphics.pose().pushMatrix();
+            for (SpelunkeryTableWordButton tableWordButton : wordButtons) {
+                tableWordButton.renderTranslationText(tickCount, highlightColor, guiGraphics, font, x + 5, x + 32,
+                        y + 6, y + 32);
             }
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
     }
 
-    @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (isFirstTimeUsing() && tutorialStep < 6) {
             int i = this.leftPos;
             int j = this.topPos;
@@ -175,7 +173,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                                     tabletName).withStyle(ChatFormatting.GRAY),
                             Component.translatable("alexscaves.container.spelunkery_table.slot_info_tablet_1")
                                     .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             } else if (tutorialStep == 1) {
                 exclaimX = 74;
@@ -187,7 +185,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                     List<Component> step1Tooltip = List.of(
                             Component.translatable("alexscaves.container.spelunkery_table.slot_info_paper", paperName)
                                     .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             } else if (tutorialStep == 2) {
                 exclaimX = 170;
@@ -197,7 +195,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                     List<Component> step1Tooltip = List
                             .of(Component.translatable("alexscaves.container.spelunkery_table.translate")
                                     .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             } else if (tutorialStep == 3) {
                 exclaimX = 185;
@@ -207,7 +205,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                     List<Component> step1Tooltip = List
                             .of(Component.translatable("alexscaves.container.spelunkery_table.glass")
                                     .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             } else if (tutorialStep == 4) {
                 exclaimX = -15;
@@ -217,7 +215,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                     List<Component> step1Tooltip = List
                             .of(Component.translatable("alexscaves.container.spelunkery_table.guess_name")
                                     .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             } else if (tutorialStep == 5) {
                 exclaimX = 35;
@@ -231,7 +229,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                             .translatable(toDoLevels == 1 ? "alexscaves.container.spelunkery_table.level"
                                     : "alexscaves.container.spelunkery_table.levels", toDoLevels, scrollName)
                             .withStyle(ChatFormatting.GRAY));
-                    guiGraphics.renderTooltip(font, step1Tooltip, Optional.empty(), mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             }
             guiGraphics.blit(WIDGETS_TEXTURE, i + exclaimX, j + exclaimY, tickCount % 20 < 10 ? 7 : 0, 70, 7, 16);

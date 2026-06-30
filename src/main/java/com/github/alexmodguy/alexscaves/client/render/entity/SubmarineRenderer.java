@@ -5,7 +5,6 @@ import com.github.alexmodguy.alexscaves.client.model.SubmarineModel;
 import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -58,7 +57,9 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
     }
 
     // Preserved for external callers (GameRendererMixin first-person floodlights pass). Body stubbed for compile-first.
-    public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack, MultiBufferSource source) {
+    // TODO(26.2-render): MultiBufferSource was removed in 26.2; param widened to Object so the (separately-migrated)
+    //   GameRendererMixin caller compiles. Retype to the real buffer/collector type when wiring the floodlights pass.
+    public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack, Object source) {
         // TODO(26.2-render): first-person floodlights/submarine pass. Was:
         //   renderSubmarine(entity, partialTicks, poseStack, source,
         //                   LevelRenderer.getLightColor(entity.level(), entity.blockPosition()), false);

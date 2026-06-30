@@ -1,22 +1,12 @@
 package com.github.alexmodguy.alexscaves.client.gui.book.widget;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
-import com.github.alexthe666.citadel.recipe.SpecialRecipeInGuideBook;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.core.NonNullList;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-
-import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class CraftingRecipeWidget extends BookWidget {
 
@@ -43,118 +33,29 @@ public class CraftingRecipeWidget extends BookWidget {
         this.sepia = sepia;
     }
 
-    public void render(PoseStack poseStack, MultiBufferSource.BufferSource bufferSource, float partialTicks, boolean onFlippingPage) {
+    public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTicks, boolean onFlippingPage) {
         if (recipe == null && recipeId != null) {
             recipe = getRecipeByName(recipeId);
             if(recipe instanceof AbstractCookingRecipe){
                 smelting = true;
             }
         }
-        if(recipe != null){
-            float itemScale = 16.0F;
-            float playerTicks = Minecraft.getInstance().player.tickCount;
-            VertexConsumer vertexconsumer = bufferSource.getBuffer(ACRenderTypes.getBookWidget(smelting ? SMELTING_GRID_TEXTURE : CRAFTING_GRID_TEXTURE, sepia));
-            poseStack.pushPose();
-            poseStack.translate(getX(), getY(), 0);
-            poseStack.scale(getScale(), getScale(), 1);
-            poseStack.pushPose();
-            poseStack.scale(1.5F, 1.5F, 1);
-            PoseStack.Pose posestack$pose = poseStack.last();
-            Matrix4f matrix4f = posestack$pose.pose();
-            Matrix3f matrix3f = posestack$pose.normal();
-            float scaledU1 = 55 / (float)GRID_TEXTURE_SIZE;
-            float scaledV1 = 37 / (float)GRID_TEXTURE_SIZE;
-            float texWidth = 55 / 2F;
-            float texHeight = 37 / 2F;
-            vertexconsumer.addVertex(matrix4f, -texWidth, -texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, 1.0F).setUv(0, 0).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, texWidth, -texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, 1.0F).setUv(scaledU1, 0).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, texWidth, texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, 1.0F).setUv(scaledU1, scaledV1).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, -texWidth, texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, 1.0F).setUv(0, scaledV1).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
-            poseStack.popPose();
-
-
-            if(smelting){
-                poseStack.pushPose();
-                poseStack.translate(43, -15, 0);
-                poseStack.scale(1.35F, 1.35F, 1);
-                ItemWidget.renderItem(recipe.getResultItem(Minecraft.getInstance().level.registryAccess()), poseStack, bufferSource, sepia, itemScale * 1.25F);
-                poseStack.popPose();
-
-                Ingredient ing = (Ingredient) recipe.getIngredients().get(0);
-                ItemStack stack = ItemStack.EMPTY;
-                if (!ing.isEmpty()) {
-                    if (ing.getItems().length > 1) {
-                        int currentIndex = (int) ((playerTicks / 20F) % ing.getItems().length);
-                        stack = ing.getItems()[currentIndex];
-                    } else {
-                        stack = ing.getItems()[0];
-                    }
-                }
-
-                poseStack.pushPose();
-                poseStack.translate(-27.5F, -12.5F, 0);
-                ItemWidget.renderItem(stack, poseStack, bufferSource, sepia, itemScale);
-                poseStack.popPose();
-
-            }else{
-                poseStack.pushPose();
-                poseStack.translate(57, 2, 0);
-                poseStack.scale(1.35F, 1.35F, 1);
-                ItemWidget.renderItem(recipe.getResultItem(Minecraft.getInstance().level.registryAccess()), poseStack, bufferSource, sepia, itemScale * 1.25F);
-                poseStack.popPose();
-
-                NonNullList<Ingredient> ingredients = recipe instanceof SpecialRecipeInGuideBook ? ((SpecialRecipeInGuideBook)recipe).getDisplayIngredients() : recipe.getIngredients();
-                NonNullList<ItemStack> displayedStacks = NonNullList.create();
-                int width = 3;
-                int height = 3;
-                if(recipe instanceof ShapedRecipe shapedRecipe){
-                    width = shapedRecipe.getWidth();
-                    height = shapedRecipe.getHeight();
-                }
-                int renderY = 0;
-                int renderX = 0;
-                for (int i = 0; i < ingredients.size(); i++) {
-                    Ingredient ing =  ingredients.get(i);
-                    ItemStack stack = ItemStack.EMPTY;
-                    if (!ing.isEmpty()) {
-                        if (ing.getItems().length > 1) {
-                            int currentIndex = (int) ((playerTicks / 20F) % ing.getItems().length);
-                            stack = ing.getItems()[currentIndex];
-                        } else {
-                            stack = ing.getItems()[0];
-                        }
-                    }
-                    if(i % width == 0){
-                        if(i != 0){
-                            renderY++;
-                        }
-                        renderX = 0;
-                    }else{
-                        renderX++;
-                    }
-                    if (!stack.isEmpty()) {
-                        poseStack.pushPose();
-                        poseStack.translate(-33 + renderX * 18.75F, -18.5F + renderY * 19.5F, 0);
-                        ItemWidget.renderItem(stack, poseStack, bufferSource, sepia, itemScale);
-                        poseStack.popPose();
-                    }
-                    displayedStacks.add(i, stack);
-                }
-            }
-            poseStack.popPose();
-        }
+        // TODO(26.2-render): full recipe-grid draw + item rendering rewrite required for 26.2.
+        //  - MultiBufferSource/VertexConsumer quad path removed: submit the grid texture
+        //    (smelting ? SMELTING_GRID_TEXTURE : CRAFTING_GRID_TEXTURE via ACRenderTypes.getBookWidget(..., sepia))
+        //    as a 55x37 quad on a 64px atlas through SubmitNodeCollector, scaled by getScale()*1.5.
+        //  - Recipe API changed: Recipe#getResultItem(RegistryAccess), Recipe#getIngredients(), Ingredient#getItems()/#isEmpty()
+        //    and ShapedRecipe#getWidth/getHeight are gone/reshaped in 1.21.x; result/display ingredients now come from
+        //    Recipe#display() / RecipeDisplay placement info. Citadel's SpecialRecipeInGuideBook#getDisplayIngredients path
+        //    also needs re-confirming. Re-derive the result stack + the (animated, cycling) ingredient stacks per grid cell.
+        //  - Item draw delegated to ItemWidget.renderItem(stack, poseStack, submitNodeCollector, sepia, scale) (also stubbed).
+        //    Layout preserved in git: result at (57,2)/(43,-15 smelting) scaled 1.35; inputs at -33+col*18.75, -18.5+row*19.5.
     }
 
+    // TODO(26.2-render): Minecraft#level no longer exposes getRecipeManager(); recipes are accessed via Level#recipeAccess()
+    // (RecipeAccess) and RecipeManager#byKey now takes a ResourceKey<Recipe<?>>, not an Identifier. On the client the full
+    // recipe set may not be queryable the same way — re-derive via the client recipe book / RecipeAccess. Stubbed for COMPILE-FIRST.
     private Recipe getRecipeByName(String registryName) {
-        try {
-            RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-            var holder = manager.byKey(Identifier.parse(registryName));
-            if (holder.isPresent()) {
-                return holder.get().value();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         return null;
     }
 }

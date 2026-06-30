@@ -3,17 +3,11 @@ package com.github.alexmodguy.alexscaves.client.particle;
 import net.minecraft.util.RandomSource;
 import com.github.alexthe666.citadel.client.render.LightningBoltData;
 import com.github.alexthe666.citadel.client.render.LightningRender;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -71,24 +65,13 @@ public class TeslaBulbLightningParticle extends Particle {
     }
 
 
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        Vec3 cameraPos = camera.getPosition();
-        float x = (float) (Mth.lerp((double) partialTick, this.xo, this.x));
-        float y = (float) (Mth.lerp((double) partialTick, this.yo, this.y));
-        float z = (float) (Mth.lerp((double) partialTick, this.zo, this.z));
-        PoseStack posestack = new PoseStack();
-        posestack.pushPose();
-        posestack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-        posestack.translate(x, y, z);
-        lightningRender.render(partialTick, posestack, multibuffersource$buffersource);
-        multibuffersource$buffersource.endBatch();
-        posestack.popPose();
-    }
-
+    // TODO(26.2-render): custom LightningRender draw used MultiBufferSource + the removed
+    // Particle.render(VertexConsumer, Camera, float) hook. Both are gone in 26.2; rendering now goes
+    // through ParticleGroup/ParticleGroupRenderState registered with the ParticleEngine. Bolt
+    // physics/lifetime preserved; re-implement the draw against the new particle render API.
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        return ParticleRenderType.NO_RENDER;
     }
 
     @OnlyIn(Dist.CLIENT)

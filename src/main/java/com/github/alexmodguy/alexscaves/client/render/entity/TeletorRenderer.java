@@ -9,7 +9,6 @@ import com.github.alexthe666.citadel.client.render.LightningBoltData;
 import com.github.alexthe666.citadel.client.render.LightningRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -43,6 +42,11 @@ public class TeletorRenderer extends MobRenderer<TeletorEntity, LivingEntityRend
     public TeletorRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new TeletorModel(), 0.5F);
         this.addLayer(new LayerGlow());
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
     @Override

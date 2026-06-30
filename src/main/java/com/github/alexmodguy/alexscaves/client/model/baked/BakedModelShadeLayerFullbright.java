@@ -1,49 +1,19 @@
 package com.github.alexmodguy.alexscaves.client.model.baked;
 
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.BakedModelWrapper;
-import net.neoforged.neoforge.model.data.ModelData;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
 
-import java.util.ArrayList;
-import java.util.List;
+// TODO(26.2-render): The 1.21.1 baked-model API (BakedModelWrapper / getQuads(...) returning
+// List<BakedQuad>, BakedQuad.isShade(), per-vertex lightmap packing at index 6) was removed in 26.2.
+// Block models are now BlockStateModel + BlockStateModelPart collected via collectParts(...).
+// This class previously rewrote each non-shaded quad's lightmap to full brightness (0x00F000F0) to
+// make emissive block models glow. That per-quad fullbright rewrite must be reimplemented against the
+// new BlockStateModelPart / QuadCollection pipeline. For now this is a transparent delegate so the
+// emissive-block-models config path still compiles; the actual fullbright effect is disabled.
+public class BakedModelShadeLayerFullbright extends DelegateBlockStateModel {
 
-public class BakedModelShadeLayerFullbright extends BakedModelWrapper {
-
-    public BakedModelShadeLayerFullbright(BakedModel originalModel) {
+    public BakedModelShadeLayerFullbright(BlockStateModel originalModel) {
         super(originalModel);
-    }
-
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, @NotNull RandomSource rand, @NotNull ModelData extraData, @Nullable RenderType renderType) {
-        if (state == null) {
-            return originalModel.getQuads(state, side, rand, extraData, renderType);
-        }
-        return transformUnshadedQuad(originalModel.getQuads(state, side, rand, extraData, renderType));
-    }
-
-    private static List<BakedQuad> transformUnshadedQuad(List<BakedQuad> oldQuads) {
-        List<BakedQuad> quads = new ArrayList<>(oldQuads);
-        if (!quads.isEmpty()) {
-            quads.replaceAll(quad -> quad.isShade() ? quad : setFullbright(quad));
-        }
-        return quads;
-    }
-
-    private static BakedQuad setFullbright(BakedQuad quad) {
-        int[] vertexData = quad.getVertices().clone();
-        int step = vertexData.length / 4;
-
-        vertexData[6] = 0x00F000F0;
-        vertexData[6 + step] = 0x00F000F0;
-        vertexData[6 + 2 * step] = 0x00F000F0;
-        vertexData[6 + 3 * step] = 0x00F000F0;
-        return new BakedQuad(vertexData, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
+        // TODO(26.2-render): apply fullbright lightmap transform to delegate's parts
     }
 }
