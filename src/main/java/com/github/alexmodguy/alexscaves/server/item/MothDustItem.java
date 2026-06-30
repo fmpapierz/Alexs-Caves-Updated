@@ -20,8 +20,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class MothDustItem extends Item {
 
-    public MothDustItem() {
-        super(new Item.Properties());
+    public MothDustItem(Item.Properties properties) {
+        super(properties);
     }
 
     public ItemUseAnimation getUseAnimation(ItemStack stack) {

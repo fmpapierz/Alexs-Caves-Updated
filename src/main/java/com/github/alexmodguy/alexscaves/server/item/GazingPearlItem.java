@@ -23,8 +23,8 @@ import java.util.function.Consumer;
 
 public class GazingPearlItem extends Item {
 
-    public GazingPearlItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public GazingPearlItem(Item.Properties properties) {
+        super(properties.stacksTo(1).rarity(Rarity.UNCOMMON));
     }
 
     public static int getPearlColor(ItemStack stack) {

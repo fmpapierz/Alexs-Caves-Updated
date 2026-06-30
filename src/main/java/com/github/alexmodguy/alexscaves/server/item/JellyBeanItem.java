@@ -28,8 +28,8 @@ import java.util.List;
 
 public class JellyBeanItem extends PotionItem {
 
-    public JellyBeanItem() {
-        super(new Item.Properties().food(ACFoods.JELLY_BEAN).stacksTo(16));
+    public JellyBeanItem(Item.Properties properties) {
+        super(properties.food(ACFoods.JELLY_BEAN).stacksTo(16));
     }
 
     public static int getBeanColor(ItemStack stack) {

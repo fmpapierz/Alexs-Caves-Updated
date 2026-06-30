@@ -29,8 +29,8 @@ import java.util.function.Consumer;
 
 public class ResistorShieldItem extends ShieldItem {
 
-    public ResistorShieldItem() {
-        super(new Item.Properties().stacksTo(1).durability(1000).rarity(Rarity.UNCOMMON));
+    public ResistorShieldItem(Item.Properties properties) {
+        super(properties.stacksTo(1).durability(1000).rarity(Rarity.UNCOMMON));
     }
 
     public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {

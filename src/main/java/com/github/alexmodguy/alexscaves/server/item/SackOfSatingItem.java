@@ -25,8 +25,8 @@ import java.util.Optional;
 
 public class SackOfSatingItem extends Item {
 
-    public SackOfSatingItem() {
-        super(new Item.Properties().stacksTo(1).rarity(ACItemRegistry.getRaritySweet()));
+    public SackOfSatingItem(Item.Properties properties) {
+        super(properties.stacksTo(1).rarity(ACItemRegistry.getRaritySweet()));
     }
 
     public static int getHunger(ItemStack itemStack) {

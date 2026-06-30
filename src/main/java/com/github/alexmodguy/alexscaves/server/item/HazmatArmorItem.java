@@ -15,8 +15,8 @@ public class HazmatArmorItem extends Item {
     private final ACArmorMaterial acMaterial;
     private final ArmorType armorType;
 
-    public HazmatArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
-        super(new Properties().humanoidArmor(armorMaterial.getHolder().value(), slot).durability(armorMaterial.getDurabilityForType(slot)));
+    public HazmatArmorItem(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(properties.humanoidArmor(armorMaterial.getHolder().value(), slot).durability(armorMaterial.getDurabilityForType(slot)));
         this.acMaterial = armorMaterial;
         this.armorType = slot;
     }

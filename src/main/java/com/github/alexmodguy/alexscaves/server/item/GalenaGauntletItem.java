@@ -28,8 +28,8 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 
 public class GalenaGauntletItem extends Item {
-    public GalenaGauntletItem() {
-        super(new Item.Properties().stacksTo(1).durability(400).rarity(Rarity.UNCOMMON));
+    public GalenaGauntletItem(Item.Properties properties) {
+        super(properties.stacksTo(1).durability(400).rarity(Rarity.UNCOMMON));
     }
 
     public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {

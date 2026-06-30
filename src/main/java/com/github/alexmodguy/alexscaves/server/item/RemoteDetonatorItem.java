@@ -45,8 +45,8 @@ public class RemoteDetonatorItem extends Item {
     public static final TicketController TICKET_CONTROLLER = new TicketController(
             Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "remote_detonator"));
 
-    public RemoteDetonatorItem() {
-        super(new Item.Properties().stacksTo(1));
+    public RemoteDetonatorItem(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     public static boolean isActive(ItemStack itemStack) {

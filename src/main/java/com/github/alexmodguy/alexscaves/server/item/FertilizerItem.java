@@ -14,8 +14,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class FertilizerItem extends Item {
 
-    public FertilizerItem() {
-        super(new Item.Properties());
+    public FertilizerItem(Item.Properties properties) {
+        super(properties);
     }
 
     public InteractionResult useOn(UseOnContext context) {

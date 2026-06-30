@@ -10,8 +10,8 @@ public class PrimordialArmorItem extends Item {
     private final ACArmorMaterial acMaterial;
     private final ArmorType armorType;
 
-    public PrimordialArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
-        super(new Properties().humanoidArmor(armorMaterial.getHolder().value(), slot).durability(armorMaterial.getDurabilityForType(slot)));
+    public PrimordialArmorItem(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(properties.humanoidArmor(armorMaterial.getHolder().value(), slot).durability(armorMaterial.getDurabilityForType(slot)));
         this.acMaterial = armorMaterial;
         this.armorType = slot;
     }

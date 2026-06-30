@@ -11,8 +11,8 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 
 public class SeekingArrowItem extends ArrowItem {
-    public SeekingArrowItem() {
-        super(new Item.Properties());
+    public SeekingArrowItem(Item.Properties properties) {
+        super(properties);
     }
 
     @Override

@@ -33,8 +33,8 @@ public class ShotGumItem extends Item implements UpdatesStackTags, AlwaysCombina
     };
     public static final int MAX_AMMO = 4;
 
-    public ShotGumItem() {
-        super(new Item.Properties().stacksTo(1));
+    public ShotGumItem(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {

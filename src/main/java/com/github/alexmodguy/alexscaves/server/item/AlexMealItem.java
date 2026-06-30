@@ -10,8 +10,8 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import java.util.function.Consumer;
 
 public class AlexMealItem extends ACBowlFoodItem {
-    public AlexMealItem() {
-        super(new Item.Properties().food(ACFoods.ALEX_MEAL, ACFoods.ALEX_MEAL_CONSUMABLE).rarity(ACItemRegistry.getRarityRainbow()).stacksTo(1));
+    public AlexMealItem(Item.Properties properties) {
+        super(properties.food(ACFoods.ALEX_MEAL, ACFoods.ALEX_MEAL_CONSUMABLE).rarity(ACItemRegistry.getRarityRainbow()).stacksTo(1));
     }
 
     @Override

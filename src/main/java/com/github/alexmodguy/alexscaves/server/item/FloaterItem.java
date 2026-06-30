@@ -11,8 +11,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public class FloaterItem extends Item {
-    public FloaterItem() {
-        super(new Item.Properties());
+    public FloaterItem(Item.Properties properties) {
+        super(properties);
     }
 
     public InteractionResult use(Level level, Player player, InteractionHand hand) {

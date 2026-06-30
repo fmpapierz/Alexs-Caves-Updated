@@ -27,8 +27,8 @@ public class NeodymiumPillarBlock extends Block {
     public static final BooleanProperty TOP = BooleanProperty.create("top");
     public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
-    public NeodymiumPillarBlock(boolean azure) {
-        super(Properties.of().mapColor(DyeColor.WHITE).requiresCorrectToolForDrops().strength(2F, 6.0F).sound(ACSoundTypes.NEODYMIUM).lightLevel((i) -> 2).emissiveRendering((state) -> true));
+    public NeodymiumPillarBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties properties, boolean azure) {
+        super(properties.mapColor(DyeColor.WHITE).requiresCorrectToolForDrops().strength(2F, 6.0F).sound(ACSoundTypes.NEODYMIUM).lightLevel((i) -> 2).emissiveRendering((state) -> true));
         this.registerDefaultState(this.defaultBlockState().setValue(TOP, Boolean.valueOf(true)).setValue(FACING, Direction.UP));
         this.azure = azure;
     }

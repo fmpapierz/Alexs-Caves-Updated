@@ -25,8 +25,8 @@ public class MarineSnowItem extends Item {
 
     private static Map<Block, Block> GROWS_INTERACTIONS;
     private static Map<Block, ItemStack> DUPLICATES_INTERACTIONS;
-    public MarineSnowItem() {
-        super(new Item.Properties());
+    public MarineSnowItem(Item.Properties properties) {
+        super(properties);
     }
 
     @Override

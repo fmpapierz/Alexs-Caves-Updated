@@ -28,8 +28,8 @@ import java.util.List;
 
 public class BiomeTreatItem extends CaveInfoItem {
 
-    public BiomeTreatItem() {
-        super(new Item.Properties().stacksTo(1).food(ACFoods.BIOME_TREAT), false);
+    public BiomeTreatItem(Item.Properties properties) {
+        super(properties.stacksTo(1).food(ACFoods.BIOME_TREAT), false);
     }
 
     @Override

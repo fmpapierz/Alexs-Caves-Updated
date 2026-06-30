@@ -10,8 +10,8 @@ import net.minecraft.world.level.Level;
 import javax.annotation.Nullable;
 
 public class BurrowingArrowItem extends ArrowItem {
-    public BurrowingArrowItem() {
-        super(new Properties());
+    public BurrowingArrowItem(net.minecraft.world.item.Item.Properties properties) {
+        super(properties);
     }
 
     @Override

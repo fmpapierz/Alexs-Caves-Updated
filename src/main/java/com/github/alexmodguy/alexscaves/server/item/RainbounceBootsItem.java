@@ -15,8 +15,8 @@ public class RainbounceBootsItem extends Item implements CustomArmorPostRender {
 
     private final ACArmorMaterial acMaterial;
 
-    public RainbounceBootsItem(ACArmorMaterial rainbounceArmorMaterial) {
-        super(new Properties()
+    public RainbounceBootsItem(Item.Properties properties, ACArmorMaterial rainbounceArmorMaterial) {
+        super(properties
                 .humanoidArmor(rainbounceArmorMaterial.getHolder().value(), ArmorType.BOOTS)
                 .durability(rainbounceArmorMaterial.getDurabilityForType(ArmorType.BOOTS)));
         this.acMaterial = rainbounceArmorMaterial;

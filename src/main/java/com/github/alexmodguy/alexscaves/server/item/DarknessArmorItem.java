@@ -27,8 +27,8 @@ public class DarknessArmorItem extends Item implements CustomArmorPostRender, Ke
     private final ACArmorMaterial acMaterial;
     private final ArmorType armorType;
 
-    public DarknessArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
-        super(new Properties()
+    public DarknessArmorItem(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(properties
                 .humanoidArmor(armorMaterial.getHolder().value(), slot)
                 .durability(armorMaterial.getDurabilityForType(slot))
                 .rarity(ACItemRegistry.getRarityDemonic()));

@@ -18,8 +18,8 @@ import net.minecraft.world.level.Level;
 import java.util.function.Consumer;
 
 public class CaveBookItem extends Item {
-    public CaveBookItem() {
-        super(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    public CaveBookItem(Item.Properties properties) {
+        super(properties.stacksTo(1).rarity(Rarity.UNCOMMON));
     }
 
     public InteractionResult use(Level worldIn, Player playerIn, InteractionHand handIn) {

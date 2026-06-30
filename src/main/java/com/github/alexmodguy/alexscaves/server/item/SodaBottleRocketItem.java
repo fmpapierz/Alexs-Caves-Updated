@@ -13,8 +13,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class SodaBottleRocketItem extends Item {
 
-    public SodaBottleRocketItem() {
-        super(new Item.Properties());
+    public SodaBottleRocketItem(Item.Properties properties) {
+        super(properties);
     }
 
     public InteractionResult useOn(UseOnContext context) {

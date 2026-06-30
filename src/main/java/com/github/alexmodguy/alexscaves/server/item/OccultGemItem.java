@@ -43,8 +43,8 @@ public class OccultGemItem extends Item {
     public static final TicketController TICKET_CONTROLLER = new TicketController(
             Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "occult_gem"));
 
-    public OccultGemItem() {
-        super(new Properties());
+    public OccultGemItem(Item.Properties properties) {
+        super(properties);
     }
 
     public static boolean isActive(ItemStack itemStack) {

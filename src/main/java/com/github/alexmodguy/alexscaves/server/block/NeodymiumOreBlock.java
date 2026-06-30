@@ -14,8 +14,8 @@ public class NeodymiumOreBlock extends Block {
 
     private boolean azure;
 
-    public NeodymiumOreBlock(boolean azure) {
-        super(BlockBehaviour.Properties.of().mapColor(DyeColor.WHITE).requiresCorrectToolForDrops().strength(3.5F, 10.0F).sound(ACSoundTypes.NEODYMIUM).lightLevel((i) -> 3).emissiveRendering((state) -> true));
+    public NeodymiumOreBlock(BlockBehaviour.Properties properties, boolean azure) {
+        super(properties.mapColor(DyeColor.WHITE).requiresCorrectToolForDrops().strength(3.5F, 10.0F).sound(ACSoundTypes.NEODYMIUM).lightLevel((i) -> 3).emissiveRendering((state) -> true));
         this.azure = azure;
     }
 

@@ -26,8 +26,8 @@ import java.util.UUID;
 
 public class CandyCaneHookItem extends Item {
 
-    public CandyCaneHookItem() {
-        super(new Item.Properties().durability(200));
+    public CandyCaneHookItem(Item.Properties properties) {
+        super(properties.durability(200));
     }
 
     public InteractionResult use(Level level, Player player, InteractionHand hand) {

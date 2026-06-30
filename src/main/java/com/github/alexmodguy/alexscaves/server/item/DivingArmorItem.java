@@ -14,8 +14,8 @@ public class DivingArmorItem extends Item {
     private final ACArmorMaterial acMaterial;
     private final ArmorType armorType;
 
-    public DivingArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
-        super(new Properties()
+    public DivingArmorItem(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(properties
                 .humanoidArmor(armorMaterial.getHolder().value(), slot)
                 .durability(armorMaterial.getDurabilityForType(slot))
                 .attributes(createDivingAttributes(armorMaterial, slot)));

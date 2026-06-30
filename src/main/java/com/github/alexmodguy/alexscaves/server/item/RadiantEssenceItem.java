@@ -16,8 +16,8 @@ import java.util.function.Consumer;
 
 public class RadiantEssenceItem extends Item {
 
-    public RadiantEssenceItem() {
-        super(new Item.Properties().rarity(ACItemRegistry.getRarityRainbow()));
+    public RadiantEssenceItem(Item.Properties properties) {
+        super(properties.rarity(ACItemRegistry.getRarityRainbow()));
     }
 
     @Override

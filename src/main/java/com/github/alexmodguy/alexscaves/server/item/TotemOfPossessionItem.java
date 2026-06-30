@@ -50,8 +50,8 @@ import java.util.function.Consumer;
 
 public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
 
-    public TotemOfPossessionItem() {
-        super(new Item.Properties().durability(1000).rarity(Rarity.UNCOMMON).attributes(createAttributes()));
+    public TotemOfPossessionItem(Item.Properties properties) {
+        super(properties.durability(1000).rarity(Rarity.UNCOMMON).attributes(createAttributes()));
     }
 
     public static ItemAttributeModifiers createAttributes() {

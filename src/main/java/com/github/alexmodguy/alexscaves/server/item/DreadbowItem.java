@@ -41,8 +41,8 @@ import java.util.function.Predicate;
 
 public class DreadbowItem extends ProjectileWeaponItem implements UpdatesStackTags {
 
-    public DreadbowItem() {
-        super(new Item.Properties().rarity(ACItemRegistry.getRarityDemonic()).durability(500));
+    public DreadbowItem(Item.Properties properties) {
+        super(properties.rarity(ACItemRegistry.getRarityDemonic()).durability(500));
     }
 
     // Helper methods for custom data

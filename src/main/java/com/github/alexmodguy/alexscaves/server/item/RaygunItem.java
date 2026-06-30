@@ -53,8 +53,8 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
         return stack.getItem() == ACBlockRegistry.URANIUM_ROD.get().asItem();
     };
 
-    public RaygunItem() {
-        super(new Item.Properties().stacksTo(1));
+    public RaygunItem(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     public static boolean hasCharge(ItemStack stack) {
