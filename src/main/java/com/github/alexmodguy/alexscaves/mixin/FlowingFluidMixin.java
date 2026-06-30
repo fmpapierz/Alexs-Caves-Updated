@@ -19,23 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(FlowingFluid.class)
 public abstract class FlowingFluidMixin extends Fluid {
 
-    // TODO(26.2-runtime): re-anchor "does not flow into waterloggable blocks" — FlowingFluid#canHoldFluid is now
-    // private STATIC in 26.2 (was an instance method), so this instance handler using this.is(tag) can no longer
-    // bind to it. The spreadTo HEAD injection below still enforces the no-flow behavior at the actual placement
-    // site, so this injection is made optional. Re-anchor onto a static call site (or the new spread gating in
-    // FlowingFluid#getNewLiquid / canMaybePassThrough) if finer-grained control is needed later.
-    @Inject(
-            method = {"Lnet/minecraft/world/level/material/FlowingFluid;canHoldFluid(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/Fluid;)Z"},
-            cancellable = true,
-            remap = true,
-            at = @At(value = "HEAD"),
-            require = 0
-    )
-    public void ac_canHoldFluid(BlockGetter blockGetter, BlockPos blockPos, BlockState blockState, Fluid fluid, CallbackInfoReturnable<Boolean> cir) {
-        if (blockState.getBlock() instanceof LiquidBlockContainer && this.is(ACTagRegistry.DOES_NOT_FLOW_INTO_WATERLOGGABLE_BLOCKS)) {
-            cir.setReturnValue(false);
-        }
-    }
+    // TODO(26.2-runtime): "does not flow into waterloggable blocks" — FlowingFluid#canHoldFluid became private STATIC
+    // in 26.2, so a non-static instance handler cannot inject into it (static/non-static mismatch is fatal even with
+    // require=0). The injection is REMOVED; the spreadTo HEAD injection below still enforces the no-flow behavior at
+    // the actual placement site. Re-add via a static call-site anchor if finer control is needed later.
 
     @Inject(
             method = {"Lnet/minecraft/world/level/material/FlowingFluid;spreadTo(Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/material/FluidState;)V"},
