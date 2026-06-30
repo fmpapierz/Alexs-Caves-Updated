@@ -25,18 +25,18 @@ public class GingerbreadArmorItem extends Item {
     private final ACArmorMaterial acMaterial;
     private final ArmorType armorType;
 
-    public GingerbreadArmorItem(ACArmorMaterial armorMaterial, ArmorType slot) {
-        super(buildProperties(armorMaterial, slot));
+    public GingerbreadArmorItem(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
+        super(buildProperties(properties, armorMaterial, slot));
         this.acMaterial = armorMaterial;
         this.armorType = slot;
         this.defaultItemAttributes = createGingerbreadAttributes(armorMaterial, slot, MIN_SPEED_BOOST);
     }
 
-    private static Item.Properties buildProperties(ACArmorMaterial armorMaterial, ArmorType slot) {
+    private static Item.Properties buildProperties(Item.Properties properties, ACArmorMaterial armorMaterial, ArmorType slot) {
         ArmorMaterial material = armorMaterial.getHolder().value();
         // Mirror Item.Properties#humanoidArmor but WITHOUT baking the attributes component,
         // so that getDefaultAttributeModifiers(ItemStack) is consulted for durability-dependent speed.
-        return new Properties()
+        return properties
                 .durability(armorMaterial.getDurabilityForType(slot))
                 .enchantable(material.enchantmentValue())
                 .component(DataComponents.EQUIPPABLE, Equippable.builder(slot.getSlot()).setEquipSound(material.equipSound()).setAsset(material.assetId()).build())

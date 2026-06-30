@@ -11,9 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ToolMaterial;
 
 public class DesolateDaggerItem extends Item {
-    public DesolateDaggerItem() {
+    public DesolateDaggerItem(Item.Properties properties) {
         // ToolMaterial.DIAMOND attackDamageBonus is 3.0; baseline 1.0 => total 4 attack damage, -2 attack speed.
-        super((new Item.Properties()).sword(ToolMaterial.DIAMOND, 1.0F, -2.0F).durability(360).rarity(ACItemRegistry.getRarityDemonic()));
+        super(properties.sword(ToolMaterial.DIAMOND, 1.0F, -2.0F).durability(360).rarity(ACItemRegistry.getRarityDemonic()));
     }
 
     @Override

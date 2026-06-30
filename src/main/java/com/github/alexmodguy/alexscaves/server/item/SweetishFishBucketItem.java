@@ -21,8 +21,8 @@ public class SweetishFishBucketItem extends ModFishBucketItem{
 
     private final GummyColors color;
 
-    public SweetishFishBucketItem(GummyColors color) {
-        super(ACEntityRegistry.SWEETISH_FISH, ACFluidRegistry.PURPLE_SODA_FLUID_SOURCE, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
+    public SweetishFishBucketItem(Item.Properties properties, GummyColors color) {
+        super(ACEntityRegistry.SWEETISH_FISH, ACFluidRegistry.PURPLE_SODA_FLUID_SOURCE, properties.craftRemainder(Items.BUCKET).stacksTo(1));
         this.color = color;
     }
 
