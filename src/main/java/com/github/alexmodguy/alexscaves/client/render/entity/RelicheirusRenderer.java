@@ -7,9 +7,10 @@ import com.github.alexmodguy.alexscaves.server.entity.living.RelicheirusEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class RelicheirusRenderer extends MobRenderer<RelicheirusEntity, RelicheirusModel> {
+public class RelicheirusRenderer extends MobRenderer<RelicheirusEntity, LivingEntityRenderState, RelicheirusModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/relicheirus.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/relicheirus_retro.png");
     private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/relicheirus_tectonic.png");
@@ -19,11 +20,13 @@ public class RelicheirusRenderer extends MobRenderer<RelicheirusEntity, Relichei
         this.addLayer(new RelicheirusHeldTrilocarisLayer(this));
     }
 
-    protected void scale(RelicheirusEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
     }
 
-    public Identifier getTextureLocation(RelicheirusEntity entity) {
-        return entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : entity.getAltSkin() == 1 ? TEXTURE_RETRO : TEXTURE;
+    @Override
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (entity.getAltSkin(): 2 -> TECTONIC, 1 -> RETRO, else default)
+        return TEXTURE;
     }
 }
-

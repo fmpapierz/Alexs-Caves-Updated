@@ -2,25 +2,22 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.ForsakenModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.ForsakenHeldMobLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.ForsakenEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 
-public class ForsakenRenderer extends MobRenderer<ForsakenEntity, ForsakenModel> {
+public class ForsakenRenderer extends MobRenderer<ForsakenEntity, LivingEntityRenderState, ForsakenModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/forsaken.png");
     private static final Identifier TEXTURE_EYES = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/forsaken_eyes.png");
 
@@ -38,8 +35,12 @@ public class ForsakenRenderer extends MobRenderer<ForsakenEntity, ForsakenModel>
         mouthParticlePositions.clear();
     }
 
-    public void render(ForsakenEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource source, int packedLight) {
-        super.render(entity, entityYaw, partialTicks, poseStack, source, packedLight);
+    @Override
+    public void extractRenderState(ForsakenEntity entity, LivingEntityRenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        // TODO(26.2-render): the mouth position depends on the animated model; capturing it here
+        // (before setupAnim runs) is approximate. Old render() did:
+        //   mouthParticlePositions.put(entity.getId(), this.model.getMouthPosition(Vec3.ZERO));
         mouthParticlePositions.put(entity.getId(), this.model.getMouthPosition(Vec3.ZERO));
     }
 
@@ -47,23 +48,21 @@ public class ForsakenRenderer extends MobRenderer<ForsakenEntity, ForsakenModel>
         return mouthParticlePositions.get(entityId);
     }
 
-    public Identifier getTextureLocation(ForsakenEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<ForsakenEntity, ForsakenModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, ForsakenModel> {
 
         public LayerGlow() {
             super(ForsakenRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, ForsakenEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer darnkessConsumer = bufferIn.getBuffer(RenderType.entityTranslucent(TEXTURE_DARKNESS));
-            this.getParentModel().renderToBuffer(matrixStackIn, darnkessConsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, entitylivingbaseIn.getDarknessAmount(partialTicks)));
-            VertexConsumer eyesConsumer = bufferIn.getBuffer(RenderType.eyes(TEXTURE_EYES));
-            this.getParentModel().renderToBuffer(matrixStackIn, eyesConsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), -1);
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): draw the darkness overlay (RenderType.entityTranslucent(TEXTURE_DARKNESS),
+            // alpha = entity.getDarknessAmount(partialTick)) and the eyes glow (RenderType.eyes(TEXTURE_EYES))
+            // via the submit pipeline. The darkness alpha needs per-entity data on a custom render state.
         }
     }
 }
-
-

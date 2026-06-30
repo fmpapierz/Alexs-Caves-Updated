@@ -4,21 +4,18 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.entity.item.GumballEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.projectile.DragonFireball;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-public class GumballRenderer extends EntityRenderer<GumballEntity> {
+public class GumballRenderer extends EntityRenderer<GumballEntity, EntityRenderState> {
     private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_0.png");
     private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_1.png");
     private static final Identifier TEXTURE_2 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumball/gumball_2.png");
@@ -36,31 +33,17 @@ public class GumballRenderer extends EntityRenderer<GumballEntity> {
         super(context);
     }
 
-    public void render(GumballEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource multiBufferSource, int packedLight) {
-        poseStack.pushPose();
-        float explodeAmount = entity.getExplodeProgress(partialTicks);
-        float scale = entity.isExplosive() ? 0.5F + explodeAmount * 0.2F : 0.25F;
-        poseStack.scale(scale, scale, scale);
-        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        PoseStack.Pose posestack$pose = poseStack.last();
-        Matrix4f matrix4f = posestack$pose.pose();
-        Matrix3f matrix3f = posestack$pose.normal();
-        VertexConsumer vertexconsumer = multiBufferSource.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
-        vertex(vertexconsumer, matrix4f, matrix3f, packedLight, 0.0F, 0, 0, 1, 1F);
-        vertex(vertexconsumer, matrix4f, matrix3f, packedLight, 1.0F, 0, 1, 1, 1F);
-        vertex(vertexconsumer, matrix4f, matrix3f, packedLight, 1.0F, 1, 1, 0, 1F);
-        vertex(vertexconsumer, matrix4f, matrix3f, packedLight, 0.0F, 1, 0, 0, 1F);
-        if(entity.isExplosive()){
-            float explodeColorChange = entity.getBounces() >= entity.getMaximumBounces() ? 1.0F - 0.5F * (1F + Mth.sin((entity.tickCount + partialTicks) * 0.9F)) : 0.0F;
-            VertexConsumer vertexconsumer2 = multiBufferSource.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE_EXPLODING));
-            vertex(vertexconsumer2, matrix4f, matrix3f, packedLight, 0.0F, 0, 0, 1, explodeColorChange);
-            vertex(vertexconsumer2, matrix4f, matrix3f, packedLight, 1.0F, 0, 1, 1, explodeColorChange);
-            vertex(vertexconsumer2, matrix4f, matrix3f, packedLight, 1.0F, 1, 1, 0, explodeColorChange);
-            vertex(vertexconsumer2, matrix4f, matrix3f, packedLight, 0.0F, 1, 0, 0, explodeColorChange);
-        }
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTicks, poseStack, multiBufferSource, packedLight);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
+    }
+
+    @Override
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): old render() built a camera-facing billboard quad (entity color texture + optional exploding
+        // emissive overlay pulsing when bounces >= max). Reimplement via SubmitNodeCollector using a custom render state
+        // carrying color/explodeProgress/bounces; quads were authored with the vertex() helper below.
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
     private static void vertex(VertexConsumer vertexConsumer, Matrix4f matrix4f, Matrix3f matrix3f, int p_253829_, float x, int y, int u, int v, float alpha) {
@@ -69,32 +52,8 @@ public class GumballRenderer extends EntityRenderer<GumballEntity> {
         vertexConsumer.addVertex(matrix4f, x - 0.5F, (float)y - 0.25F, 0.0F).setColor(1F, 1F, 1F, alpha).setUv((float)u, (float)v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(p_253829_).setNormal(vector3f.x, vector3f.y, vector3f.z);
     }
 
-    public Identifier getTextureLocation(GumballEntity gumballEntity) {
-        switch (gumballEntity.getColor()){
-            case 0:
-                return TEXTURE_0;
-            case 1:
-                return TEXTURE_1;
-            case 2:
-                return TEXTURE_2;
-            case 3:
-                return TEXTURE_3;
-            case 4:
-                return TEXTURE_4;
-            case 5:
-                return TEXTURE_5;
-            case 6:
-                return TEXTURE_6;
-            case 7:
-                return TEXTURE_7;
-            case 8:
-                return TEXTURE_8;
-            case 9:
-                return TEXTURE_9;
-            case 10:
-                return TEXTURE_10;
-            default:
-                return TEXTURE_0;
-        }
+    public Identifier getTextureLocation(EntityRenderState state) {
+        // TODO(26.2-render): pick gumball texture (0..10) from render state color; default 0 for now
+        return TEXTURE_0;
     }
 }

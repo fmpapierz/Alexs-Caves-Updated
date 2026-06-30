@@ -6,15 +6,15 @@ import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.GloomothEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class GloomothRenderer extends MobRenderer<GloomothEntity, GloomothModel> {
+public class GloomothRenderer extends MobRenderer<GloomothEntity, LivingEntityRenderState, GloomothModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,  "textures/entity/gloomoth.png");
     private static final Identifier TEXTURE_EYESPOTS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gloomoth_eyespots.png");
 
@@ -23,24 +23,28 @@ public class GloomothRenderer extends MobRenderer<GloomothEntity, GloomothModel>
         this.addLayer(new LayerGlow());
     }
 
-    protected void scale(GloomothEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
-    public Identifier getTextureLocation(GloomothEntity entity) {
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+    }
+
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<GloomothEntity, GloomothModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, GloomothModel> {
 
         public LayerGlow() {
             super(GloomothRenderer.this);
         }
 
-        public void render(PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn, GloomothEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder4 = bufferIn.getBuffer(ACRenderTypes.getEyesAlphaEnabled(TEXTURE_EYESPOTS));
-            this.getParentModel().renderToBuffer(poseStack, ivertexbuilder4, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, 0.33F));
-
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): verify eyespots glow layer renders correctly under submit pipeline
+            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_EYESPOTS), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, 0.33F), null, state.outlineColor, null);
         }
     }
 }
-

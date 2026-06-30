@@ -1,28 +1,20 @@
 package com.github.alexmodguy.alexscaves.client.render.blockentity;
 
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.AmbersolBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 
-import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-
-public class AmbersolBlockRenderer<T extends AmbersolBlockEntity> implements BlockEntityRenderer<T> {
+public class AmbersolBlockRenderer<T extends AmbersolBlockEntity> implements BlockEntityRenderer<T, BlockEntityRenderState> {
 
     private static final Map<BlockPos, AmbersolBlockEntity> allOnScreen = new HashMap<>();
     private static final float HALF_SQRT_3 = (float) (Math.sqrt(3.0D) / 2.0D);
@@ -34,96 +26,28 @@ public class AmbersolBlockRenderer<T extends AmbersolBlockEntity> implements Blo
     private static final int SHINE_CENTER_G = 254;
     private static final int SHINE_CENTER_B = 233;
 
-
     public AmbersolBlockRenderer(BlockEntityRendererProvider.Context rendererDispatcherIn) {
     }
 
+    // Called from ClientEvents on the level-render hook. Signature kept stable for that caller.
     public static void renderEntireBatch(LevelRenderer levelRenderer, PoseStack poseStack, int renderTick, Camera camera, float partialTick) {
-        if (!allOnScreen.isEmpty()) {
-            List<BlockPos> sortedPoses = new ArrayList<BlockPos>(allOnScreen.keySet());
-            Collections.sort(sortedPoses, (blockPos1, blockPos2) -> sortBlockPos(camera, blockPos1, blockPos2));
-            poseStack.pushPose();
-            Vec3 cameraPos = camera.getPosition();
-            poseStack.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
-            MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-            for (BlockPos pos : sortedPoses) {
-                Vec3 blockAt = Vec3.atCenterOf(pos);
-                poseStack.pushPose();
-                poseStack.translate(blockAt.x, blockAt.y, blockAt.z);
-                renderAt(allOnScreen.get(pos), partialTick, poseStack, multibuffersource$buffersource);
-                poseStack.popPose();
-            }
-            poseStack.popPose();
-        }
+        // TODO(26.2-render): port the sorted transparent-shine batch to the submit pipeline. The old path obtained a
+        // MultiBufferSource.BufferSource (removed in 26.2) and drew per-block shine quads (ACRenderTypes.getAmbersolShine)
+        // plus a RenderTypes.lines() backing box so transparency sorts. Reimplement via SubmitNodeCollector
+        // (submitCustomGeometry) once a render-hook collector is available. For now just drain the queue.
         allOnScreen.clear();
     }
 
-    private static int sortBlockPos(Camera camera, BlockPos blockPos1, BlockPos blockPos2) {
-        double d1 = camera.getPosition().distanceTo(Vec3.atCenterOf(blockPos1));
-        double d2 = camera.getPosition().distanceTo(Vec3.atCenterOf(blockPos2));
-        return Double.compare(d2, d1);
+    @Override
+    public BlockEntityRenderState createRenderState() {
+        return new BlockEntityRenderState();
     }
 
     @Override
-    public void render(T ambersol, float partialTicks, PoseStack matrixStackIn, MultiBufferSource bufferIn, int combinedLightIn, int combinedOverlayIn) {
-        if (!ambersol.isRemoved()) {
-            allOnScreen.put(ambersol.getBlockPos(), ambersol);
-        } else {
-            allOnScreen.remove(ambersol.getBlockPos());
-        }
-
-    }
-
-    private static void renderAt(AmbersolBlockEntity ambersol, float partialTicks, PoseStack matrixStackIn, MultiBufferSource bufferIn) {
-        float scale = 1.0F;
-        float time = 0;
-        if (Minecraft.getInstance().getCameraEntity() != null) {
-            scale = ambersol.calculateShineScale(Minecraft.getInstance().getCameraEntity().getPosition(partialTicks));
-            time = Minecraft.getInstance().getCameraEntity().tickCount + partialTicks;
-        }
-        if (scale > 0.0F) {
-            Quaternionf camera = Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation();
-            float time1 = time * ambersol.getRotSpeed() * 0.3F;
-            float time2 = time * 0.1F;
-            matrixStackIn.pushPose();
-            matrixStackIn.mulPose(camera);
-            VertexConsumer lightConsumer = bufferIn.getBuffer(ACRenderTypes.getAmbersolShine());
-            int lights = ambersol.getLights();
-            matrixStackIn.mulPose(Axis.ZN.rotationDegrees(ambersol.getRotOffset()));
-            for (int i = 0; i < lights; i++) {
-                float length = (float) (3F + Math.sin(time2 + i * 2)) * scale;
-                float width = (float) (1F - 0.2F * Math.abs(Math.cos(time2 - i * Math.PI * 0.5F))) * scale;
-                int j = 255;
-                float u = 0;
-                float v = 0;
-                matrixStackIn.pushPose();
-                matrixStackIn.mulPose(Axis.ZN.rotationDegrees(time1 - (i / (float) lights * 360)));
-                PoseStack.Pose posestack$pose = matrixStackIn.last();
-                Matrix4f matrix4f = posestack$pose.pose();
-                shineOriginVertex(lightConsumer, matrix4f, j, u, v);
-                shineLeftCornerVertex(lightConsumer, matrix4f, length, width, u, v);
-                shineRightCornerVertex(lightConsumer, matrix4f, length, width, u, v);
-                shineLeftCornerVertex(lightConsumer, matrix4f, length, width, u, v);
-                matrixStackIn.popPose();
-            }
-            //minecrafts janky render system wont do transparent blocks unless you render a selection box behind it.
-            PoseStack.Pose posestack$pose = matrixStackIn.last();
-            Matrix4f matrix4f = posestack$pose.pose();
-            VertexConsumer lines = bufferIn.getBuffer(RenderType.lines());
-            matrixStackIn.popPose();
-        }
-    }
-
-    private static void shineOriginVertex(VertexConsumer p_114220_, Matrix4f p_114221_, int p_114222_, float xOffset, float yOffset) {
-        p_114220_.addVertex(p_114221_, 0.0F, 0.0F, 0.0F).setColor(SHINE_CENTER_R, SHINE_CENTER_G, SHINE_CENTER_B, 230);
-    }
-
-    private static void shineLeftCornerVertex(VertexConsumer p_114215_, Matrix4f p_114216_, float p_114217_, float p_114218_, float xOffset, float yOffset) {
-        p_114215_.addVertex(p_114216_, -HALF_SQRT_3 * p_114218_, p_114217_, 0).setColor(SHINE_R, SHINE_G, SHINE_B, 0);
-    }
-
-    private static void shineRightCornerVertex(VertexConsumer p_114224_, Matrix4f p_114225_, float p_114226_, float p_114227_, float xOffset, float yOffset) {
-        p_114224_.addVertex(p_114225_, HALF_SQRT_3 * p_114227_, p_114226_, 0).setColor(SHINE_R, SHINE_G, SHINE_B, 0);
+    public void submit(BlockEntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // This renderer batches: the actual draw happens in renderEntireBatch from a level-render hook.
+        // TODO(26.2-render): registration into allOnScreen needs the live BlockEntity (not the render state).
+        // Move enqueue into extractRenderState (which still receives the BlockEntity) or a custom render state.
     }
 
     public int getViewDistance() {

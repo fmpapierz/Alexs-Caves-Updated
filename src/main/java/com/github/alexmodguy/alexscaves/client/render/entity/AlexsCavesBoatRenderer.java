@@ -7,21 +7,17 @@ import com.github.alexmodguy.alexscaves.client.model.PewenBoatModel;
 import com.github.alexmodguy.alexscaves.client.model.ThornwoodBoatModel;
 import com.github.alexmodguy.alexscaves.server.entity.util.AlexsCavesBoat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.vehicle.Boat;
-import org.joml.Quaternionf;
+import net.minecraft.world.entity.vehicle.boat.Boat;
 
 import java.util.HashMap;
 
-public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends EntityRenderer<T> {
+public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends EntityRenderer<T, EntityRenderState> {
 
     private final HashMap<AlexsCavesBoat.Type, Identifier> textureMap = new HashMap<>();
     private final HashMap<AlexsCavesBoat.Type, ACBoatModel> modelMap = new HashMap<>();
@@ -42,46 +38,22 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
     }
 
     @Override
-    public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        ACBoatModel model = modelMap.get(entity.getACBoatType());
-        poseStack.pushPose();
-        poseStack.translate(0.0F, 1.5F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
-        float f = (float) entity.getHurtTime() - partialTicks;
-        float f1 = entity.getDamage() - partialTicks;
-        if (f1 < 0.0F) {
-            f1 = 0.0F;
-        }
-
-        if (f > 0.0F) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(f) * f * f1 / 10.0F * (float) entity.getHurtDir()));
-        }
-
-        float f2 = entity.getBubbleAngle(partialTicks);
-        if (!Mth.equal(f2, 0.0F)) {
-            poseStack.mulPose((new Quaternionf()).setAngleAxis(entity.getBubbleAngle(partialTicks) * ((float) Math.PI / 180F), 1.0F, 0.0F, 1.0F));
-        }
-
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
-        if (isChest) {
-            poseStack.pushPose();
-            poseStack.translate(0.0F, -0.25F, 0.5F);
-            CHEST_MODEL.renderToBuffer(poseStack, bufferIn.getBuffer(RenderType.entityCutoutNoCull(CHEST_TEXTURE)), packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-            poseStack.popPose();
-        }
-        model.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
-        VertexConsumer vertexconsumer = bufferIn.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
-        model.renderToBuffer(poseStack, vertexconsumer, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-        if (!entity.isUnderWater()) {
-            VertexConsumer vertexconsumer1 = bufferIn.getBuffer(RenderType.waterMask());
-            model.getWaterMask().render(poseStack, vertexconsumer1, packedLightIn, OverlayTexture.NO_OVERLAY);
-        }
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
     @Override
-    public Identifier getTextureLocation(T entity) {
-        return textureMap.get(entity.getACBoatType());
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): submit the boat (and chest) model + water mask.
+        // Was: translate/rotate by yaw, apply hurt-rock + bubble-angle wobble, optionally render the
+        // chest model, then the boat model from modelMap.get(entity.getACBoatType()) via
+        // entityCutoutNoCull, plus the water mask. All entity-derived (hurt/damage/bubble/boat type) and
+        // needs a custom render state + submit-pipeline reimplementation.
+        super.submit(state, poseStack, submitNodeCollector, camera);
+    }
+
+    public Identifier getTextureLocation(EntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was textureMap.get(entity.getACBoatType()))
+        return textureMap.get(AlexsCavesBoat.Type.PEWEN);
     }
 }

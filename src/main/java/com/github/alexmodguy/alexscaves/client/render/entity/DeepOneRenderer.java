@@ -1,25 +1,21 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
-
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.DeepOneModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.DeepOneEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
-public class DeepOneRenderer extends MobRenderer<DeepOneEntity, DeepOneModel> implements CustomBookEntityRenderer{
+public class DeepOneRenderer extends MobRenderer<DeepOneEntity, LivingEntityRenderState, DeepOneModel> implements CustomBookEntityRenderer{
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/deep_one.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/deep_one_glow.png");
 
@@ -27,19 +23,23 @@ public class DeepOneRenderer extends MobRenderer<DeepOneEntity, DeepOneModel> im
     public DeepOneRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new DeepOneModel(), 0.45F);
         this.addLayer(new LayerGlow());
-        this.addLayer(new ItemInHandLayer<>(this, renderManagerIn.getItemInHandRenderer()));
+        // TODO(26.2-render): re-add ItemInHandLayer. ItemInHandLayer<S, M> now requires
+        // S extends ArmedEntityRenderState; this renderer uses LivingEntityRenderState, so a custom
+        // ArmedEntityRenderState-based render state is needed before the held-item layer can be added.
+        // Old: this.addLayer(new ItemInHandLayer<>(this, renderManagerIn.getItemInHandRenderer()));
     }
 
     @Override
-    protected void scale(DeepOneEntity mob, PoseStack matrixStackIn, float partialTicks) {
-        if (mob.isSummoned()) {
-            matrixStackIn.translate(0, (mob.getBbHeight() + 1F) * (1F - mob.getSummonProgress(partialTicks)), 0);
-        }
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+        // TODO(26.2-render): translate up while summoning. Old logic (needs per-entity state):
+        //   if (mob.isSummoned()) matrixStack.translate(0, (bbHeight+1) * (1 - summonProgress), 0);
     }
 
     @Nullable
-    protected RenderType getRenderType(DeepOneEntity entity, boolean normal, boolean translucent, boolean outline) {
-        return sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : super.getRenderType(entity, normal, translucent, outline);
+    @Override
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+        // TODO(26.2-render): when sepia, return ACRenderTypes.getBookWidget(TEXTURE, true).
+        return sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : super.getRenderType(state, normal, translucent, outline);
     }
 
     @Override
@@ -47,24 +47,20 @@ public class DeepOneRenderer extends MobRenderer<DeepOneEntity, DeepOneModel> im
         this.sepia = sepiaFlag;
     }
 
-    public Identifier getTextureLocation(DeepOneEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<DeepOneEntity, DeepOneModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, DeepOneModel> {
 
         public LayerGlow() {
             super(DeepOneRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, DeepOneEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!entitylivingbaseIn.isInvisible()) {
-                VertexConsumer ivertexbuilder = bufferIn.getBuffer(sepia ? ACRenderTypes.getBookWidget(TEXTURE_GLOW, true) : ACRenderTypes.getGhostly(TEXTURE_GLOW));
-                float alpha = 1.0F;
-                this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, 240, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
-            }
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): draw the glow overlay (sepia ? ACRenderTypes.getBookWidget(TEXTURE_GLOW,true)
+            // : ACRenderTypes.getGhostly(TEXTURE_GLOW)) at light 240 when the entity is not invisible.
         }
     }
 }
-
-

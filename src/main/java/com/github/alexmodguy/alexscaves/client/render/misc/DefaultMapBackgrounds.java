@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -68,7 +69,8 @@ public enum DefaultMapBackgrounds {
     }
 
     private static int clampNativeImg(NativeImage nativeImage, int u, int v) {
-        return nativeImage.getPixelRGBA(u % nativeImage.getWidth(), v % nativeImage.getHeight());
+        // NativeImage#getPixelRGBA was renamed to #getPixel in 26.2 (now returns ARGB rather than ABGR).
+        return nativeImage.getPixel(u % nativeImage.getWidth(), v % nativeImage.getHeight());
     }
 
     public static class MapBackgroundTexture extends SimpleTexture {
@@ -83,9 +85,11 @@ public enum DefaultMapBackgrounds {
             return nativeImage;
         }
 
-        public void load(ResourceManager resourceManager) throws IOException {
-            super.load(resourceManager);
-            nativeImage = this.getTextureImage(resourceManager).getImage();
+        @Override
+        public TextureContents loadContents(ResourceManager resourceManager) throws IOException {
+            TextureContents contents = super.loadContents(resourceManager);
+            nativeImage = contents.image();
+            return contents;
         }
     }
 

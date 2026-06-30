@@ -13,12 +13,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -31,7 +34,7 @@ import org.joml.Matrix4f;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 
-public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, TremorzillaModel> implements CustomBookEntityRenderer {
+public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, LivingEntityRenderState, TremorzillaModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_retro.png");
     private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorzilla/tremorzilla_tectonic.png");
@@ -66,63 +69,40 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         this.addLayer(new TremorzillaRiderLayer(this));
     }
 
-    protected void scale(TremorzillaEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
     }
 
-    public Identifier getTextureLocation(TremorzillaEntity entity) {
-        return entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : entity.getAltSkin() == 1 ? TEXTURE_RETRO : TEXTURE;
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was entity.getAltSkin(): 2=tectonic, 1=retro, else default).
+        return TEXTURE;
     }
 
-    public void render(TremorzillaEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource source, int packedLight) {
-        this.model.straighten = sepia;
-        this.shadowRadius = 4.0F * (float)entity.getScale();
-        super.render(entity, entityYaw, partialTicks, poseStack, source, packedLight);
-        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float beamProgress = entity.getBeamProgress(partialTicks);
-        Vec3 beamEndVec = entity.getClientBeamEndPosition(partialTicks);
-        if (beamProgress > 0.0F && entity.isAlive() && beamEndVec != null) {
-            Vec3 modelOffset = getModel().getMouthPosition(new Vec3(0, 0.1F, 0F)).yRot((float) (Math.PI - bodyYaw * ((float) Math.PI / 180F)));
-            float ageInTicks = entity.tickCount + partialTicks;
-            float shakeByX = (float) Math.sin(ageInTicks * 4F) * 0.075F;
-            float shakeByY = (float) Math.sin(ageInTicks * 4F + 1.2F) * 0.075F;
-            float shakeByZ = (float) Math.sin(ageInTicks * 4F + 2.4F) * 0.075F;
-            Vec3 rawBeamPosition = beamEndVec.subtract(entity.getPosition(partialTicks).add(modelOffset));
-            float length = (float) rawBeamPosition.length();
-            Vec3 vec3 = rawBeamPosition.normalize();
-            float xRot = (float) Math.acos(vec3.y);
-            float yRot = (float) Math.atan2(vec3.z, vec3.x);
-            float width = beamProgress * 1.5F;
-            poseStack.pushPose();
-            poseStack.translate(modelOffset.x + shakeByX, modelOffset.y + shakeByY, modelOffset.z + shakeByZ);
-            poseStack.mulPose(Axis.YP.rotationDegrees(((Mth.PI / 2F) - yRot) * Mth.RAD_TO_DEG));
-            poseStack.mulPose(Axis.XP.rotationDegrees((-(Mth.PI / 2F) + xRot) * Mth.RAD_TO_DEG));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(45));
-            renderBeam(entity, poseStack, source, partialTicks, width, length, true, false);
-            if(AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()){
-                renderBeam(entity, poseStack, source, partialTicks, width, length, true, true);
-            }
-            renderBeam(entity, poseStack, source, partialTicks, width, length, false, false);
-            poseStack.popPose();
-        }
-        mouthParticlePositions.put(entity.getId(), this.model.getMouthPosition(MOUTH_TRANSFORM_POS));
-    }
+    // TODO(26.2-render): the old render() override set model.straighten = sepia, scaled the shadow by entity scale,
+    //   then (after super.render) drew the radiation beam from the mouth to the client beam-end position (renderBeam,
+    //   with an optional irradiated glow pass) and cached the mouth particle position. This requires a custom Tremorzilla
+    //   render state carrying beamProgress / beamEnd / altSkin / scale, plus re-expressing renderBeam through the
+    //   SubmitNodeCollector pipeline. The renderBeam/getEndBeamTexture helpers are retained (commented) below for recovery.
 
     public static Vec3 getMouthPositionFor(int entityId) {
         return mouthParticlePositions.get(entityId);
     }
 
     @Nullable
-    protected RenderType getRenderType(TremorzillaEntity mob, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(mob);
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+        Identifier resourcelocation = this.getTextureLocation(state);
         if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
+            // TODO(26.2-render): RenderType.itemEntityTranslucentCull was removed; using entityTranslucentCullItemTarget as nearest equivalent.
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
         } else if (normal) {
-            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderType.entityTranslucent(resourcelocation);
+            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderTypes.entityTranslucent(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return outline ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
+    /* TODO(26.2-render): beam rendering preserved for the runtime render pass; depends on the removed
+       MODEL.renderToBuffer / direct VertexConsumer pipeline and entity data.
     private void renderBeam(TremorzillaEntity entity, PoseStack poseStack, MultiBufferSource source, float partialTicks, float width, float length, boolean inner, boolean glowSecondPass) {
         poseStack.pushPose();
         int vertices;
@@ -207,6 +187,7 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         }
         return entity.getAltSkin() == 2 ? TEXTURE_TECTONIC_BEAM_END_0 : entity.getAltSkin() == 1 ? TEXTURE_RETRO_BEAM_END_0 : TEXTURE_BEAM_END_0;
     }
+    */
 
     public boolean shouldRender(TremorzillaEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
@@ -233,29 +214,18 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         this.sepia = sepiaFlag;
     }
 
-    class LayerGlow extends RenderLayer<TremorzillaEntity, TremorzillaModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, TremorzillaModel> {
 
         public LayerGlow() {
             super(TremorzillaRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, TremorzillaEntity tremorzilla, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            float normalAlpha = ((float) (Math.sin(ageInTicks * 0.2F)) * 0.15F + 0.5F);
-            float spikeDownAmount = tremorzilla.getClientSpikeDownAmount(partialTicks);
-            VertexConsumer normalGlowConsumer = bufferIn.getBuffer(ACRenderTypes.getEyesAlphaEnabled(tremorzilla.isPowered() ? tremorzilla.getAltSkin() == 2 ? TEXTURE_TECTONIC_GLOW_POWERED : tremorzilla.getAltSkin() == 1 ? TEXTURE_RETRO_GLOW_POWERED : TEXTURE_GLOW_POWERED : tremorzilla.getAltSkin() == 2 ? TEXTURE_TECTONIC_GLOW : tremorzilla.getAltSkin() == 1 ? TEXTURE_RETRO_GLOW : TEXTURE_GLOW));
-            this.getParentModel().renderToBuffer(matrixStackIn, normalGlowConsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(tremorzilla, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, normalAlpha));
-            if (spikeDownAmount > 0) {
-                VertexConsumer spikeGlowConsumer;
-                if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
-                    PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
-                    spikeGlowConsumer = bufferIn.getBuffer(ACRenderTypes.getTremorzillaBeam(tremorzilla.getAltSkin() == 2 ? TEXTURE_TECTONIC_GLOW_POWERED : tremorzilla.getAltSkin() == 1 ? TEXTURE_RETRO_GLOW_POWERED : TEXTURE_GLOW_POWERED, true));
-                } else {
-                    spikeGlowConsumer = normalGlowConsumer;
-                }
-                this.getParentModel().showSpikesBasedOnProgress(spikeDownAmount, 0.0F);
-                this.getParentModel().renderToBuffer(matrixStackIn, spikeGlowConsumer, packedLightIn, LivingEntityRenderer.getOverlayCoords(tremorzilla, 0.0F), -1);
-                this.getParentModel().showAllSpikes();
-            }
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): emissive glow layer. Was: draw the glow texture (powered/retro/tectonic variants via
+            // entity.isPowered()/getAltSkin()) with ACRenderTypes.getEyesAlphaEnabled, alpha = sin(ageInTicks*0.2)*0.15+0.5,
+            // plus an extra spike-glow pass driven by entity.getClientSpikeDownAmount(pt) (showSpikesBasedOnProgress /
+            // showAllSpikes). Re-express via a custom render state + SubmitNodeCollector model submission.
         }
     }
 }

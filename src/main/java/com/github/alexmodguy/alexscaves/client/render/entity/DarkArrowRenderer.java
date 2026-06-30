@@ -2,20 +2,16 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.DarkArrowModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.item.DarkArrowEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
-public class DarkArrowRenderer extends EntityRenderer<DarkArrowEntity> {
+public class DarkArrowRenderer extends EntityRenderer<DarkArrowEntity, EntityRenderState> {
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/dark_arrow.png");
     private static final DarkArrowModel MODEL = new DarkArrowModel();
@@ -24,30 +20,20 @@ public class DarkArrowRenderer extends EntityRenderer<DarkArrowEntity> {
         super(context);
     }
 
-    public void render(DarkArrowEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int lighting) {
-        poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
-        poseStack.mulPose(Axis.XN.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
-        poseStack.translate(0.0D, (double) 1.5F, -0.15D);
-        poseStack.mulPose(Axis.XP.rotationDegrees(180));
-        float f9 = (float) entity.shakeTime - partialTicks;
-        if (f9 > 0.0F) {
-            float f10 = -Mth.sin(f9 * 3.0F) * f9;
-            poseStack.mulPose(Axis.ZP.rotationDegrees(f10));
-        }
-        float ageInTicks = entity.tickCount + partialTicks;
-        float invFade = 1.0F - entity.getFadeOut(ageInTicks - entity.tickCount);
-        float alpha = Math.min(ageInTicks / 4F, 1F) * invFade;
-        RenderType renderType = RenderType.entityTranslucent(this.getTextureLocation(entity));
-        VertexConsumer vertexconsumer = bufferSource.getBuffer(renderType);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        MODEL.renderToBuffer(poseStack, vertexconsumer, 240, OverlayTexture.NO_OVERLAY, ColorUtil.packColor(entity.getArrowRed(partialTicks), 0.0F, 0.0F, alpha));
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, lighting);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
     @Override
-    public Identifier getTextureLocation(DarkArrowEntity entity) {
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): submit the dark arrow model.
+        // Was: rotate by yaw/pitch, translate, shake wobble, fade alpha (entity.getFadeOut / getArrowRed),
+        // MODEL.setupAnim(entity, ...), submit via RenderType.entityTranslucent(TEXTURE) at light 240 with packed color.
+        super.submit(state, poseStack, submitNodeCollector, camera);
+    }
+
+    public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }
 

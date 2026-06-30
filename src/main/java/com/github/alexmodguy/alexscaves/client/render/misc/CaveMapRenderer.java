@@ -5,13 +5,12 @@ import com.github.alexmodguy.alexscaves.server.item.CaveMapItem;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.datafixers.util.Pair;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -27,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 import java.util.*;
 
@@ -36,8 +34,8 @@ public class CaveMapRenderer {
     private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_ITEM_FRAME = new HashMap<>();
     private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_HAND = new HashMap<>();
     public static final Identifier MAP_BACKGROUND = Identifier.withDefaultNamespace("textures/map/map_background.png");
-    public static final RenderType CAVE_MAP_PLAYER_TEXTURE = RenderType.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player.png"));
-    public static final RenderType CAVE_MAP_PLAYER_DIRECTION_TEXTURE = RenderType.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player_direction.png"));
+    public static final RenderType CAVE_MAP_PLAYER_TEXTURE = RenderTypes.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player.png"));
+    public static final RenderType CAVE_MAP_PLAYER_DIRECTION_TEXTURE = RenderTypes.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player_direction.png"));
     private final RenderType renderType;
 
     public BlockPos target;
@@ -53,9 +51,10 @@ public class CaveMapRenderer {
         this.transparent = transparent;
         this.target = target;
         this.mapBiomes = mapBiomes;
-        this.texture = new DynamicTexture(128, 128, true);
-        Identifier resourcelocation = Minecraft.getInstance().getTextureManager().register("cave_map/" + index + (transparent ? "" : "_frame"), this.texture);
-        this.renderType = RenderType.text(resourcelocation);
+        this.texture = new DynamicTexture("cave_map/" + index + (transparent ? "" : "_frame"), 128, 128, true);
+        Identifier resourcelocation = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "cave_map/" + index + (transparent ? "" : "_frame"));
+        Minecraft.getInstance().getTextureManager().register(resourcelocation, this.texture);
+        this.renderType = RenderTypes.text(resourcelocation);
         updateTexture();
         updateLabels();
     }
@@ -81,7 +80,9 @@ public class CaveMapRenderer {
     }
 
     private void updateTexture() {
-        Registry<Biome> registry = Minecraft.getInstance().level.registryAccess().registry(Registries.BIOME).orElse(null);
+        // FastColor.ABGR32 was removed in 26.2; ARGB is used and NativeImage now stores/returns ARGB
+        // (getPixel/setPixel). DefaultMapBackgrounds.getMapColor returns NativeImage#getPixel (ARGB).
+        Registry<Biome> registry = Minecraft.getInstance().level.registryAccess().lookup(Registries.BIOME).orElse(null);
         if (registry != null && mapBiomes.length >= 128 * 128) {
             for (int i = 0; i < 128; ++i) {
                 for (int j = 0; j < 128; ++j) {
@@ -89,12 +90,12 @@ public class CaveMapRenderer {
                     int biomeId = mapBiomes[k];
                     Holder<Biome> biome = registry.asHolderIdMap().byId(biomeId);
                     int biomeColor = biome == null ? DefaultMapBackgrounds.DEFAULT.getMapColor(i, j) : biome.is(ACTagRegistry.CAVE_MAP_BORDER_ON) && isBorderBiome(registry, biome, i, j) ? DefaultMapBackgrounds.BORDER.getMapColor(i, j) : getBiomeColor(biome, j, i);
-                    int r = FastColor.ABGR32.red(biomeColor);
-                    int g = FastColor.ABGR32.green(biomeColor);
-                    int b = FastColor.ABGR32.blue(biomeColor);
+                    int r = ARGB.red(biomeColor);
+                    int g = ARGB.green(biomeColor);
+                    int b = ARGB.blue(biomeColor);
                     double edge = Math.sqrt((i - 64) * (i - 64) + (j - 64) * (j - 64)) / 128;
                     int alpha = transparent ? Math.max(255 - (int) (255F * (edge * edge)), 10) : 255;
-                    this.texture.getPixels().setPixelRGBA(j, i, FastColor.ABGR32.color(alpha, b, g, r));
+                    this.texture.getPixels().setPixel(j, i, ARGB.color(alpha, r, g, b));
                 }
             }
         }
@@ -125,7 +126,7 @@ public class CaveMapRenderer {
     private void updateLabels() {
         labels.clear();
         int extraBiomes = random.nextInt(3) + 3;
-        Registry<Biome> registry = Minecraft.getInstance().level.registryAccess().registry(Registries.BIOME).orElse(null);
+        Registry<Biome> registry = Minecraft.getInstance().level.registryAccess().lookup(Registries.BIOME).orElse(null);
         if (registry != null && mapBiomes.length >= 128 * 128) {
             Pair<Integer, Integer> targetBiomeLoc = centerBiomeCoordinates(64, 64);
 
@@ -187,6 +188,8 @@ public class CaveMapRenderer {
     }
 
     private int getBiomeColor(Holder<Biome> biome, int u, int v) {
+        // Biome#coldEnoughToSnow now requires a sea level argument in 26.2.
+        int seaLevel = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getSeaLevel() : 63;
         if (biome.is(ACBiomeRegistry.MAGNETIC_CAVES)) {
             return DefaultMapBackgrounds.MAGNETIC_CAVES.getMapColor(u, v);
         }
@@ -205,7 +208,7 @@ public class CaveMapRenderer {
         if (biome.is(ACBiomeRegistry.CANDY_CAVITY)) {
             return DefaultMapBackgrounds.CANDY_CAVITY.getMapColor(u, v);
         }
-        if (biome.is(BiomeTags.IS_OCEAN) && biome.value().coldEnoughToSnow(BlockPos.ZERO)) {
+        if (biome.is(BiomeTags.IS_OCEAN) && biome.value().coldEnoughToSnow(BlockPos.ZERO, seaLevel)) {
             return DefaultMapBackgrounds.FROZEN_OCEAN.getMapColor(u, v);
         }
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER)) {
@@ -220,10 +223,10 @@ public class CaveMapRenderer {
         if (biome.is(BiomeTags.IS_BADLANDS)) {
             return DefaultMapBackgrounds.BADLANDS.getMapColor(u, v);
         }
-        if (biome.is(BiomeTags.IS_MOUNTAIN) && biome.value().coldEnoughToSnow(BlockPos.ZERO)) {
+        if (biome.is(BiomeTags.IS_MOUNTAIN) && biome.value().coldEnoughToSnow(BlockPos.ZERO, seaLevel)) {
             return DefaultMapBackgrounds.SNOWY_MOUNTAIN.getMapColor(u, v);
         }
-        if (biome.is(BiomeTags.IS_TAIGA) && biome.value().coldEnoughToSnow(BlockPos.ZERO)) {
+        if (biome.is(BiomeTags.IS_TAIGA) && biome.value().coldEnoughToSnow(BlockPos.ZERO, seaLevel)) {
             return DefaultMapBackgrounds.SNOWY_TAIGA.getMapColor(u, v);
         }
         if (biome.is(BiomeTags.IS_MOUNTAIN)) {
@@ -235,7 +238,7 @@ public class CaveMapRenderer {
         if (biome.is(Biomes.ICE_SPIKES)) {
             return DefaultMapBackgrounds.ICE_SPIKES.getMapColor(u, v);
         }
-        if (biome.value().coldEnoughToSnow(BlockPos.ZERO) && !biome.is(BiomeTags.IS_TAIGA)) {
+        if (biome.value().coldEnoughToSnow(BlockPos.ZERO, seaLevel) && !biome.is(BiomeTags.IS_TAIGA)) {
             return DefaultMapBackgrounds.SNOWY.getMapColor(u, v);
         }
         if (biome.is(BiomeTags.IS_TAIGA)) {
@@ -274,58 +277,36 @@ public class CaveMapRenderer {
         return DefaultMapBackgrounds.DEFAULT.getMapColor(u, v);
     }
 
-    public void renderLabels(PoseStack poseStack, MultiBufferSource multiBufferSource, int light) {
+    public void renderLabels(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light) {
+        // TODO(26.2-render): re-emit biome labels through the submit pipeline.
+        // 1.21.1 drew each label with Font#drawInBatch8xOutline into a MultiBufferSource. Both MultiBufferSource and
+        // Font#drawInBatch8xOutline were removed in 26.2; text now goes through SubmitNodeCollector (submitText/glyph
+        // submission). The label data (biome name, position, rotation, scale) is preserved above in 'labels'.
         for (BiomeLabel label : labels) {
-            poseStack.pushPose();
-            Font font = Minecraft.getInstance().font;
             Component component = Component.translatable(getBiomeString(label.biome.location().toString()));
+            Font font = Minecraft.getInstance().font;
             int textWidth = font.width(component.getVisualOrderText());
+            // positioning math retained for the eventual submit-based reimplementation:
             float distFromCenter = (float) Math.sqrt((label.x() - 64) * (label.x() - 64) + (label.y() - 64) * (label.y() - 64));
             float textScale = (float) Mth.clamp((128 - distFromCenter) / 128, 0.5F, 1F) * Math.min(100F / (float) textWidth, 1F);
-            if (label.x() - textWidth * 0.5F < 0) {
-                poseStack.translate(textWidth * 0.25F, 0, 0);
-            }
-            poseStack.translate(0.0F + (float) label.x() - (textWidth * textScale) / 2.0F, (float) label.y(), -0.025F);
-            poseStack.scale(textScale, textScale, -1.0F);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(label.rotation()));
-            poseStack.pushPose();
-            poseStack.scale(1.1F, 1.1F, 1.1F);
-            float f1 = (float) (-textWidth / 4);
-            int color1 = 0X87695B;
-            int color2 = 0XEBDCC2;
-            font.drawInBatch8xOutline(component.getVisualOrderText(), f1, 0.0F, color1, color2, poseStack.last().pose(), multiBufferSource, light);
-            poseStack.popPose();
-            poseStack.popPose();
         }
     }
 
-    public void render(PoseStack poseStack, MultiBufferSource multiBufferSource, ItemStack map, boolean fullFrame, int light) {
+    public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, ItemStack map, boolean fullFrame, int light) {
+        // TODO(26.2-render): re-emit the cave map quad + player marker through the submit pipeline.
+        // 1.21.1 built quads directly into a MultiBufferSource VertexConsumer (this.renderType / CAVE_MAP_PLAYER_TEXTURE).
+        // MultiBufferSource was removed in 26.2; quads must now be submitted via SubmitNodeCollector. The dynamic biome
+        // texture (this.renderType) and player-position math below are preserved for the reimplementation.
         if (fullFrame) {
             poseStack.translate(-64, -64, 55);
         }
-        Matrix4f matrix4f = poseStack.last().pose();
-        VertexConsumer vertexconsumer = multiBufferSource.getBuffer(this.renderType);
-        vertexconsumer.addVertex(matrix4f, 0.0F, 128.0F, -0.01F).setColor(255, 255, 255, 255).setUv(0.0F, 1.0F).setLight(light);
-        vertexconsumer.addVertex(matrix4f, 128.0F, 128.0F, -0.01F).setColor(255, 255, 255, 255).setUv(1.0F, 1.0F).setLight(light);
-        vertexconsumer.addVertex(matrix4f, 128.0F, 0.0F, -0.01F).setColor(255, 255, 255, 255).setUv(1.0F, 0.0F).setLight(light);
-        vertexconsumer.addVertex(matrix4f, 0.0F, 0.0F, -0.01F).setColor(255, 255,
-                255, 255).setUv(0.0F, 0.0F).setLight(light);
-
-
-        renderLabels(poseStack, multiBufferSource, light);
-        if (!fullFrame) {
-            poseStack.pushPose();
+        renderLabels(poseStack, submitNodeCollector, light);
+        if (!fullFrame && Minecraft.getInstance().player != null) {
             double dimensionScale = Minecraft.getInstance().player.level().dimensionType().coordinateScale();
             double playerX = (Minecraft.getInstance().player.getX() * dimensionScale - (double) this.target.getX()) / (double) CaveMapItem.MAP_SCALE;
             double playerZ = (Minecraft.getInstance().player.getZ() * dimensionScale - (double) this.target.getZ()) / (double) CaveMapItem.MAP_SCALE;
             double renderPlayerX = Mth.clamp(playerX + 64.0F, 0, 128);
-            double renderPlayerZ = Mth.clamp( playerZ + 64.0F, 0, 128);
-            poseStack.translate(renderPlayerX, renderPlayerZ, -0.05F);
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.ZP.rotationDegrees((float) Minecraft.getInstance().player.getYRot() + 180));
-            renderDetail(multiBufferSource.getBuffer(CAVE_MAP_PLAYER_TEXTURE), poseStack, 3, light, 4);
-            poseStack.popPose();
-            poseStack.popPose();
+            double renderPlayerZ = Mth.clamp(playerZ + 64.0F, 0, 128);
         }
     }
 
@@ -333,13 +314,8 @@ public class CaveMapRenderer {
         return "biome." + id.replace(":", ".");
     }
 
-    private void renderDetail(VertexConsumer vertexconsumer1, PoseStack poseStack, int yOffset, int light, float scale) {
-        Matrix4f matrix4f1 = poseStack.last().pose();
-        vertexconsumer1.addVertex(matrix4f1, -1.0F * scale, 1.0F * scale, (float) yOffset * -0.001F).setColor(255, 255, 255, 255).setUv(0.0F, 1.0F).setLight(light);
-        vertexconsumer1.addVertex(matrix4f1, 1.0F * scale, 1.0F * scale, (float) yOffset * -0.001F).setColor(255, 255, 255, 255).setUv(1.0F, 1.0F).setLight(light);
-        vertexconsumer1.addVertex(matrix4f1, 1.0F * scale, -1.0F * scale, (float) yOffset * -0.001F).setColor(255, 255, 255, 255).setUv(1.0F, 0.0F).setLight(light);
-        vertexconsumer1.addVertex(matrix4f1, -1.0F * scale, -1.0F * scale, (float) yOffset * -0.001F).setColor(255, 255, 255, 255).setUv(0.0F, 0.0F).setLight(light);
-
+    private void renderDetail(PoseStack poseStack, int yOffset, int light, float scale) {
+        // TODO(26.2-render): re-emit the player-marker quad through the submit pipeline (was a MultiBufferSource quad).
     }
 
     private record BiomeLabel(ResourceKey<Biome> biome, int x, int y, int rotation) {

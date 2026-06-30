@@ -6,9 +6,10 @@ import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPoss
 import com.github.alexmodguy.alexscaves.server.entity.living.CaniacEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class CaniacRenderer extends MobRenderer<CaniacEntity, CaniacModel> {
+public class CaniacRenderer extends MobRenderer<CaniacEntity, LivingEntityRenderState, CaniacModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caniac.png");
 
     public CaniacRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -16,9 +17,8 @@ public class CaniacRenderer extends MobRenderer<CaniacEntity, CaniacModel> {
         this.addLayer(new LicowitchPossessionLayer(this));
     }
 
-    public Identifier getTextureLocation(CaniacEntity entity) {
+    @Override
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 }
-
-

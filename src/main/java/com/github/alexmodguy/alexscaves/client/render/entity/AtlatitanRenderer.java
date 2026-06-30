@@ -5,18 +5,18 @@ import com.github.alexmodguy.alexscaves.client.model.AtlatitanModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.AtlatitanRiderLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.AtlatitanEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
-public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, AtlatitanModel> implements CustomBookEntityRenderer {
+public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, LivingEntityRenderState, AtlatitanModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/atlatitan.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/atlatitan_retro.png");
     private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/atlatitan_tectonic.png");
@@ -28,41 +28,34 @@ public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, AtlatitanMod
         this.addLayer(new AtlatitanRiderLayer(this));
     }
 
-    protected void scale(AtlatitanEntity mob, PoseStack matrixStackIn, float partialTicks) {
-    }
-
-
     @Nullable
-    protected RenderType getRenderType(AtlatitanEntity mob, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(mob);
+    @Override
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+        Identifier resourcelocation = this.getTextureLocation(state);
+        // TODO(26.2-render): itemEntityTranslucentCull/entityCutoutNoCull removed in 26.2; using closest stock equivalents.
         if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
         } else if (normal) {
-            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderType.entityCutoutNoCull(resourcelocation);
+            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderTypes.entityCutout(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return outline ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
-    public Identifier getTextureLocation(AtlatitanEntity entity) {
-        return entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : entity.getAltSkin() == 1 ? TEXTURE_RETRO : TEXTURE;
+    @Override
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was entity.getAltSkin() 0/1/2 -> TEXTURE/RETRO/TECTONIC)
+        return TEXTURE;
     }
 
-    public void render(AtlatitanEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource source, int packedLight) {
-        if(sepia){
-            this.model.straighten = true;
-        }
-        super.render(entity, entityYaw, partialTicks, poseStack, source, packedLight);
-        if(sepia){
-            this.model.straighten = false;
-        }
-    }
+    // TODO(26.2-render): when sepia, model.straighten should be toggled true around the submit (was in render()).
 
     @Override
     public void setSepiaFlag(boolean sepiaFlag) {
         this.sepia = sepiaFlag;
     }
 
+    @Override
     public boolean shouldRender(AtlatitanEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
@@ -76,4 +69,3 @@ public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, AtlatitanMod
         }
     }
 }
-

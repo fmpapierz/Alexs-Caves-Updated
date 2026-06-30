@@ -5,16 +5,16 @@ import com.github.alexmodguy.alexscaves.client.model.LanternfishModel;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.LanternfishEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class LanternfishRenderer extends MobRenderer<LanternfishEntity, LanternfishModel> {
+public class LanternfishRenderer extends MobRenderer<LanternfishEntity, LivingEntityRenderState, LanternfishModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/lanternfish.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/lanternfish_glow.png");
 
@@ -23,25 +23,28 @@ public class LanternfishRenderer extends MobRenderer<LanternfishEntity, Lanternf
         this.addLayer(new LayerGlow());
     }
 
-    protected void scale(LanternfishEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
-    public Identifier getTextureLocation(LanternfishEntity entity) {
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+    }
+
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<LanternfishEntity, LanternfishModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, LanternfishModel> {
 
         public LayerGlow() {
             super(LanternfishRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, LanternfishEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.eyes(TEXTURE_GLOW));
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
             float alpha = 1.0F;
-            this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
+            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(TEXTURE_GLOW), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha), null, state.outlineColor, null);
         }
     }
 }
-
-

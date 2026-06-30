@@ -2,16 +2,16 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GumWormSegmentModel;
-import com.github.alexmodguy.alexscaves.server.entity.living.GumWormEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.GumWormSegmentEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity> {
+public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity, EntityRenderState> {
 
     private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_0.png");
     private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm_segment_1.png");
@@ -30,6 +30,11 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity>
 
     public GumWormSegmentRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn);
+    }
+
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
     public boolean shouldRender(GumWormSegmentEntity entity, Frustum camera, double x, double y, double z) {
@@ -46,42 +51,12 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity>
         }
     }
 
-    public void render(GumWormSegmentEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        Entity frontAttachedEntity = entity.getFrontEntity();
-        Entity backAttachedEntity = entity.getBackEntity();
-        float yRotLerp = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
-        float xRotLerp = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
-        poseStack.pushPose();
-        poseStack.translate(0.0D, (double) 1F, 0.0D);
-        poseStack.mulPose(Axis.YN.rotationDegrees(yRotLerp));
-        poseStack.mulPose(Axis.XP.rotationDegrees(xRotLerp + 180));
-        poseStack.translate(0.0D, (double) -0.5F, 0.0D);
-        MODEL.setGumVisible(frontAttachedEntity != null, backAttachedEntity != null);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
-        VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity)));
-        MODEL.renderToBuffer(poseStack, ivertexbuilder, packedLightIn, getOverlayCoords(entity, 0.0F), -1);
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
-        poseStack.popPose();
-        if(frontAttachedEntity != null){
-            Vec3 centeredHeight = new Vec3(0, entity.getBbHeight() * 0.5F, 0);
-            Vec3 from = new Vec3(0F, 0, -0.9F).xRot((float) Math.toRadians(180 - xRotLerp)).yRot(-(float) Math.toRadians(yRotLerp)).add(centeredHeight);
-            Vec3 attachment = frontAttachedEntity.getPosition(partialTicks).add(0F, entity.getBbHeight() * 0.5F, 0);
-            float zBack = 0;
-            float yUp = 0;
-            float theirYRotLerp = Mth.lerp(partialTicks, frontAttachedEntity.yRotO, frontAttachedEntity.getYRot());
-            float theirXRotLerp = frontAttachedEntity.getViewXRot(partialTicks);
-            if(frontAttachedEntity instanceof GumWormSegmentEntity){
-                zBack = -0.9F;
-            }else if(frontAttachedEntity instanceof GumWormEntity){
-                zBack = -1.7F;
-            }
-            Vec3 to = attachment.add(new Vec3(0F, yUp, zBack).xRot(-(float) Math.toRadians(theirXRotLerp)).yRot(-(float) Math.toRadians(theirYRotLerp))).subtract(entity.getPosition(partialTicks));
-            VertexConsumer gumConsumer = bufferIn.getBuffer(RenderType.entityCutoutNoCull(TEXTURE_CONNECTOR));
-            poseStack.pushPose();
-            poseStack.translate(from.x, from.y, from.z);
-            renderGum(to.subtract(from), poseStack, gumConsumer, packedLightIn, getOverlayCoords(entity, 0.0F));
-            poseStack.popPose();
-        }
+    @Override
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): old render() drew the segment model oriented to yaw/pitch (entityCutoutNoCull) and, when attached,
+        // a gum connector quad (renderGum) toward the front entity. Reimplement under the submit pipeline with a custom render
+        // state carrying yaw/pitch, front/back attachment flags and the connector target. renderGum helper retained below.
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
     public static void renderGum(Vec3 to, PoseStack poseStack, VertexConsumer gumConsumer, int packedLightIn, int overlayCoords) {
@@ -106,14 +81,8 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity>
         return OverlayTexture.pack(OverlayTexture.u(f), OverlayTexture.v(segmentEntity.renderHurtFlag));
     }
 
-    public Identifier getTextureLocation(GumWormSegmentEntity entity) {
-        switch (entity.getIndex() % 3){
-            case 1:
-                return TEXTURE_1;
-            case 2:
-                return TEXTURE_2;
-            default:
-                return TEXTURE_0;
-        }
+    public Identifier getTextureLocation(EntityRenderState state) {
+        // TODO(26.2-render): pick TEXTURE_0/1/2 from segment index (entity.getIndex() % 3) via a custom render state
+        return TEXTURE_0;
     }
 }

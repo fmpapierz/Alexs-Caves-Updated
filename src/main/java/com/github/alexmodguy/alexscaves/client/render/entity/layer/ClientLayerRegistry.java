@@ -5,9 +5,9 @@ import com.google.common.collect.ImmutableList;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.neoforged.api.distmarker.Dist;
@@ -15,8 +15,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -35,10 +33,13 @@ public class ClientLayerRegistry {
         entityTypes.forEach((entityType -> {
             addLayerIfApplicable(entityType, event);
         }));
-        for (PlayerSkin.Model modelType : event.getSkins()) {
-            EntityRenderer<? extends Player> renderer = event.getSkin(modelType);
-            if (renderer instanceof LivingEntityRenderer<?, ?> livingRenderer) {
-                livingRenderer.addLayer(new ACPotionEffectLayer(livingRenderer));
+        // 26.2: getSkins() now returns Set<PlayerModelType>; per-skin renderers come from getPlayerRenderer(...).
+        for (PlayerModelType modelType : event.getSkins()) {
+            AvatarRenderer<AbstractClientPlayer> renderer = event.getPlayerRenderer(modelType);
+            if (renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer) {
+                // TODO(26.2-render): LivingEntityRenderer#addLayer is now protected; needs an accessor mixin to inject
+                // ACPotionEffectLayer into the player skin renderers. (see cross-cutting notes)
+                // livingRenderer.addLayer(new ACPotionEffectLayer(livingRenderer));
             }
         }
     }
@@ -53,7 +54,9 @@ public class ClientLayerRegistry {
                 AlexsCaves.LOGGER.warn("Could not apply radiation glow layer to " + BuiltInRegistries.ENTITY_TYPE.getKey(entityType) + ", has custom renderer that is not LivingEntityRenderer.");
             }
             if (renderer != null) {
-                renderer.addLayer(new ACPotionEffectLayer(renderer));
+                // TODO(26.2-render): LivingEntityRenderer#addLayer is now protected; needs an accessor mixin to inject
+                // ACPotionEffectLayer onto every living renderer. (see cross-cutting notes)
+                // renderer.addLayer(new ACPotionEffectLayer(renderer));
             }
         }
     }

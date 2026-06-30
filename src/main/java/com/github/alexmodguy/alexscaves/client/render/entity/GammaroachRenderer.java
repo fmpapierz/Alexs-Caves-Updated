@@ -2,19 +2,16 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GammaroachModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.GammaroachEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class GammaroachRenderer extends MobRenderer<GammaroachEntity, GammaroachModel> {
+public class GammaroachRenderer extends MobRenderer<GammaroachEntity, LivingEntityRenderState, GammaroachModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach.png");
     private static final Identifier TEXTURE_EYES = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gammaroach_eyes.png");
 
@@ -23,29 +20,29 @@ public class GammaroachRenderer extends MobRenderer<GammaroachEntity, Gammaroach
         this.addLayer(new LayerGlow());
     }
 
-    protected void scale(GammaroachEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
     }
 
-    protected float getFlipDegrees(GammaroachEntity centipede) {
+    @Override
+    protected float getFlipDegrees() {
         return 180.0F;
     }
 
-    public Identifier getTextureLocation(GammaroachEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<GammaroachEntity, GammaroachModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, GammaroachModel> {
 
         public LayerGlow() {
             super(GammaroachRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, GammaroachEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.eyes(TEXTURE_EYES));
-            float alpha = 1.0F;
-            this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): draw the eyes glow layer (RenderType.eyes(TEXTURE_EYES)) via the
+            // submit pipeline. Old layer rendered the parent model with full alpha at the eyes texture.
         }
     }
 }
-
-

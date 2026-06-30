@@ -2,20 +2,16 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.WaveModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.item.WaveEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
-public class WaveRenderer extends EntityRenderer<WaveEntity> {
+public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> {
 
     private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/wave_0.png");
     private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/wave_1.png");
@@ -31,32 +27,22 @@ public class WaveRenderer extends EntityRenderer<WaveEntity> {
         super(renderManagerIn);
     }
 
-    public void render(WaveEntity entityIn, float entityYaw, float partialTicks, PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn) {
-        if(entityIn.isInvisible()){
-            return;
-        }
-        matrixStackIn.pushPose();
-        matrixStackIn.translate(0.0D, (double) 1.5F, 0.0D);
-        matrixStackIn.mulPose(Axis.YN.rotationDegrees(Mth.lerp(partialTicks, entityIn.yRotO, entityIn.getYRot()) + 180.0F));
-        float ageInTicks = entityIn.activeWaveTicks + partialTicks;
-        float f = ageInTicks / 10F;
-        matrixStackIn.translate(0.0D, -0.1F + (1 - f) * -1, -(double) 0.5);
-        matrixStackIn.scale(1F, -(0.2F + f * 0.9F), 1F);
-        MODEL.setupAnim(entityIn, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.entityTranslucent(getWaveTexture(entityIn.activeWaveTicks)));
-        int waterColorAt = entityIn.level().getBiome(entityIn.blockPosition()).value().getWaterColor();
-        float colorR = (waterColorAt >> 16 & 255) / 255F;
-        float colorG = (waterColorAt >> 8 & 255) / 255F;
-        float colorB = (waterColorAt & 255) / 255F;
-        MODEL.renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, OverlayTexture.NO_OVERLAY, ColorUtil.packColor(colorR, colorG, colorB, 1.0F));
-        VertexConsumer ivertexbuilder2 = bufferIn.getBuffer(RenderType.entityTranslucent(getOverlayTexture(entityIn.activeWaveTicks)));
-        MODEL.renderToBuffer(matrixStackIn, ivertexbuilder2, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-        matrixStackIn.popPose();
-        super.render(entityIn, entityYaw, partialTicks, matrixStackIn, bufferIn, packedLightIn);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
-    public Identifier getTextureLocation(WaveEntity entity) {
-        return getWaveTexture(entity.activeWaveTicks);
+    @Override
+    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): reimplement wave body + overlay render. The old render(entity,...) drove the model from
+        // WaveEntity#activeWaveTicks (frame selection getWaveTexture/getOverlayTexture), scale ramp, and biome water
+        // color tint. Needs a custom RenderState carrying activeWaveTicks + waterColor, then submitNodeCollector.
+        super.submit(state, poseStack, submitNodeCollector, camera);
+    }
+
+    public Identifier getTextureLocation(EntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was getWaveTexture(entity.activeWaveTicks))
+        return TEXTURE_0;
     }
 
     private Identifier getWaveTexture(int tickCount) {

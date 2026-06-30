@@ -4,16 +4,15 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.UnderzealotModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.UnderzealotEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
-public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, UnderzealotModel> implements CustomBookEntityRenderer {
+public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, LivingEntityRenderState, UnderzealotModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/underzealot.png");
 
     private boolean sepia = false;
@@ -21,18 +20,13 @@ public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, Underzea
         super(renderManagerIn, new UnderzealotModel(), 0.25F);
     }
 
-
-    public void render(UnderzealotEntity entity, float f1, float partialTicks, PoseStack poseStack, MultiBufferSource source, int light) {
-        this.model.noBurrowing = sepia;
-        if(entity.getBuriedProgress(partialTicks) == 1.0F && !sepia){
-            return;
-        }
-        super.render(entity, f1, partialTicks, poseStack, source, light);
-    }
+    // TODO(26.2-render): old render() override set model.noBurrowing = sepia and skipped drawing when
+    // entity.getBuriedProgress(partialTick) == 1.0F (unless sepia). Reapply via extractRenderState/shouldRenderLayers
+    // and a custom render state in the runtime render pass.
 
     @Nullable
-    protected RenderType getRenderType(UnderzealotEntity underzealot, boolean normal, boolean translucent, boolean outline) {
-        return sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : super.getRenderType(underzealot, normal, translucent, outline);
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+        return sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : super.getRenderType(state, normal, translucent, outline);
     }
 
     @Override
@@ -40,7 +34,7 @@ public class UnderzealotRenderer extends MobRenderer<UnderzealotEntity, Underzea
         this.sepia = sepiaFlag;
     }
 
-    public Identifier getTextureLocation(UnderzealotEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 }

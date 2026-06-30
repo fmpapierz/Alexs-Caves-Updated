@@ -4,24 +4,29 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GossamerWormModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.GossamerWormEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
-public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, GossamerWormModel> implements CustomBookEntityRenderer {
+public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, LivingEntityRenderState, GossamerWormModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gossamer_worm.png");
 
     private boolean sepia;
 
     public GossamerWormRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new GossamerWormModel(), 0.9F);
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
     public boolean shouldRender(GossamerWormEntity entity, Frustum camera, double x, double y, double z) {
@@ -37,20 +42,18 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Gossam
         }
     }
 
-    public void render(GossamerWormEntity entity, float f1, float partialTicks, PoseStack poseStack, MultiBufferSource source, int light) {
-        this.model.straighten = sepia;
-        super.render(entity, f1, partialTicks, poseStack, source, light);
-    }
+    // TODO(26.2-render): model.straighten = sepia was set in the old render() override; move into extractRenderState/custom state when wiring book rendering
 
     @Nullable
-    protected RenderType getRenderType(GossamerWormEntity gossamerWorm, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(gossamerWorm);
-        if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
-        } else if (normal) {
+    @Override
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+        Identifier resourcelocation = this.getTextureLocation(state);
+        if (forceTransparent) {
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
+        } else if (isBodyVisible) {
             return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : ACRenderTypes.getGhostly(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return appearGlowing ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
@@ -59,9 +62,7 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Gossam
         this.sepia = sepiaFlag;
     }
 
-    public Identifier getTextureLocation(GossamerWormEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 }
-
-

@@ -2,20 +2,17 @@ package com.github.alexmodguy.alexscaves.client.render.blockentity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CopperValveModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
-import com.github.alexmodguy.alexscaves.server.block.CopperValveBlock;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.CopperValveBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.core.Direction;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.state.BlockState;
 
-public class CopperValveBlockRenderer<T extends CopperValveBlockEntity> implements BlockEntityRenderer<T> {
+public class CopperValveBlockRenderer<T extends CopperValveBlockEntity> implements BlockEntityRenderer<T, BlockEntityRenderState> {
 
     private static final CopperValveModel MODEL = new CopperValveModel();
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/copper_valve.png");
@@ -26,29 +23,16 @@ public class CopperValveBlockRenderer<T extends CopperValveBlockEntity> implemen
     }
 
     @Override
-    public void render(T valve, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int combinedLightIn, int combinedOverlayIn) {
-        poseStack.pushPose();
-        BlockState state = valve.getBlockState();
-        Direction dir = state.getValue(CopperValveBlock.FACING);
-        if (dir == Direction.UP) {
-            poseStack.translate(0.5F, 1.5F, 0.5F);
-        } else if (dir == Direction.DOWN) {
-            poseStack.translate(0.5F, -0.5F, 0.5F);
-        } else if (dir == Direction.NORTH) {
-            poseStack.translate(0.5, 0.5F, -0.5F);
-        } else if (dir == Direction.EAST) {
-            poseStack.translate(1.5F, 0.5F, 0.5F);
-        } else if (dir == Direction.SOUTH) {
-            poseStack.translate(0.5, 0.5F, 1.5F);
-        } else if (dir == Direction.WEST) {
-            poseStack.translate(-0.5F, 0.5F, 0.5F);
-        }
-        poseStack.mulPose(dir.getOpposite().getRotation());
+    public BlockEntityRenderState createRenderState() {
+        return new BlockEntityRenderState();
+    }
 
-        MODEL.setupAnim(null, 0, 0, valve.getDownAmount(partialTicks), 0, 0);
-        MODEL.renderToBuffer(poseStack, bufferIn.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), combinedLightIn, combinedOverlayIn, ColorUtil.packColor(1.0F, 1.0F, 1.0F, 1.0F));
-        poseStack.popPose();
-
+    @Override
+    public void submit(BlockEntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        // TODO(26.2-render): port draw to submit pipeline. Needs a custom BlockEntityRenderState carrying
+        // facing direction + downAmount; orient by FACING (per-face translate + dir.getOpposite().getRotation()),
+        // MODEL.setupAnim(null,0,0,downAmount,0,0), submit MODEL via submitNodeCollector.submitModel with
+        // RenderTypes.entityCutout(TEXTURE).
     }
 
     public int getViewDistance() {

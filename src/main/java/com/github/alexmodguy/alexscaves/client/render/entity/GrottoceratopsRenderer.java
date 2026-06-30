@@ -6,9 +6,10 @@ import com.github.alexmodguy.alexscaves.server.entity.living.GrottoceratopsEntit
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, GrottoceratopsModel> {
+public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, LivingEntityRenderState, GrottoceratopsModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops.png");
     private static final Identifier TEXTURE_BABY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops_baby.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops_retro.png");
@@ -20,11 +21,16 @@ public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, Gr
         super(renderManagerIn, new GrottoceratopsModel(), 1.1F);
     }
 
-    protected void scale(GrottoceratopsEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
-    public Identifier getTextureLocation(GrottoceratopsEntity entity) {
-        return entity.getAltSkin() == 1 ? entity.isBaby() ? TEXTURE_RETRO_BABY : TEXTURE_RETRO : entity.getAltSkin() == 2 ? entity.isBaby() ? TEXTURE_TECTONIC_BABY : TEXTURE_TECTONIC : entity.isBaby() ? TEXTURE_BABY : TEXTURE;
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+    }
+
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (altSkin 0/1/2 + isBaby) — copy into a custom render state during extractRenderState
+        return TEXTURE;
     }
 }
-

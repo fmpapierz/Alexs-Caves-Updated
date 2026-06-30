@@ -2,18 +2,13 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.FloaterModel;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.item.FloaterEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class FloaterRenderer extends EntityRenderer<FloaterEntity> {
+public class FloaterRenderer extends EntityRenderer<FloaterEntity, EntityRenderState> {
 
     private static final FloaterModel FLOATER_MODEL = new FloaterModel();
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/floater.png");
@@ -22,22 +17,16 @@ public class FloaterRenderer extends EntityRenderer<FloaterEntity> {
         super(renderManagerIn);
     }
 
-
-    public void render(FloaterEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        float ageInTicks = entity.tickCount + partialTicks;
-
-        poseStack.pushPose();
-        poseStack.translate(0.0D, (double) 1.5F, 0.0D);
-        poseStack.mulPose(Axis.XP.rotationDegrees(180));
-        FLOATER_MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        VertexConsumer textureVertexConsumer = bufferIn.getBuffer(ACRenderTypes.getGhostly(TEXTURE));
-        FLOATER_MODEL.renderToBuffer(poseStack, textureVertexConsumer, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-        poseStack.popPose();
-
-        super.render(entity, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
-    public Identifier getTextureLocation(FloaterEntity entity) {
+    // TODO(26.2-render): reimplement model drawing via SubmitNodeCollector submit pipeline.
+    // Old render() drew FLOATER_MODEL with ACRenderTypes.getGhostly(TEXTURE) after rotating
+    // 180 on X and translating up 1.5; setupAnim used entity.tickCount + partialTicks.
+
+    public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }
 }

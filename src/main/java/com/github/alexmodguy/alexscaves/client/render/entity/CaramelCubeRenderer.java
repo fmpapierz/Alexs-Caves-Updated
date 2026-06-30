@@ -3,21 +3,21 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CaramelCubeModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPossessionLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.CaramelCubeEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
-public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelCubeModel> implements CustomBookEntityRenderer {
+public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, LivingEntityRenderState, CaramelCubeModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE_SMALL = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small.png");
     private static final Identifier TEXTURE_SMALL_OUTSIDE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_small_outside.png");
     private static final Identifier TEXTURE_MEDIUM = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/caramel_cube/caramel_cube_medium.png");
@@ -32,45 +32,34 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelC
         this.addLayer(new LicowitchPossessionLayer<>(this, this::getOutsideTextureLocation));
     }
 
-    protected void scale(CaramelCubeEntity mob, PoseStack matrixStackIn, float partialTicks) {
-        int size = mob.getSlimeSize();
-        float scaleBy = size == 2 ? 4 : size == 1 ? 2 : 1;
-        matrixStackIn.scale(scaleBy, scaleBy, scaleBy);
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+        // TODO(26.2-render): was entity.getSlimeSize() -> scale 1/2/4
+        // int size = state...; float scaleBy = size == 2 ? 4 : size == 1 ? 2 : 1;
     }
 
-    public Identifier getTextureLocation(CaramelCubeEntity entity) {
-        switch (entity.getSlimeSize()) {
-            case 1:
-                return TEXTURE_MEDIUM;
-            case 2:
-                return TEXTURE_LARGE;
-            default:
-                return TEXTURE_SMALL;
-        }
+    @Override
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was entity.getSlimeSize())
+        return TEXTURE_SMALL;
     }
 
-    public Identifier getOutsideTextureLocation(CaramelCubeEntity entity) {
-        switch (entity.getSlimeSize()) {
-            case 1:
-                return TEXTURE_MEDIUM_OUTSIDE;
-            case 2:
-                return TEXTURE_LARGE_OUTSIDE;
-            default:
-                return TEXTURE_SMALL_OUTSIDE;
-        }
+    public Identifier getOutsideTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick outside texture from render state (was entity.getSlimeSize())
+        return TEXTURE_SMALL_OUTSIDE;
     }
-
 
     @Nullable
     @Override
-    protected RenderType getRenderType(CaramelCubeEntity caramelCubeEntity, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(caramelCubeEntity);
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+        Identifier resourcelocation = this.getTextureLocation(state);
+        // TODO(26.2-render): itemEntityTranslucentCull/entityCutoutNoCull removed in 26.2; using closest stock equivalents.
         if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
         } else if (normal) {
-            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderType.entityCutoutNoCull(resourcelocation);
+            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderTypes.entityCutout(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return outline ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
@@ -79,18 +68,17 @@ public class CaramelCubeRenderer extends MobRenderer<CaramelCubeEntity, CaramelC
         this.sepia = sepiaFlag;
     }
 
-    class LayerOutside extends RenderLayer<CaramelCubeEntity, CaramelCubeModel> {
+    class LayerOutside extends RenderLayer<LivingEntityRenderState, CaramelCubeModel> {
 
         public LayerOutside() {
             super(CaramelCubeRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, CaramelCubeEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            if (!entitylivingbaseIn.isInvisible()) {
-                this.getParentModel().renderToBuffer(matrixStackIn, bufferIn.getBuffer(sepia ? ACRenderTypes.getBookWidget(getOutsideTextureLocation(entitylivingbaseIn), true) : RenderType.entityTranslucent(getOutsideTextureLocation(entitylivingbaseIn))), packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), -1);
-            }
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): submit the translucent "outside" shell model
+            // (sepia ? ACRenderTypes.getBookWidget(getOutsideTextureLocation(state), true)
+            //        : RenderType.entityTranslucent(getOutsideTextureLocation(state))) when !state.isInvisible
         }
     }
 }
-
-

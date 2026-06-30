@@ -6,29 +6,21 @@ import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.GumbeeperEnergySwirlLayer;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPossessionLayer;
-import com.github.alexmodguy.alexscaves.server.entity.living.DeepOneMageEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.GumbeeperEntity;
-import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 import javax.annotation.Nullable;
 
-import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-
-public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperModel> implements CustomBookEntityRenderer {
+public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, LivingEntityRenderState, GumbeeperModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper.png");
     private static final Identifier TEXTURE_GLASS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_glass.png");
     private static final Identifier TEXTURE_EXPLODE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_explode.png");
@@ -39,13 +31,18 @@ public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperMod
         super(renderManagerIn, new GumbeeperModel(0.0F), 0.8F);
         this.addLayer(new LayerGlow());
         this.addLayer(new GumbeeperEnergySwirlLayer(this));
-        this.addLayer(new LicowitchPossessionLayer<>(this, gumbeeperEntity -> TEXTURE_EXPLODE));
+        this.addLayer(new LicowitchPossessionLayer<>(this, state -> TEXTURE_EXPLODE));
     }
 
-    protected void scale(GumbeeperEntity mob, PoseStack poseStack, float partialTicks) {
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
-    public Identifier getTextureLocation(GumbeeperEntity entity) {
+    protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
+    }
+
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
@@ -56,33 +53,29 @@ public class GumbeeperRenderer extends MobRenderer<GumbeeperEntity, GumbeeperMod
 
     @Nullable
     @Override
-    protected RenderType getRenderType(GumbeeperEntity deepOneMageEntity, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(deepOneMageEntity);
-        if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
-        } else if (normal) {
-            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderType.entityCutoutNoCull(resourcelocation);
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+        Identifier resourcelocation = this.getTextureLocation(state);
+        if (forceTransparent) {
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
+        } else if (isBodyVisible) {
+            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderTypes.entityCutout(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return appearGlowing ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
-    class LayerGlow extends RenderLayer<GumbeeperEntity, GumbeeperModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, GumbeeperModel> {
 
         public LayerGlow() {
             super(GumbeeperRenderer.this);
         }
 
-        public void render(PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn, GumbeeperEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder2 = bufferIn.getBuffer(sepia ? ACRenderTypes.getBookWidget(TEXTURE_GLASS, true) : RenderType.entityTranslucentCull(TEXTURE_GLASS));
-            this.getParentModel().renderToBuffer(poseStack, ivertexbuilder2, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), -1);
-            float explodeProgress = entitylivingbaseIn.getExplodeProgress(partialTicks);
-            float alpha = (float)(Math.sin(ageInTicks * 1.2F) + 1F) * 0.5F * explodeProgress * 0.8F;
-            VertexConsumer ivertexbuilder4 = bufferIn.getBuffer(ACRenderTypes.getEyesAlphaEnabled(TEXTURE_EXPLODE));
-            this.getParentModel().renderToBuffer(poseStack, ivertexbuilder4, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
-
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, sepia ? ACRenderTypes.getBookWidget(TEXTURE_GLASS, true) : RenderTypes.entityTranslucent(TEXTURE_GLASS), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), -1, null, state.outlineColor, null);
+            // TODO(26.2-render): explode alpha used entity.getExplodeProgress(partialTick); approximate via ageInTicks until a custom render state carries it
+            float alpha = (float)(Math.sin(state.ageInTicks * 1.2F) + 1F) * 0.5F * 0.8F;
+            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_EXPLODE), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha), null, state.outlineColor, null);
         }
     }
 }
-
-

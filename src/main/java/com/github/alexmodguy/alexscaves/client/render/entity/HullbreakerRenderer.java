@@ -6,20 +6,21 @@ import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.HullbreakerEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
-public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, HullbreakerModel> implements CustomBookEntityRenderer {
+public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, LivingEntityRenderState, HullbreakerModel> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/hullbreaker_glow.png");
     private boolean sepia;
@@ -29,27 +30,29 @@ public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, Hullbrea
         this.addLayer(new LayerGlow());
     }
 
-    public void render(HullbreakerEntity entity, float f1, float partialTicks, PoseStack poseStack, MultiBufferSource source, int light) {
-        this.model.straighten = sepia;
-        super.render(entity, f1, partialTicks, poseStack, source, light);
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 
-        @Nullable
-    protected RenderType getRenderType(HullbreakerEntity mob, boolean normal, boolean translucent, boolean outline) {
-        Identifier resourcelocation = this.getTextureLocation(mob);
-        if (translucent) {
-            return RenderType.itemEntityTranslucentCull(resourcelocation);
-        } else if (normal) {
-            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderType.entityTranslucent(resourcelocation);
+    // TODO(26.2-render): model.straighten = sepia was set in the old render() override; move into extractRenderState/custom state when wiring book rendering
+
+    @Nullable
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+        Identifier resourcelocation = this.getTextureLocation(state);
+        if (forceTransparent) {
+            return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
+        } else if (isBodyVisible) {
+            return sepia ? ACRenderTypes.getBookWidget(resourcelocation, true) : RenderTypes.entityTranslucent(resourcelocation);
         } else {
-            return outline ? RenderType.outline(resourcelocation) : null;
+            return appearGlowing ? RenderTypes.outline(resourcelocation) : null;
         }
     }
 
-    protected void scale(HullbreakerEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
     }
 
-    public Identifier getTextureLocation(HullbreakerEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
@@ -66,7 +69,8 @@ public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, Hullbrea
         }
     }
 
-    protected float getFlipDegrees(HullbreakerEntity hullbreakerEntity) {
+    @Override
+    protected float getFlipDegrees() {
         return 0.0F;
     }
 
@@ -75,18 +79,17 @@ public class HullbreakerRenderer extends MobRenderer<HullbreakerEntity, Hullbrea
         this.sepia = sepiaFlag;
     }
 
-    class LayerGlow extends RenderLayer<HullbreakerEntity, HullbreakerModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, HullbreakerModel> {
 
         public LayerGlow() {
             super(HullbreakerRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, HullbreakerEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder = bufferIn.getBuffer(ACRenderTypes.getEyesAlphaEnabled(TEXTURE_GLOW));
-            float alpha = (float) ((Math.sin(entitylivingbaseIn.getPulseAmount(partialTicks)) + 1.0F) * 0.5F);
-            this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): alpha used entity.getPulseAmount(partialTick); approximate from ageInTicks until a custom render state carries it
+            float alpha = (float) ((Math.sin(state.ageInTicks) + 1.0F) * 0.5F);
+            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_GLOW), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha), null, state.outlineColor, null);
         }
     }
 }
-
-

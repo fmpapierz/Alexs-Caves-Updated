@@ -1,26 +1,25 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 
-public class EmptyRenderer<T extends Entity> extends EntityRenderer<T> {
+public class EmptyRenderer<T extends Entity> extends EntityRenderer<T, EntityRenderState> {
 
     public EmptyRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.0F;
     }
 
-    public void render(T entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource source, int i) {
-        super.render(entity, entityYaw, partialTicks, poseStack, source, i);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
-    public Identifier getTextureLocation(T entity) {
+    public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }
-

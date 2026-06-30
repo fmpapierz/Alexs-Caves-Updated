@@ -2,32 +2,37 @@ package com.github.alexmodguy.alexscaves.client.render.entity.layer;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GumbeeperModel;
-import com.github.alexmodguy.alexscaves.server.entity.living.GumbeeperEntity;
-import com.github.alexmodguy.alexscaves.server.entity.living.TremorsaurusEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EnergySwirlLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class GumbeeperEnergySwirlLayer extends EnergySwirlLayer<GumbeeperEntity, GumbeeperModel> {
+public class GumbeeperEnergySwirlLayer extends EnergySwirlLayer<LivingEntityRenderState, GumbeeperModel> {
     private static final Identifier POWER_LOCATION = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gumbeeper_charged.png");
     private final GumbeeperModel model = new GumbeeperModel(1.0F);
 
-    public GumbeeperEnergySwirlLayer(RenderLayerParent<GumbeeperEntity, GumbeeperModel> renderer) {
+    public GumbeeperEnergySwirlLayer(RenderLayerParent<LivingEntityRenderState, GumbeeperModel> renderer) {
         super(renderer);
     }
 
+    @Override
+    protected boolean isPowered(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick from render state (was GumbeeperEntity charged/powered flag)
+        return false;
+    }
+
+    @Override
     protected float xOffset(float f) {
         return f * 0.01F;
     }
 
+    @Override
     protected Identifier getTextureLocation() {
         return POWER_LOCATION;
     }
 
-    protected EntityModel<GumbeeperEntity> model() {
+    @Override
+    protected GumbeeperModel model() {
         return this.model;
     }
 }

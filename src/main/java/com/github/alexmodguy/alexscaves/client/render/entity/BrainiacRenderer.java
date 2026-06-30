@@ -2,21 +2,17 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.BrainiacModel;
-import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.BrainiacBackBarrelLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.BrainiacEntity;
-import com.github.alexmodguy.alexscaves.server.entity.living.RadgillEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class BrainiacRenderer extends MobRenderer<BrainiacEntity, BrainiacModel> {
+public class BrainiacRenderer extends MobRenderer<BrainiacEntity, LivingEntityRenderState, BrainiacModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/brainiac.png");
     private static final Identifier TEXTURE_EYES = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/brainiac_glow.png");
 
@@ -26,26 +22,25 @@ public class BrainiacRenderer extends MobRenderer<BrainiacEntity, BrainiacModel>
         this.addLayer(new LayerGlow());
     }
 
-    protected void scale(RadgillEntity mob, PoseStack matrixStackIn, float partialTicks) {
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
         matrixStackIn.scale(0.9F, 0.9F, 0.9F);
     }
 
-    public Identifier getTextureLocation(BrainiacEntity entity) {
+    @Override
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
     }
 
-    class LayerGlow extends RenderLayer<BrainiacEntity, BrainiacModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, BrainiacModel> {
 
         public LayerGlow() {
             super(BrainiacRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, BrainiacEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.eyes(TEXTURE_EYES));
-            float alpha = 1.0F;
-            this.getParentModel().renderToBuffer(matrixStackIn, ivertexbuilder, packedLightIn, LivingEntityRenderer.getOverlayCoords(entitylivingbaseIn, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): submit glowing eyes overlay (RenderType.eyes(TEXTURE_EYES)) via submitNodeCollector
         }
     }
 }
-
-

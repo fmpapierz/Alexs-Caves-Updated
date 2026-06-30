@@ -4,21 +4,17 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.VallumraptorModel;
 import com.github.alexmodguy.alexscaves.server.entity.living.VallumraptorEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 
-public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, VallumraptorModel> {
+public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, LivingEntityRenderState, VallumraptorModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor.png");
     private static final Identifier TEXTURE_ELDER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_elder.png");
     private static final Identifier TEXTURE_ALAN = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/vallumraptor_alan.png");
@@ -34,66 +30,36 @@ public class VallumraptorRenderer extends MobRenderer<VallumraptorEntity, Vallum
         this.addLayer(new ItemLayer());
     }
 
-    protected void scale(VallumraptorEntity mob, PoseStack matrixStackIn, float partialTicks) {
-        if (mob.isElder()) {
-            matrixStackIn.scale(1.1F, 1.1F, 1.1F);
-        }
-        float alpha = 1.0F - 0.9F * mob.getHideProgress(partialTicks);
-        this.model.setAlpha(alpha);
+    @Override
+    protected void scale(LivingEntityRenderState state, PoseStack poseStack) {
+        // TODO(26.2-render): was: if(mob.isElder()) scale(1.1F); model.setAlpha(1 - 0.9F*mob.getHideProgress(pt)).
+        // Reapply using elder/hide-progress copied into a custom render state during the render pass.
     }
 
-    public Identifier getTextureLocation(VallumraptorEntity entity) {
-        if(entity.hasCustomName() && "alan".equalsIgnoreCase(entity.getName().getString())){
-            return entity.isElder() ? TEXTURE_ALAN_ELDER : TEXTURE_ALAN;
-        }else if(entity.getAltSkin() == 1){
-            return entity.isElder() ? TEXTURE_RETRO_ELDER : TEXTURE_RETRO;
-        }else if(entity.getAltSkin() == 2){
-            return entity.isElder() ? TEXTURE_TECTONIC_ELDER : TEXTURE_TECTONIC;
-        }else{
-            return entity.isElder() ? TEXTURE_ELDER : TEXTURE;
-        }
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state. Was:
+        //   custom name "alan" -> ALAN / ALAN_ELDER; altSkin 1 -> RETRO(_ELDER); altSkin 2 -> TECTONIC(_ELDER);
+        //   else TEXTURE / TEXTURE_ELDER (elder variants when entity.isElder()).
+        return TEXTURE;
     }
-
-
 
     @Nullable
-    protected RenderType getRenderType(VallumraptorEntity entity, boolean defColor, boolean invis, boolean v) {
-        if (entity.getHideProgress(1.0F) > 0.0F) {
-            Identifier resourcelocation = this.getTextureLocation(entity);
-            return RenderType.entityTranslucent(resourcelocation);
-        } else {
-            return super.getRenderType(entity, defColor, invis, v);
-        }
+    protected RenderType getRenderType(LivingEntityRenderState state, boolean defColor, boolean invis, boolean v) {
+        // TODO(26.2-render): was: if(entity.getHideProgress(1.0F) > 0) return RenderType.entityTranslucent(texture).
+        return super.getRenderType(state, defColor, invis, v);
     }
 
-    class ItemLayer extends RenderLayer<VallumraptorEntity, VallumraptorModel> {
+    class ItemLayer extends RenderLayer<LivingEntityRenderState, VallumraptorModel> {
 
         public ItemLayer() {
             super(VallumraptorRenderer.this);
         }
 
-        public void render(PoseStack matrixStackIn, MultiBufferSource bufferIn, int packedLightIn, VallumraptorEntity entitylivingbaseIn, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-            ItemStack itemstack = entitylivingbaseIn.getMainHandItem();
-            if (!itemstack.isEmpty()) {
-                boolean left = entitylivingbaseIn.isLeftHanded();
-                matrixStackIn.pushPose();
-                if (entitylivingbaseIn.isBaby()) {
-                    matrixStackIn.scale(0.5F, 0.5F, 0.5F);
-                    matrixStackIn.translate(0.0D, 1.5D, 0D);
-                }
-                matrixStackIn.pushPose();
-                getParentModel().translateToHand(matrixStackIn, left);
-                if (entitylivingbaseIn.isBaby()) {
-                    matrixStackIn.translate(0.0D, 0.1F, -0.6D);
-                }
-                matrixStackIn.translate(left ? -0.2F : 0.2F, 0.2F, -0.3F);
-                matrixStackIn.mulPose(Axis.XP.rotationDegrees(180));
-                matrixStackIn.mulPose(Axis.ZP.rotationDegrees(-10));
-                ItemInHandRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher().getItemInHandRenderer();
-                renderer.renderItem(entitylivingbaseIn, itemstack, ItemDisplayContext.GROUND, false, matrixStackIn, bufferIn, packedLightIn);
-                matrixStackIn.popPose();
-                matrixStackIn.popPose();
-            }
+        @Override
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+            // TODO(26.2-render): render the held main-hand item in the raptor's hand.
+            // Original logic used entity.getMainHandItem()/isLeftHanded()/isBaby(), translateToHand(left),
+            // and ItemInHandRenderer.renderItem(...). Re-express via render state + SubmitNodeCollector item submission.
         }
     }
 }

@@ -6,9 +6,10 @@ import com.github.alexmodguy.alexscaves.server.entity.living.SweetishFishEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class SweetishFishRenderer extends MobRenderer<SweetishFishEntity, SweetishFishModel> {
+public class SweetishFishRenderer extends MobRenderer<SweetishFishEntity, LivingEntityRenderState, SweetishFishModel> {
     private static final Identifier TEXTURE_RED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sweetish_fish_red.png");
     private static final Identifier TEXTURE_GREEN = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sweetish_fish_green.png");
     private static final Identifier TEXTURE_YELLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/sweetish_fish_yellow.png");
@@ -19,22 +20,10 @@ public class SweetishFishRenderer extends MobRenderer<SweetishFishEntity, Sweeti
         super(renderManagerIn, new SweetishFishModel(), 0.35F);
     }
 
-    protected void scale(SweetishFishEntity mob, PoseStack matrixStackIn, float partialTicks) {
-    }
+    // TODO(26.2-render): original empty scale(entity, PoseStack, partialTick) override removed.
 
-    public Identifier getTextureLocation(SweetishFishEntity entity) {
-        switch (entity.getGummyColor()){
-            case RED:
-                return TEXTURE_RED;
-            case GREEN:
-                return TEXTURE_GREEN;
-            case YELLOW:
-                return TEXTURE_YELLOW;
-            case BLUE:
-                return TEXTURE_BLUE;
-            case PINK:
-                return TEXTURE_PINK;
-        }
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was entity.getGummyColor() -> RED/GREEN/YELLOW/BLUE/PINK).
         return TEXTURE_RED;
     }
 }

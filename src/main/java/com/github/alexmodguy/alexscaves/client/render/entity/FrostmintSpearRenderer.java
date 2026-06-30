@@ -2,21 +2,13 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.FrostmintSpearModel;
-import com.github.alexmodguy.alexscaves.client.model.LimestoneSpearModel;
 import com.github.alexmodguy.alexscaves.server.entity.item.FrostmintSpearEntity;
-import com.github.alexmodguy.alexscaves.server.entity.item.LimestoneSpearEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
-public class FrostmintSpearRenderer extends EntityRenderer<FrostmintSpearEntity> {
+public class FrostmintSpearRenderer extends EntityRenderer<FrostmintSpearEntity, EntityRenderState> {
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/frostmint_spear.png");
     private static final FrostmintSpearModel MODEL = new FrostmintSpearModel();
@@ -25,20 +17,16 @@ public class FrostmintSpearRenderer extends EntityRenderer<FrostmintSpearEntity>
         super(renderManagerIn);
     }
 
-    public void render(FrostmintSpearEntity entityIn, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferIn, int packedLightIn) {
-        poseStack.pushPose();
-        poseStack.translate(0.0D, (double) 0.25F, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entityIn.yRotO, entityIn.getYRot()) - 180F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTicks, entityIn.xRotO, entityIn.getXRot()) + 90.0F));
-        poseStack.translate(0.0D, (double) 0.25F, 0.0D);
-        MODEL.setupAnim(entityIn, 0.0F, 0.0F, entityIn.tickCount + partialTicks, 0.0F, 0.0F);
-        VertexConsumer ivertexbuilder = bufferIn.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entityIn)));
-        MODEL.renderToBuffer(poseStack, ivertexbuilder, packedLightIn, OverlayTexture.NO_OVERLAY, -1);
-        poseStack.popPose();
-        super.render(entityIn, entityYaw, partialTicks, poseStack, bufferIn, packedLightIn);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
 
-    public Identifier getTextureLocation(FrostmintSpearEntity entity) {
+    // TODO(26.2-render): reimplement model drawing via SubmitNodeCollector submit pipeline.
+    // Old render() rotated by yaw-180 and pitch+90, then drew MODEL with
+    // RenderType.entityCutoutNoCull(TEXTURE); setupAnim used entity.tickCount + partialTicks.
+
+    public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
     }
 }

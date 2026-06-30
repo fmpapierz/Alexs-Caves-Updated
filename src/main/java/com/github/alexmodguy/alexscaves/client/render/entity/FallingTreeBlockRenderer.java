@@ -1,53 +1,30 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.server.entity.item.FallingTreeBlockEntity;
-import com.github.alexmodguy.alexscaves.server.entity.util.MovingBlockData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
-import net.minecraft.world.level.block.RenderShape;
-import net.minecraft.world.level.block.state.BlockState;
 
-public class FallingTreeBlockRenderer extends EntityRenderer<FallingTreeBlockEntity> {
+public class FallingTreeBlockRenderer extends EntityRenderer<FallingTreeBlockEntity, EntityRenderState> {
 
     public FallingTreeBlockRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.5F;
     }
 
-    public void render(FallingTreeBlockEntity entity, float f1, float f2, PoseStack stack, MultiBufferSource source, int i) {
-        stack.pushPose();
-        float fallProgress = entity.getFallProgress(f2);
-        rotateBasedOnDirection(stack, entity.getFallDirection(), fallProgress * fallProgress * 90F);
-        stack.pushPose();
-        for (MovingBlockData data : entity.getData()) {
-            BlockState blockstate = data.getState();
-            if (blockstate.getRenderShape() != net.minecraft.world.level.block.RenderShape.INVISIBLE) {
-                stack.pushPose();
-                stack.translate(-0.5D, -0.5D, -0.5D);
-                stack.translate(data.getOffset().getX(), data.getOffset().getY(), data.getOffset().getZ());
-                if (blockstate.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED && blockstate.hasProperty(HorizontalDirectionalBlock.FACING)) {
-                    float f = blockstate.getValue(HorizontalDirectionalBlock.FACING).toYRot();
-                    stack.translate(0.5D, 0.5D, 0.5D);
-                    stack.mulPose(Axis.YP.rotationDegrees(-f));
-                    stack.translate(-0.5D, -0.5D, -0.5D);
-                }
-                Minecraft.getInstance().getBlockRenderer().renderSingleBlock(blockstate, stack, source, i, OverlayTexture.NO_OVERLAY);
-                stack.popPose();
-            }
-        }
-        stack.popPose();
-        stack.popPose();
-        super.render(entity, f1, f2, stack, source, i);
+    @Override
+    public EntityRenderState createRenderState() {
+        return new EntityRenderState();
     }
+
+    // TODO(26.2-render): reimplement block-stack drawing via SubmitNodeCollector submit pipeline.
+    // Old render() iterated entity.getData() MovingBlockData, rotated based on fall direction/progress,
+    // and drew each BlockState via BlockRenderer.renderSingleBlock. See git history for the full logic.
 
     private void rotateBasedOnDirection(PoseStack poseStack, Direction fallDirection, float f) {
         switch (fallDirection) {
@@ -66,8 +43,7 @@ public class FallingTreeBlockRenderer extends EntityRenderer<FallingTreeBlockEnt
         }
     }
 
-    public Identifier getTextureLocation(FallingTreeBlockEntity entity) {
+    public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }
-

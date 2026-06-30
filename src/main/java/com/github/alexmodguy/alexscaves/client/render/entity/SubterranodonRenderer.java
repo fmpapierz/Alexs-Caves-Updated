@@ -6,9 +6,10 @@ import com.github.alexmodguy.alexscaves.client.render.entity.layer.Subterranodon
 import com.github.alexmodguy.alexscaves.server.entity.living.SubterranodonEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, SubterranodonModel> {
+public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, LivingEntityRenderState, SubterranodonModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon_retro.png");
     private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon_tectonic.png");
@@ -19,8 +20,9 @@ public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, Subt
 
     }
 
-    public Identifier getTextureLocation(SubterranodonEntity entity) {
-        return entity.getAltSkin() == 1 ? TEXTURE_RETRO : entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : TEXTURE;
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        // TODO(26.2-render): pick texture from render state (was entity.getAltSkin(): 1=retro, 2=tectonic).
+        return TEXTURE;
     }
 }
 

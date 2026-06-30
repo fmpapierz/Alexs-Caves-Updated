@@ -1,325 +1,146 @@
 package com.github.alexmodguy.alexscaves.client.render;
 
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
-import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
-
-public class ACRenderTypes extends RenderType {
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_FEROUSSLIME_GEL_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeFerrouslimeGelShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_HOLOGRAM_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeHologramShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_IRRADIATED_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeIrradiatedShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_BLUE_IRRADIATED_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeBlueIrradiatedShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_BUBBLED_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeBubbledShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_SEPIA_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeSepiaShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_RED_GHOST_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypeRedGhostShader);
-    protected static final RenderStateShard.ShaderStateShard RENDERTYPE_PURPLE_WITCH_SHADER = new RenderStateShard.ShaderStateShard(ACInternalShaders::getRenderTypePurpleWitchShader);
-
-    protected static final RenderStateShard.OutputStateShard IRRADIATED_OUTPUT = new RenderStateShard.OutputStateShard("irradiated_target", () -> {
-        RenderTarget target = PostEffectRegistry.getRenderTargetFor(ClientProxy.IRRADIATED_SHADER);
-        if (target != null) {
-            target.copyDepthFrom(Minecraft.getInstance().getMainRenderTarget());
-            target.bindWrite(false);
-        } else {
-            com.github.alexmodguy.alexscaves.AlexsCaves.LOGGER.warn("IRRADIATED_OUTPUT target is null!");
-        }
-    }, () -> {
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-    });
-    protected static final RenderStateShard.OutputStateShard HOLOGRAM_OUTPUT = new RenderStateShard.OutputStateShard("hologram_target", () -> {
-        RenderTarget target = PostEffectRegistry.getRenderTargetFor(ClientProxy.HOLOGRAM_SHADER);
-        if (target != null) {
-            target.copyDepthFrom(Minecraft.getInstance().getMainRenderTarget());
-            target.bindWrite(false);
-        }
-    }, () -> {
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-    });
-
-    protected static final RenderStateShard.OutputStateShard PURPLE_WITCH_OUTPUT = new RenderStateShard.OutputStateShard("purple_witch_target", () -> {
-        RenderTarget target = PostEffectRegistry.getRenderTargetFor(ClientProxy.PURPLE_WITCH_SHADER);
-        if (target != null) {
-            target.copyDepthFrom(Minecraft.getInstance().getMainRenderTarget());
-            target.bindWrite(false);
-        }
-    }, () -> {
-        Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-    });
-
-    protected static final RenderStateShard.TransparencyStateShard EYES_ALPHA_TRANSPARENCY = new RenderStateShard.TransparencyStateShard("eyes_alpha_transparency", () -> {
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-    }, () -> {
-        RenderSystem.disableBlend();
-        RenderSystem.defaultBlendFunc();
-    });
-
-
-    public ACRenderTypes(String s, VertexFormat format, VertexFormat.Mode mode, int i, boolean b1, boolean b2, Runnable runnable1, Runnable runnable2) {
-        super(s, format, mode, i, b1, b2, runnable1, runnable2);
-    }
+// TODO(26.2-render): The entire custom RenderType machinery (RenderStateShard / ShaderStateShard /
+// OutputStateShard / RenderType.CompositeState / RenderType.create(name, format, mode, ...)) was removed in
+// 26.2 in favor of the RenderPipeline + RenderSetup system (see net.minecraft.client.renderer.rendertype.RenderSetup
+// and com.mojang.blaze3d.pipeline.RenderPipeline). The mod's bespoke shaders (ferrouslime gel, hologram,
+// irradiated/blue-irradiated, bubbled, sepia, red-ghost, purple-witch) plus their post-effect output targets
+// must be rebuilt as RenderPipelines and registered through that new API. For COMPILE-FIRST every factory below
+// delegates to the closest stock RenderTypes.* equivalent so callers link; correct visuals are a later runtime pass.
+public class ACRenderTypes {
 
     public static RenderType getParticleTrail(Identifier resourceLocation) {
-        return create("particle_trail", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, true, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setOverlayState(OVERLAY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
+        // TODO(26.2-render): was energy-swirl custom particle_trail; approximate with translucent emissive.
+        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
     }
 
     public static RenderType getVoidBeingCloud(Identifier resourceLocation) {
-        return create("void_being", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setOverlayState(OVERLAY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
+        // TODO(26.2-render): was energy-swirl void_being.
+        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
     }
 
     public static RenderType getEyesAlphaEnabled(Identifier locationIn) {
-        RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(EYES_ALPHA_TRANSPARENCY).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOverlayState(OVERLAY).setDepthTestState(EQUAL_DEPTH_TEST).createCompositeState(true);
-        return create("eye_alpha", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, false, rendertype$compositestate);
+        // TODO(26.2-render): custom eye_alpha additive transparency.
+        return RenderTypes.eyes(locationIn);
     }
 
     public static RenderType getAmbersolShine() {
-        return create("ambersol_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RenderType.RENDERTYPE_LIGHTNING_SHADER)
-                .setTransparencyState(EYES_ALPHA_TRANSPARENCY)
-                .setCullState(CULL)
-                .setLightmapState(NO_LIGHTMAP)
-                .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
-                .setOutputState(RenderStateShard.PARTICLES_TARGET)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom ambersol_shine (lightning shader, particles target). Needs a textured type.
+        return RenderTypes.lightning();
     }
 
     public static RenderType getNucleeperLights() {
-        return create("nucleeper_lights", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RenderType.RENDERTYPE_LIGHTNING_SHADER)
-                .setTransparencyState(EYES_ALPHA_TRANSPARENCY)
-                .setCullState(CULL)
-                .setLightmapState(NO_LIGHTMAP)
-                .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom nucleeper_lights (lightning shader, item-entity target).
+        return RenderTypes.lightning();
     }
 
     public static RenderType getHologramLights() {
-        return create("hologram_lights", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_HOLOGRAM_SHADER)
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setCullState(CULL)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setWriteMaskState(COLOR_WRITE)
-                .setLightmapState(NO_LIGHTMAP)
-                .setOutputState(HOLOGRAM_OUTPUT)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom hologram_lights (hologram shader + HOLOGRAM_OUTPUT target).
+        return RenderTypes.lightning();
     }
 
     public static RenderType getCrucibleItemBeam() {
-        return create("crucible_item_beam", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RenderStateShard.RENDERTYPE_LIGHTNING_SHADER)
-                .setCullState(CULL)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(NO_LIGHTMAP)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom crucible_item_beam (lightning shader).
+        return RenderTypes.lightning();
     }
 
     public static RenderType getSubmarineLights() {
-        return create("submarine_lights", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setCullState(CULL)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setLightmapState(NO_LIGHTMAP)
-                .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom submarine_lights (lightning shader, item-entity target).
+        return RenderTypes.lightning();
     }
 
-
     public static RenderType getGel(Identifier locationIn) {
-        return create("ferrouslime_gel", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setCullState(NO_CULL)
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setShaderState(RENDERTYPE_FEROUSSLIME_GEL_SHADER)
-                .setLightmapState(LIGHTMAP)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom ferrouslime_gel shader.
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getRadiationGlow(Identifier locationIn) {
-        // Use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
-        return create("radiation_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_IRRADIATED_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setOutputState(IRRADIATED_OUTPUT)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom radiation_glow (irradiated shader + IRRADIATED_OUTPUT post target).
+        return RenderTypes.entityTranslucentEmissive(locationIn);
     }
 
     public static RenderType getBlueRadiationGlow(Identifier locationIn) {
-        // Use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
-        return create("blue_radiation_glow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_BLUE_IRRADIATED_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setOutputState(IRRADIATED_OUTPUT)
-                .createCompositeState(true));
-    }
-    public static RenderType getGelTriangles(Identifier locationIn) {
-        return create("ferrouslime_gel_triangles", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 256, true, true, RenderType.CompositeState.builder()
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setCullState(NO_CULL)
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setShaderState(RENDERTYPE_FEROUSSLIME_GEL_SHADER)
-                .setLightmapState(LIGHTMAP)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom blue_radiation_glow (blue-irradiated shader + IRRADIATED_OUTPUT post target).
+        return RenderTypes.entityTranslucentEmissive(locationIn);
     }
 
+    public static RenderType getGelTriangles(Identifier locationIn) {
+        // TODO(26.2-render): custom ferrouslime_gel TRIANGLES topology (stock factory is QUADS).
+        return RenderTypes.entityTranslucent(locationIn);
+    }
 
     public static RenderType getSubmarineMask() {
-        return create("submarine_mask", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder().setShaderState(RENDERTYPE_WATER_MASK_SHADER).setTextureState(NO_TEXTURE).setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST).setWriteMaskState(DEPTH_WRITE).setCullState(NO_CULL).createCompositeState(false));
+        // TODO(26.2-render): custom submarine_mask water-mask depth-only type.
+        return RenderTypes.waterMask();
     }
 
     public static RenderType getGhostly(Identifier texture) {
-        CompositeState renderState = CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new TextureStateShard(texture, false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setWriteMaskState(COLOR_DEPTH_WRITE)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .createCompositeState(true);
-        return create("ghostly", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, renderState);
+        // TODO(26.2-render): custom ghostly (entity translucent emissive).
+        return RenderTypes.entityTranslucentEmissive(texture);
     }
 
-
     public static RenderType getTeslaBulb(Identifier resourceLocation) {
-        return create("tesla_bulb", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
+        // TODO(26.2-render): custom tesla_bulb (energy-swirl).
+        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
     }
 
     public static RenderType getRainbow(Identifier resourceLocation) {
-        // Use TRANSLUCENT_TRANSPARENCY like 1.20 for more solid rainbow appearance
-        return create("rainbow", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder().setShaderState(RenderStateShard.RENDERTYPE_ENERGY_SWIRL_SHADER).setTextureState(new RenderStateShard.TextureStateShard(resourceLocation, false, true)).setLightmapState(LIGHTMAP).setCullState(RenderStateShard.NO_CULL).setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(true));
+        // TODO(26.2-render): custom rainbow (energy-swirl).
+        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
     }
 
     public static RenderType getHologram(Identifier locationIn) {
-        // In 1.21, use NEW_ENTITY format since model.renderToBuffer() outputs NEW_ENTITY vertices
-        // Use RENDERTYPE_ENTITY_TRANSLUCENT_SHADER which is compatible with NEW_ENTITY format
-        return create("hologram", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .setWriteMaskState(COLOR_DEPTH_WRITE)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setOutputState(HOLOGRAM_OUTPUT)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom hologram (entity translucent shader + HOLOGRAM_OUTPUT post target).
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
-
     public static RenderType getRedGhost(Identifier locationIn) {
-        return create("red_ghost", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_RED_GHOST_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(EYES_ALPHA_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setWriteMaskState(COLOR_DEPTH_WRITE)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setOverlayState(OVERLAY)
-                .createCompositeState(true));
+        // TODO(26.2-render): custom red_ghost shader.
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getCaveMapBackground(Identifier locationIn, boolean showBackground) {
-        RenderType.CompositeState rendertype$state = RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_TEXT_SHADER)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setLightmapState(LIGHTMAP)
-                .setCullState(showBackground ? NO_CULL : CULL)
-                .createCompositeState(false);
-        return create("cave_map_background", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, rendertype$state);
+        // TODO(26.2-render): custom cave_map_background (text shader, POSITION_COLOR_TEX_LIGHTMAP, cull toggle).
+        return RenderTypes.text(locationIn);
     }
 
     public static RenderType getBookWidget(Identifier locationIn, boolean sepia) {
-        if(sepia){
-            return create("book_widget", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
-                    .setShaderState(RENDERTYPE_SEPIA_SHADER)
-                    .setCullState(NO_CULL)
-                    .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                    .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-                    .setLightmapState(LIGHTMAP)
-                    .setOverlayState(OVERLAY)
-                    .createCompositeState(true));
-        }else{
-            return RenderType.entityTranslucent(locationIn);
-        }
-
+        // TODO(26.2-render): sepia branch used custom sepia shader; both now fall back to translucent.
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getBubbledCull(Identifier locationIn) {
-        RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_BUBBLED_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setLightmapState(LIGHTMAP).setOutputState(RenderStateShard.ITEM_ENTITY_TARGET).setOverlayState(OVERLAY).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(true);
-        return create("bubbled_cull", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, rendertype$compositestate);
+        // TODO(26.2-render): custom bubbled_cull shader (item-entity target).
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getBubbledNoCull(Identifier locationIn) {
-        RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder().setShaderState(RENDERTYPE_BUBBLED_SHADER).setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).setLightmapState(LIGHTMAP).setOutputState(RenderStateShard.ITEM_ENTITY_TARGET).setOverlayState(OVERLAY).setWriteMaskState(RenderStateShard.COLOR_WRITE).createCompositeState(true);
-        return create("bubbled_no_cull", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, false, rendertype$compositestate);
+        // TODO(26.2-render): custom bubbled_no_cull shader (item-entity target, no cull).
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getRaygunRay(Identifier locationIn, boolean irradiated) {
-        return create("raygun_ray", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, 256, true, true, RenderType.CompositeState.builder()
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setShaderState(RenderType.RENDERTYPE_ENERGY_SWIRL_SHADER)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOutputState(irradiated ? IRRADIATED_OUTPUT : ITEM_ENTITY_TARGET)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom raygun_ray (energy-swirl TRIANGLES, optional IRRADIATED_OUTPUT).
+        return RenderTypes.energySwirl(locationIn, 0.0F, 0.0F);
     }
 
     public static RenderType getTremorzillaBeam(Identifier locationIn, boolean irradiated) {
-        return create("tremorzilla_beam", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, true, true, RenderType.CompositeState.builder()
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setShaderState(RenderType.RENDERTYPE_ENERGY_SWIRL_SHADER)
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setCullState(NO_CULL)
-                .setLightmapState(LIGHTMAP)
-                .setOutputState(irradiated ? IRRADIATED_OUTPUT : ITEM_ENTITY_TARGET)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom tremorzilla_beam (energy-swirl, optional IRRADIATED_OUTPUT).
+        return RenderTypes.energySwirl(locationIn, 0.0F, 0.0F);
     }
 
     public static RenderType getPurpleWitch(Identifier locationIn) {
-        return create("purple_witch", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_PURPLE_WITCH_SHADER)
-                .setCullState(NO_CULL)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(RenderStateShard.LIGHTNING_TRANSPARENCY)
-                .setDepthTestState(LEQUAL_DEPTH_TEST)
-                .setOutputState(PURPLE_WITCH_OUTPUT)
-                .createCompositeState(false));
+        // TODO(26.2-render): custom purple_witch (purple-witch shader + PURPLE_WITCH_OUTPUT post target).
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
     public static RenderType getWatcherAppearance(Identifier locationIn) {
-        RenderType.CompositeState rendertype$compositestate = RenderType.CompositeState.builder()
-                .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_CULL_SHADER)
-                .setTextureState(new RenderStateShard.TextureStateShard(locationIn, false, false))
-                .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                .setCullState(NO_CULL)
-                .setLightmapState(NO_LIGHTMAP)
-                .setOverlayState(OVERLAY)
-                .createCompositeState(true);
-        return create("watcher_appearance", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, rendertype$compositestate);
+        // TODO(26.2-render): custom watcher_appearance (entity translucent cull, no lightmap).
+        return RenderTypes.entityTranslucent(locationIn);
     }
 
 }

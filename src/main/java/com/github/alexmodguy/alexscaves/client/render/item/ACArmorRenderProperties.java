@@ -2,21 +2,14 @@ package com.github.alexmodguy.alexscaves.client.render.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.layered.*;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.item.*;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
@@ -43,41 +36,46 @@ public class ACArmorRenderProperties implements IClientItemExtensions {
     }
 
     @Override
-    public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entityLiving, ItemStack itemStack, EquipmentSlot armorSlot, HumanoidModel<?> _default) {
+    public Model getHumanoidArmorModel(ItemStack itemStack, EquipmentClientInfo.LayerType layerType, Model original) {
         if (!init) {
             initializeModels();
         }
-        if (itemStack.getItem() instanceof PrimordialArmorItem) {
-            return entityLiving == null ? PRIMORDIAL_ARMOR_MODEL : PRIMORDIAL_ARMOR_MODEL.withAnimations(entityLiving);
+        // TODO(26.2-render): the 26.2 signature no longer passes the wearing LivingEntity, so the per-entity
+        // withAnimations(entityLiving) call from 1.21.1 cannot be applied here. Animations should be re-applied via
+        // IClientItemExtensions#setupModelAnimations (passed the entity) once that patch is re-enabled in NeoForge.
+        Item item = itemStack.getItem();
+        if (item instanceof PrimordialArmorItem) {
+            return PRIMORDIAL_ARMOR_MODEL;
         }
-        if (itemStack.getItem() instanceof HazmatArmorItem) {
-            return entityLiving == null ? HAZMAT_ARMOR_MODEL : HAZMAT_ARMOR_MODEL.withAnimations(entityLiving);
+        if (item instanceof HazmatArmorItem) {
+            return HAZMAT_ARMOR_MODEL;
         }
-        if (itemStack.getItem() instanceof DivingArmorItem) {
+        if (item instanceof DivingArmorItem) {
             return DIVING_ARMOR_MODEL;
         }
-        if (itemStack.getItem() instanceof DarknessArmorItem) {
-            return entityLiving == null ? DARKNESS_ARMOR_MODEL : DARKNESS_ARMOR_MODEL.withAnimations(entityLiving);
+        if (item instanceof DarknessArmorItem) {
+            return DARKNESS_ARMOR_MODEL;
         }
-        if (itemStack.getItem() instanceof RainbounceBootsItem) {
+        if (item instanceof RainbounceBootsItem) {
             return RAINBOUNCE_ARMOR_MODEL;
         }
-        if (itemStack.getItem() instanceof GingerbreadArmorItem) {
+        if (item instanceof GingerbreadArmorItem) {
             return GINGERBREAD_ARMOR_MODEL;
         }
-        return _default;
+        return original;
     }
 
-    public static void renderCustomArmor(PoseStack poseStack, MultiBufferSource multiBufferSource, int light, ItemStack itemStack, ArmorItem armorItem, Model armorModel, boolean legs, Identifier texture) {
-        // In 1.21, armorItem.getMaterial() returns Holder<ArmorMaterial>, so compare with .getHolder()
-        if(armorItem.getMaterial() == ACItemRegistry.DARKNESS_ARMOR_MATERIAL.getHolder()){
-            VertexConsumer vertexconsumer1 = itemStack.hasFoil() ? VertexMultiConsumer.create(multiBufferSource.getBuffer(RenderType.entityGlintDirect()), multiBufferSource.getBuffer(RenderType.entityTranslucent(texture))) : multiBufferSource.getBuffer(RenderType.entityTranslucent(texture));
-            armorModel.renderToBuffer(poseStack, vertexconsumer1, light, OverlayTexture.NO_OVERLAY, -1);
-            VertexConsumer vertexconsumer2 = multiBufferSource.getBuffer(ACRenderTypes.getEyesAlphaEnabled(DARKNESS_ARMOR_GLOW));
-            armorModel.renderToBuffer(poseStack, vertexconsumer2, 240, OverlayTexture.NO_OVERLAY, -1);
-        }else if(armorItem.getMaterial() == ACItemRegistry.RAINBOUNCE_ARMOR_MATERIAL.getHolder()){
-            VertexConsumer vertexconsumer1 = itemStack.hasFoil() ? VertexMultiConsumer.create(multiBufferSource.getBuffer(RenderType.entityGlintDirect()), multiBufferSource.getBuffer(ACRenderTypes.getTeslaBulb(texture))) : multiBufferSource.getBuffer(ACRenderTypes.getTeslaBulb(texture));
-            armorModel.renderToBuffer(poseStack, vertexconsumer1, 240, OverlayTexture.NO_OVERLAY, -1);
-        }
+    // NOTE(26.2): ArmorItem was removed as a distinct class in 26.2; parameter widened to Item.
+    public static void renderCustomArmor(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, ItemStack itemStack, Item armorItem, Model armorModel, boolean legs, Identifier texture) {
+        // TODO(26.2-render): re-implement the darkness/rainbounce armor glow overlay on the new submit pipeline.
+        // 1.21.1 logic: for DARKNESS armor it drew the base model translucent (entityGlintDirect foil via
+        // VertexMultiConsumer) plus an emissive glow layer (ACRenderTypes.getEyesAlphaEnabled(DARKNESS_ARMOR_GLOW)); for
+        // RAINBOUNCE armor it drew the model with ACRenderTypes.getTeslaBulb(texture) at full light. All of
+        // MultiBufferSource, VertexMultiConsumer, RenderType.entityGlintDirect/entityTranslucent and Model#renderToBuffer
+        // into a MultiBufferSource were removed/changed in 26.2; armor models now render via the equipment-layer submit
+        // path (EquipmentLayerRenderer). Material/foil checks (ArmorItem#getMaterial, ItemStack#hasFoil) and the glow
+        // texture (DARKNESS_ARMOR_GLOW) are preserved above for the reimplementation.
+        // NOTE: caller is HumanoidArmorLayerMixin (separate bucket) which must also be migrated to the submit pipeline
+        // and to the new (non-ArmorItem) parameter typing.
     }
 }
