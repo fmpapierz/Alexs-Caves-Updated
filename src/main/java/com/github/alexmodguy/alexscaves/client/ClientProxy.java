@@ -1133,7 +1133,7 @@ public class ClientProxy extends CommonProxy {
     }
 
     public boolean isFirstPersonPlayer(Entity entity) {
-        return entity.equals(Minecraft.getInstance().cameraEntity)
+        return entity.equals(Minecraft.getInstance().getCameraEntity())
                 && Minecraft.getInstance().options.getCameraType().isFirstPerson();
     }
 

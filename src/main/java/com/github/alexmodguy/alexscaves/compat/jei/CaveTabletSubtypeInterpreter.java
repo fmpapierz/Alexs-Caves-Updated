@@ -24,7 +24,7 @@ public class CaveTabletSubtypeInterpreter implements ISubtypeInterpreter<ItemSta
         if (itemStack.has(ACDataComponentRegistry.CAVE_BIOME.get())) {
             ResourceKey<Biome> biomeKey = itemStack.get(ACDataComponentRegistry.CAVE_BIOME.get());
             if (biomeKey != null) {
-                return biomeKey.location().toString();
+                return biomeKey.identifier().toString();
             }
         }
         // Fallback for legacy items using CustomData

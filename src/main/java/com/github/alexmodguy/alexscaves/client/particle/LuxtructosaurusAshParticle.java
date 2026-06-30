@@ -93,7 +93,7 @@ public class LuxtructosaurusAshParticle extends SingleQuadParticle {
         if (luxtructosaurusId != -1 && level.getEntity(luxtructosaurusId) instanceof LuxtructosaurusEntity luxtructosaurus) {
             EntityRenderDispatcher manager = Minecraft.getInstance().getEntityRenderDispatcher();
             if(manager.getRenderer(luxtructosaurus) instanceof LuxtructosaurusRenderer luxtructosaurusRenderer){
-                LuxtructosaurusModel model = luxtructosaurusRenderer.getModel();
+                LuxtructosaurusModel model = (LuxtructosaurusModel) luxtructosaurusRenderer.getModel();
                 for(int attempts = 0; attempts < 5; attempts++){
                     AdvancedModelBox box = model.getRandomModelPart(level.getRandom());
                     TabulaModelRenderUtils.ModelBox randomBox = box.cubeList.size() > 0 ? box.cubeList.get(random.nextInt(box.cubeList.size())) : null;

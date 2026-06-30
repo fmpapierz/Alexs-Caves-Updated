@@ -39,8 +39,13 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
     @Inject(method = "Lnet/minecraft/client/player/LocalPlayer;updateIsUnderwater()Z",
             at = @At("TAIL"))
     private void ac_updateIsUnderwater(CallbackInfoReturnable<Boolean> cir) {
-        boolean underAcid = this.getEyeInFluidType().equals(ACFluidRegistry.ACID_FLUID_TYPE.get());
-        boolean underPurpleSoda = this.getEyeInFluidType().equals(ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get());
+        // TODO(26.2): NeoForge FluidType + Entity#getEyeInFluidType() were removed in 26.2; the AcidFluidType /
+        // PurpleSodaFluidType system needs reimplementing against the new fluid API (FlowingFluid + fluid tags).
+        // Detect via eye fluid state against the AC acid/soda source fluids until then.
+        net.minecraft.world.level.material.Fluid eyeFluid = ((net.minecraft.world.entity.Entity) (Object) this)
+                .level().getFluidState(net.minecraft.core.BlockPos.containing(((net.minecraft.world.entity.Entity) (Object) this).getEyePosition())).getType();
+        boolean underAcid = eyeFluid == ACFluidRegistry.ACID_FLUID_SOURCE.get() || eyeFluid == ACFluidRegistry.ACID_FLUID_FLOWING.get();
+        boolean underPurpleSoda = eyeFluid == ACFluidRegistry.PURPLE_SODA_FLUID_SOURCE.get() || eyeFluid == ACFluidRegistry.PURPLE_SODA_FLUID_FLOWING.get();
         if(wasUnderAcid != underAcid){
             if(underAcid){
                 this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), ACSoundRegistry.ACID_SUBMERGE.get(), SoundSource.AMBIENT, 1.0F, 1.0F, false);

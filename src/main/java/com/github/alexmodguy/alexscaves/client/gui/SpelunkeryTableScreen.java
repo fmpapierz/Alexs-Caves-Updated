@@ -31,6 +31,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTableMenu> {
 
@@ -339,12 +340,12 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         if (resetTabletFromWin && level >= 3) {
             doneWithTutorial = true;
             menu.setTutorialComplete(Minecraft.getInstance().player, true);
-            PacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(true));
+            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(true));
             level = 0;
             fullResetWords();
         } else if (finishedLevel && passLevelProgress >= 10.0F && attemptsLeft <= 0) {
             level = 0;
-            PacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
+            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
             fullResetWords();
             Minecraft.getInstance().setScreen(null);
         }
@@ -430,7 +431,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
 
     private String getMinigameStr(ItemStack stack) {
         ResourceKey<Biome> biomeResourceKey = CaveInfoItem.getCaveBiome(stack);
-        return biomeResourceKey == null ? "magnetic_caves" : biomeResourceKey.location().getPath();
+        return biomeResourceKey == null ? "magnetic_caves" : biomeResourceKey.identifier().getPath();
     }
 
     private void clearWordWidgets() {
@@ -543,7 +544,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
 
     public void onClose() {
         if (hasPaper() && hasTablet() && hasClickedAnyWord() && level < 3) {
-            PacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
+            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
         }
         super.onClose();
     }

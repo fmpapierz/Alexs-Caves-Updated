@@ -33,7 +33,7 @@ public class ACRecipeMaker {
         for (ResourceKey<Biome> biome : ACBiomeRegistry.ALEXS_CAVES_BIOMES) {
             ItemStack scroll = CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), biome);
             ItemStack map = CaveMapItem.createMap(biome);
-            Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "jei.cave_map_" + biome.location().getPath());
+            Identifier id = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "jei.cave_map_" + biome.identifier().getPath());
             ResourceKey<Recipe<?>> recipeKey = ResourceKey.create(Registries.RECIPE, id);
             Ingredient paper = Ingredient.of(Items.PAPER);
             // 26.2: Ingredient.of(ItemStack) removed. Build a single-item ingredient from the stack's item.
