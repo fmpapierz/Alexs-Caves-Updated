@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -120,7 +121,7 @@ public class VoidBeingTendrilParticle extends Particle {
         Vec3 drawFrom = new Vec3(0, 0, 0);
         Vec3 topAngleVec = new Vec3(0, width, 0);
         Vec3 bottomAngleVec = new Vec3(0, -width, 0);
-        int j = getLightColor(partialTick);
+        int j = getLightCoords(partialTick);
         float sampleCount = 20;
         while (samples <= sampleCount) {
             float samplesScale = samples / sampleCount;
@@ -162,14 +163,14 @@ public class VoidBeingTendrilParticle extends Particle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.CUSTOM;
     }
 
 
     @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<SimpleParticleType> {
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new VoidBeingTendrilParticle(worldIn, x, y, z, xSpeed, ySpeed);
         }
     }

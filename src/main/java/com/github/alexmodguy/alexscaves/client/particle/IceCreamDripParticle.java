@@ -1,12 +1,13 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
-public class IceCreamDripParticle extends TextureSheetParticle {
+public class IceCreamDripParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
     private int onGroundTime;
     private int iceCreamType;
@@ -70,8 +71,8 @@ public class IceCreamDripParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
@@ -81,7 +82,7 @@ public class IceCreamDripParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             IceCreamDripParticle particle = new IceCreamDripParticle(worldIn, x, y, z, (int) xSpeed, spriteSet);
             return particle;
         }

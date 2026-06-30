@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -14,7 +15,7 @@ import org.joml.Vector3f;
 
 import java.util.function.Consumer;
 
-public class GobthumperParticle extends TextureSheetParticle {
+public class GobthumperParticle extends SingleQuadParticle {
 
     private float fadeR;
     private float fadeG;
@@ -67,11 +68,11 @@ public class GobthumperParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
 
@@ -110,7 +111,7 @@ public class GobthumperParticle extends TextureSheetParticle {
         float f7 = this.getU1();
         float f4 = this.getV0();
         float f5 = this.getV1();
-        int j = this.getLightColor(partialTicks);
+        int j = this.getLightCoords(partialTicks);
         consumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
         consumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
         consumer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setUv(f6, f4).setColor(this.rCol, this.gCol, this.bCol, this.alpha).setLight(j);
@@ -126,7 +127,7 @@ public class GobthumperParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             GobthumperParticle particle = new GobthumperParticle(worldIn, x, y, z);
             particle.pickSprite(spriteSet);
             int gumwormColor;

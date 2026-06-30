@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.WatcherModel;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -32,7 +33,7 @@ public class WatcherAppearanceParticle extends Particle {
         this.lifetime = 30;
     }
 
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.CUSTOM;
     }
 
@@ -64,7 +65,7 @@ public class WatcherAppearanceParticle extends Particle {
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new WatcherAppearanceParticle(worldIn, x, y, z);
         }
     }

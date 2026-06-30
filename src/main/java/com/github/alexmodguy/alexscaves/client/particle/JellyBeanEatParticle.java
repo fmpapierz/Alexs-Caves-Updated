@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.BiomeTreatItem;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,7 @@ public class JellyBeanEatParticle extends BreakingItemParticle {
 
     @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<ItemParticleOption> {
-        public Particle createParticle(ItemParticleOption itemParticleOption, ClientLevel clientLevel, double x, double y, double z, double xd, double yd, double zd) {
+        public Particle createParticle(ItemParticleOption itemParticleOption, ClientLevel clientLevel, double x, double y, double z, double xd, double yd, double zd, RandomSource random) {
             return new JellyBeanEatParticle(clientLevel, x, y, z, xd, yd, zd, itemParticleOption.getItem());
         }
     }

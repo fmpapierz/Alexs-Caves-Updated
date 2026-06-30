@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Camera;
@@ -76,7 +77,7 @@ public class WaterTremorParticle extends SimpleAnimatedParticle {
         float f8 = this.getU1();
         float f5 = this.getV0();
         float f6 = this.getV1();
-        int j = this.getLightColor(partialTick);
+        int j = this.getLightCoords(partialTick);
         int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
         vertexConsumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f8, f6).setColor(packedColor).setLight(j);
         vertexConsumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f8, f5).setColor(packedColor).setLight(j);
@@ -85,8 +86,8 @@ public class WaterTremorParticle extends SimpleAnimatedParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
@@ -96,7 +97,7 @@ public class WaterTremorParticle extends SimpleAnimatedParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new WaterTremorParticle(worldIn, x, y, z, spriteSet);
         }
     }

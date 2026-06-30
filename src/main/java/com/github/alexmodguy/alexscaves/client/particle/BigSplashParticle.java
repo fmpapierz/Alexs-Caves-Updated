@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.SplashModel;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
@@ -65,7 +66,7 @@ public class BigSplashParticle extends Particle {
         float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - vec3.x());
         float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - vec3.y());
         float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - vec3.z());
-        int packedLight = getLightColor(partialTick);
+        int packedLight = getLightCoords(partialTick);
         float colorR = (waterColor >> 16 & 255) / 255F;
         float colorG = (waterColor >> 8 & 255) / 255F;
         float colorB = (waterColor & 255) / 255F;
@@ -84,13 +85,13 @@ public class BigSplashParticle extends Particle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.CUSTOM;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             if (xSpeed == 0.0) {
                 xSpeed = 1.0F;
             }

@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.render.entity.TremorzillaRenderer;
 import com.github.alexmodguy.alexscaves.server.entity.living.TremorzillaEntity;
@@ -90,7 +91,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
             particle.setColor(0F, 1F, 0F);
             particle.trailR = 0F;
@@ -102,7 +103,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
     public static class RetroFactory implements ParticleProvider<SimpleParticleType> {
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
             particle.setColor(0.5F, 0.2F, 1.0F);
             particle.trailR = 0.5F;
@@ -114,7 +115,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
     public static class TectonicFactory implements ParticleProvider<SimpleParticleType> {
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
             particle.setColor(1.0F, 0.85F, 0.15F);
             particle.trailR = 1.0F;

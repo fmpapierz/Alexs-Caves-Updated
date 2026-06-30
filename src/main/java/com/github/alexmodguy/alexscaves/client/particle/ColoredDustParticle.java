@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.render.misc.BlockColorFinder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
@@ -8,7 +9,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class ColoredDustParticle extends TextureSheetParticle {
+public class ColoredDustParticle extends SingleQuadParticle {
 
     private float initialAlpha = 0.5F;
     protected ColoredDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
@@ -42,15 +43,15 @@ public class ColoredDustParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public float getQuadSize(float scaleFactor) {
         return super.getQuadSize(scaleFactor);
     }
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
 
@@ -61,7 +62,7 @@ public class ColoredDustParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
             particle.pickSprite(spriteSet);
             return particle;
@@ -75,7 +76,7 @@ public class ColoredDustParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             ColoredDustParticle particle = new ColoredDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
             particle.pickSprite(spriteSet);
             particle.quadSize = 0.2F + worldIn.getRandom().nextFloat() * 0.15F;

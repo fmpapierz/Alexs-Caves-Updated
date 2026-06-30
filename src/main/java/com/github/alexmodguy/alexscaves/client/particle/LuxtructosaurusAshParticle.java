@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.model.LuxtructosaurusModel;
 import com.github.alexmodguy.alexscaves.client.render.entity.LuxtructosaurusRenderer;
 import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEntity;
@@ -19,7 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class LuxtructosaurusAshParticle extends TextureSheetParticle {
+public class LuxtructosaurusAshParticle extends SingleQuadParticle {
     private static final float ACCELERATION_SCALE = 0.0025F;
     private static final int INITIAL_LIFETIME = 300;
     private static final int CURVE_ENDPOINT_TIME = 300;
@@ -137,8 +138,8 @@ public class LuxtructosaurusAshParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
 
@@ -149,7 +150,7 @@ public class LuxtructosaurusAshParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             LuxtructosaurusAshParticle particle = new LuxtructosaurusAshParticle(worldIn, x, y, z, (int) xSpeed, spriteSet);
             float hue = worldIn.getRandom().nextFloat() * 0.1F;
             particle.setColor(0.9F + hue, 0.4F + hue, hue);

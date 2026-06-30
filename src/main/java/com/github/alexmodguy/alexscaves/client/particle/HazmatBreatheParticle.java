@@ -1,11 +1,12 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
-public class HazmatBreatheParticle extends TextureSheetParticle {
+public class HazmatBreatheParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     private float greenOff = 0;
@@ -43,12 +44,12 @@ public class HazmatBreatheParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
 
@@ -59,7 +60,7 @@ public class HazmatBreatheParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             HazmatBreatheParticle particle = new HazmatBreatheParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet, false);
             return particle;
         }
@@ -72,7 +73,7 @@ public class HazmatBreatheParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             HazmatBreatheParticle particle = new HazmatBreatheParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet, true);
             return particle;
         }

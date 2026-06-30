@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-public class UnderzealotMagicParticle extends TextureSheetParticle {
+public class UnderzealotMagicParticle extends SingleQuadParticle {
     private static final RandomSource RANDOM = RandomSource.create();
     private final SpriteSet sprites;
     private Vec3 target;
@@ -33,11 +33,11 @@ public class UnderzealotMagicParticle extends TextureSheetParticle {
         this.setSpriteFromAge(spriteSet);
     }
 
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
 
@@ -62,7 +62,7 @@ public class UnderzealotMagicParticle extends TextureSheetParticle {
             this.sprite = p_107868_;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             UnderzealotMagicParticle spellparticle = new UnderzealotMagicParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, this.sprite);
             float f = worldIn.getRandom().nextFloat() * 0.15F + 0.85F;
             spellparticle.setColor(0.1F * f, 0.1F * f, 0.1F * f);

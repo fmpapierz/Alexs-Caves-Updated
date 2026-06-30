@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -19,7 +20,7 @@ import org.joml.Vector3f;
 
 import java.util.function.Consumer;
 
-public class RaygunBlastParticle extends TextureSheetParticle {
+public class RaygunBlastParticle extends SingleQuadParticle {
 
     private Direction direction;
 
@@ -67,8 +68,8 @@ public class RaygunBlastParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public void render(VertexConsumer vertexConsumer, Camera camera, float partialTick) {
@@ -105,7 +106,7 @@ public class RaygunBlastParticle extends TextureSheetParticle {
         float f7 = this.getU1();
         float f4 = this.getV0();
         float f5 = this.getV1();
-        int j = this.getLightColor(partialTicks);
+        int j = this.getLightCoords(partialTicks);
         int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
         consumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(packedColor).setLight(j);
         consumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(packedColor).setLight(j);
@@ -122,7 +123,7 @@ public class RaygunBlastParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             Direction direction = Direction.from3DDataValue((int)xSpeed);
             RaygunBlastParticle particle = new RaygunBlastParticle(worldIn, x, y, z, direction);
             particle.pickSprite(spriteSet);
@@ -138,7 +139,7 @@ public class RaygunBlastParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             Direction direction = Direction.from3DDataValue((int)xSpeed);
             RaygunBlastParticle particle = new RaygunBlastParticle(worldIn, x, y, z, direction);
             particle.pickSprite(spriteSet);

@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.render.entity.ForsakenRenderer;
 import com.github.alexmodguy.alexscaves.server.entity.living.ForsakenEntity;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -18,7 +19,7 @@ import org.joml.Vector3f;
 
 import java.util.function.Consumer;
 
-public class ForsakenSonarParticle extends TextureSheetParticle {
+public class ForsakenSonarParticle extends SingleQuadParticle {
 
     private final int forsakenId;
     private float xRot;
@@ -120,11 +121,11 @@ public class ForsakenSonarParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
 
@@ -165,7 +166,7 @@ public class ForsakenSonarParticle extends TextureSheetParticle {
         float f7 = this.getU1();
         float f4 = this.getV0();
         float f5 = this.getV1();
-        int j = this.getLightColor(partialTicks);
+        int j = this.getLightCoords(partialTicks);
         int packedColor = ARGB.color((int)(this.alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
         consumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setUv(f7, f5).setColor(packedColor).setLight(j);
         consumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setUv(f7, f4).setColor(packedColor).setLight(j);
@@ -182,7 +183,7 @@ public class ForsakenSonarParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             ForsakenSonarParticle particle = new ForsakenSonarParticle(worldIn, x, y, z, (int) xSpeed, (float) ySpeed, (float) zSpeed, false);
             particle.pickSprite(spriteSet);
             return particle;
@@ -197,7 +198,7 @@ public class ForsakenSonarParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             ForsakenSonarParticle particle = new ForsakenSonarParticle(worldIn, x, y, z, (int) xSpeed, (float) ySpeed, (float) zSpeed, true);
             particle.pickSprite(spriteSet);
             return particle;

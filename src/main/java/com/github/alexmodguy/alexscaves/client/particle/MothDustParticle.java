@@ -1,12 +1,13 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 
-public class MothDustParticle extends TextureSheetParticle {
+public class MothDustParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
 
@@ -48,8 +49,8 @@ public class MothDustParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public float getQuadSize(float scaleFactor) {
@@ -63,7 +64,7 @@ public class MothDustParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             MothDustParticle particle = new MothDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet);
             particle.setSpriteFromAge(spriteSet);
             return particle;

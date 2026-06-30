@@ -83,7 +83,7 @@ public abstract class AbstractTrailParticle extends Particle {
             float zRot = getTrailRot(camera);
             Vec3 topAngleVec = new Vec3(0, getTrailHeight() / 2F, 0).zRot(zRot);
             Vec3 bottomAngleVec = new Vec3(0, getTrailHeight() / -2F, 0).zRot(zRot);
-            int j = getLightColor(partialTick);
+            int j = getLightCoords(partialTick);
             while (samples < sampleCount()) {
                 Vec3 sample = getTrailPosition(samples * sampleStep(), partialTick);
                 float u1 = samples / (float) sampleCount();
@@ -140,7 +140,7 @@ public abstract class AbstractTrailParticle extends Particle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.CUSTOM;
     }
 }

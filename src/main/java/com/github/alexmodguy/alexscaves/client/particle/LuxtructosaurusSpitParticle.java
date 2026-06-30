@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.render.entity.LuxtructosaurusRenderer;
 import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -8,7 +9,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-public class LuxtructosaurusSpitParticle extends TextureSheetParticle {
+public class LuxtructosaurusSpitParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
     private int onGroundTime;
     private final int luxtructosaurusId;
@@ -65,7 +66,7 @@ public class LuxtructosaurusSpitParticle extends TextureSheetParticle {
         return this.age < this.lifetime * 0.25F;
     }
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         return 240;
     }
     public void setInMouthPos(float partialTick) {
@@ -79,8 +80,8 @@ public class LuxtructosaurusSpitParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
 
@@ -91,7 +92,7 @@ public class LuxtructosaurusSpitParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             LuxtructosaurusSpitParticle particle = new LuxtructosaurusSpitParticle(worldIn, x, y, z, (int) xSpeed, spriteSet);
             return particle;
         }

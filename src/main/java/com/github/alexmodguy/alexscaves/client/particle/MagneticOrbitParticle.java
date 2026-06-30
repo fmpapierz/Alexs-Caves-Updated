@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -73,7 +74,7 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
         return 0.25F;
     }
 
-    public int getLightColor(float f) {
+    public int getLightCoords(float f) {
         return 240;
     }
 
@@ -88,7 +89,7 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
         public ScarletFactory() {
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             MagneticOrbitParticle particle = new MagneticOrbitParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
             particle.trailR = 0.9F + worldIn.getRandom().nextFloat() * 0.1F;
             particle.trailG = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
@@ -103,7 +104,7 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
         public AzureFactory() {
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             MagneticOrbitParticle particle = new MagneticOrbitParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
             particle.trailR = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;
             particle.trailG = 0.2F + worldIn.getRandom().nextFloat() * 0.05F;

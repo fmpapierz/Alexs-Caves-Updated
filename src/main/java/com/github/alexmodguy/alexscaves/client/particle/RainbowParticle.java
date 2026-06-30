@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -85,7 +86,7 @@ public class RainbowParticle extends Particle {
         float f = processAngle((float) angle, partialTick, posestack);
         posestack.mulPose(Axis.YP.rotation(f  - Mth.HALF_PI));
         scaleRainbow(partialTick, posestack);
-        int j = getLightColor(partialTick);
+        int j = getLightCoords(partialTick);
         int vertIndex = 0;
         float width = getRainbowWidth();
         float alphaLerped = prevAlpha + (alpha - prevAlpha) * partialTick;
@@ -130,7 +131,7 @@ public class RainbowParticle extends Particle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
+    public ParticleRenderType getGroup() {
         return ParticleRenderType.CUSTOM;
     }
 
@@ -159,7 +160,7 @@ public class RainbowParticle extends Particle {
         public Factory() {
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new RainbowParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed);
         }
     }

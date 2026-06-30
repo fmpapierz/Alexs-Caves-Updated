@@ -1,11 +1,12 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
-public class FalloutParticle extends TextureSheetParticle {
+public class FalloutParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     private float greenOff = 0;
@@ -50,15 +51,15 @@ public class FalloutParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_LIT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
 
-    public int getLightColor(float partialTicks) {
+    public int getLightCoords(float partialTicks) {
         float greenAmount = (float) (Math.sin((age + partialTicks) * 0.1F + greenOff * Math.PI) + 1F) * 0.5F;
         greenAmount = Math.max(0.3F, greenAmount);
-        int i = super.getLightColor(partialTicks);
+        int i = super.getLightCoords(partialTicks);
         int j = i & 255;
         int k = i >> 16 & 255;
         j += (int) (greenAmount * 15.0F * 16.0F);
@@ -75,7 +76,7 @@ public class FalloutParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             FalloutParticle particle = new FalloutParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet);
             return particle;
         }

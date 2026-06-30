@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
+import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.client.render.misc.BlockColorFinder;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
@@ -7,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class BigBlockDustParticle extends TextureSheetParticle {
+public class BigBlockDustParticle extends SingleQuadParticle {
 
     private float initialAlpha = 0.5F;
     protected BigBlockDustParticle(ClientLevel world, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, BlockState state) {
@@ -38,8 +39,8 @@ public class BigBlockDustParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    public ParticleRenderType getGroup() {
+        return ParticleRenderType.SINGLE_QUADS;
     }
 
     public float getQuadSize(float scaleFactor) {
@@ -61,7 +62,7 @@ public class BigBlockDustParticle extends TextureSheetParticle {
             this.spriteSet = spriteSet;
         }
 
-        public Particle createParticle(BlockParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(BlockParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             BigBlockDustParticle particle = new BigBlockDustParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, typeIn.getState());
             particle.pickSprite(spriteSet);
             return particle;
