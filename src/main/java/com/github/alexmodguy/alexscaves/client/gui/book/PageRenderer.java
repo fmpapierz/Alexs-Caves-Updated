@@ -52,7 +52,7 @@ public class PageRenderer {
             if(pgNumber == 1 && !entry.getTranslatableTitle().isEmpty()){
                 Component title = Component.translatable(entry.getTranslatableTitle());
                 poseStack.pushPose();
-                int titleLength = Math.max(screen.getMinecraft().font.width(title), 1);
+                int titleLength = Math.max(net.minecraft.client.Minecraft.getInstance().font.width(title), 1);
                 float titleScale =  Math.min(135F / (float) titleLength, 2.5F);
                 poseStack.translate(65, 7 - 5 * titleScale, 0);
                 poseStack.scale(titleScale, titleScale, 1F);
@@ -62,7 +62,7 @@ public class PageRenderer {
             }
             if (!entry.getEntryText().isEmpty()) {
                 int startReadingAt = (pgNumber - 1) * CaveBookScreen.PAGE_SIZE_IN_LINES;
-                printLinesFromEntry(screen.getMinecraft().font, poseStack, submitNodeCollector, entry, startReadingAt);
+                printLinesFromEntry(net.minecraft.client.Minecraft.getInstance().font, poseStack, submitNodeCollector, entry, startReadingAt);
             }
             // TODO(26.2-render): page-number text draw (font.drawInBatch(String.valueOf(pgNumber), ...))
             for (BookWidget widget : entry.getWidgets()) {
