@@ -2,18 +2,11 @@ package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.particles.ParticleLimit;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
@@ -21,16 +14,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
 
 import java.util.Optional;
 
-import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
-
 public class RainbowParticle extends Particle {
     public static final ParticleLimit PARTICLE_GROUP = new ParticleLimit(100);
-    private static final RenderType RAINBOW_RENDER_TYPE = ACRenderTypes.getRainbow(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/rainbow.png"));
+    // TODO(26.2-render): RAINBOW_RENDER_TYPE used ACRenderTypes.getRainbow(Identifier) for the old
+    // render(VertexConsumer, Camera, float) path; re-create against the new particle render API.
+    private static final Identifier RAINBOW_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/rainbow.png");
     public int rainbowVecCount = 64;
     public int fadeSpeed = 15;
     public int fillSpeed = 40;
@@ -46,6 +37,8 @@ public class RainbowParticle extends Particle {
     public float alphaProgression;
     private float prevAlphaProgression;
 
+    // 26.2: Particle no longer exposes an 'alpha' field (render hook removed); keep our own.
+    protected float alpha = 1.0F;
     private float prevAlpha;
 
     public RainbowParticle(ClientLevel world, double x, double y, double z, double xd, double yd, double zd) {
@@ -76,44 +69,11 @@ public class RainbowParticle extends Particle {
         return false;
     }
 
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        VertexConsumer vertexconsumer = multibuffersource$buffersource.getBuffer(RAINBOW_RENDER_TYPE);
-        Vec3 cameraPos = camera.getPosition();
-        PoseStack posestack = new PoseStack();
-        posestack.pushPose();
-        posestack.translate(origin.x - cameraPos.x, origin.y - cameraPos.y, origin.z - cameraPos.z);
-        float f = processAngle((float) angle, partialTick, posestack);
-        posestack.mulPose(Axis.YP.rotation(f  - Mth.HALF_PI));
-        scaleRainbow(partialTick, posestack);
-        int j = getLightCoords(partialTick);
-        int vertIndex = 0;
-        float width = getRainbowWidth();
-        float alphaLerped = prevAlpha + (alpha - prevAlpha) * partialTick;
-        float alphaProgressionLerped = prevAlphaProgression + (alphaProgression - prevAlphaProgression) * partialTick;
-        while (vertIndex < bakedRainbowVecs.length - 1) {
-            posestack.pushPose();
-            float u1 = vertIndex / (float) bakedRainbowVecs.length;
-            float u2 = u1 + 1 / (float) bakedRainbowVecs.length;
-
-            Vec3 draw1 = bakedRainbowVecs[vertIndex];
-            Vec3 draw2 = bakedRainbowVecs[vertIndex + 1];
-            PoseStack.Pose posestack$pose = posestack.last();
-            Matrix4f matrix4f = posestack$pose.pose();
-            Matrix3f matrix3f = posestack$pose.normal();
-            float alpha0 = calcAlphaForVertex(vertIndex, alphaProgressionLerped) * alphaLerped;
-            float alpha1 = calcAlphaForVertex(vertIndex + 1, alphaProgressionLerped) * alphaLerped;
-            vertexconsumer.addVertex(matrix4f, (float) draw1.x, (float) draw1.y, (float) draw1.z + width).setColor(1F, 1F, 1F, alpha0).setUv(u1, 1F).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, (float) draw2.x, (float) draw2.y, (float) draw1.z + width).setColor(1F, 1F, 1F, alpha1).setUv(u2, 1F).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, (float) draw2.x, (float) draw2.y, (float) draw2.z - width).setColor(1F, 1F, 1F, alpha1).setUv(u2, 0).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-            vertexconsumer.addVertex(matrix4f, (float) draw1.x, (float) draw1.y, (float) draw2.z - width).setColor(1F, 1F, 1F, alpha0).setUv(u1, 0).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-            vertIndex++;
-            posestack.popPose();
-        }
-        multibuffersource$buffersource.endBatch();
-        posestack.popPose();
-
-    }
+    // TODO(26.2-render): the rainbow arc was drawn by a custom render(VertexConsumer, Camera, float)
+    // override using MultiBufferSource + ACRenderTypes.getRainbow and the removed Particle.render hook.
+    // Rendering now flows through a ParticleGroup/ParticleGroupRenderState registered with the
+    // ParticleEngine. Geometry baking (bakedRainbowVecs), angle/alpha progression and lifetime are
+    // preserved below; re-implement the quad strip against the new particle render API.
 
     public void scaleRainbow(float partialTick, PoseStack posestack) {
     }
@@ -132,7 +92,8 @@ public class RainbowParticle extends Particle {
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        // TODO(26.2-render): custom rainbow render group removed; suppress draw until reimplemented.
+        return ParticleRenderType.NO_RENDER;
     }
 
     public void tick() {

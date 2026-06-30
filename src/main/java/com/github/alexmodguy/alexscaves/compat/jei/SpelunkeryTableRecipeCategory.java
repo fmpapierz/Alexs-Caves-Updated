@@ -34,9 +34,15 @@ public class SpelunkeryTableRecipeCategory implements IRecipeCategory<Spelunkery
         return Component.translatable("alexscaves.container.spelunkery_table_translation");
     }
 
+    // 26.2/JEI 30: getBackground() removed from IRecipeCategory; getWidth()/getHeight() are now mandatory.
     @Override
-    public IDrawable getBackground() {
-        return background;
+    public int getWidth() {
+        return background.getWidth();
+    }
+
+    @Override
+    public int getHeight() {
+        return background.getHeight();
     }
 
     @Override
@@ -46,7 +52,8 @@ public class SpelunkeryTableRecipeCategory implements IRecipeCategory<Spelunkery
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SpelunkeryTableRecipe recipe, IFocusGroup focuses) {
-        builder.addSlot(RecipeIngredientRole.INPUT, 14, 6).addIngredients(Ingredient.of(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), recipe.getBiomeResourceKey())));
+        // 26.2: Ingredient.of(ItemStack) removed; add the stack directly so subtype data is preserved.
+        builder.addSlot(RecipeIngredientRole.INPUT, 14, 6).addItemStack(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), recipe.getBiomeResourceKey()));
         builder.addSlot(RecipeIngredientRole.INPUT, 34, 6).addIngredients(Ingredient.of(Items.PAPER));
         builder.addSlot(RecipeIngredientRole.OUTPUT, 106, 6).addItemStack(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), recipe.getBiomeResourceKey()));
     }

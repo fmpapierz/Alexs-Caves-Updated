@@ -56,12 +56,18 @@ public abstract class MinecraftMixin {
             cancellable = true)
     private void ac_getSituationalMusic(CallbackInfoReturnable<Music> cir) {
         if(this.player != null){
-            if(this.gui.getBossOverlay() != null && this.gui.getBossOverlay().shouldPlayMusic() && ClientProxy.primordialBossActive){
+            // 26.2: the boss overlay moved off Gui onto Gui.hud (net.minecraft.client.gui.Hud).
+            if(this.gui.hud.getBossOverlay() != null && this.gui.hud.getBossOverlay().shouldPlayMusic() && ClientProxy.primordialBossActive){
                 cir.setReturnValue(ACMusics.LUXTRUCTOSAURUS_BOSS_MUSIC);
             }else{
                 Holder<Biome> holder = this.player.level().getBiome(this.player.blockPosition());
                 if(holder.is(ACTagRegistry.OVERRIDE_ALL_VANILLA_MUSIC_IN)){
-                    cir.setReturnValue(holder.value().getBackgroundMusic().orElse(Musics.GAME));
+                    // TODO(26.2-render): Biome#getBackgroundMusic() was removed in 26.2; background
+                    // music is now resolved through the camera attribute probe
+                    // (EnvironmentAttributes.BACKGROUND_MUSIC -> BackgroundMusic#select(...)). Until
+                    // that path is wired up here, fall back to the default game music so tagged
+                    // biomes still override vanilla situational music.
+                    cir.setReturnValue(Musics.GAME);
                 }
             }
         }

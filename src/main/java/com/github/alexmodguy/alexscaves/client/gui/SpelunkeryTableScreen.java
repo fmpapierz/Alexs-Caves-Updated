@@ -9,7 +9,6 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -106,7 +105,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int x, int y, float partialTick) {
         super.extractRenderState(guiGraphics, x, y, partialTick);
         this.renderMagnify(guiGraphics, partialTick);
-        this.renderTooltip(guiGraphics, x, y);
+        this.renderTutorialMarker(guiGraphics, x, y);
         this.renderDescText(guiGraphics);
         this.renderTabletText(guiGraphics);
     }
@@ -155,7 +154,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         }
     }
 
-    private void renderTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
+    private void renderTutorialMarker(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         if (isFirstTimeUsing() && tutorialStep < 6) {
             int i = this.leftPos;
             int j = this.topPos;
@@ -232,10 +231,9 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
                     guiGraphics.setComponentTooltipForNextFrame(font, step1Tooltip, mouseX, mouseY);
                 }
             }
-            guiGraphics.blit(WIDGETS_TEXTURE, i + exclaimX, j + exclaimY, tickCount % 20 < 10 ? 7 : 0, 70, 7, 16);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i + exclaimX, j + exclaimY, tickCount % 20 < 10 ? 7 : 0, 70, 7, 16, 256, 256);
 
         }
-        super.renderTooltip(guiGraphics, mouseX, mouseY);
     }
 
     public float getMagnifyPosX(float f) {
@@ -246,47 +244,29 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         return prevMagnifyPosY + (magnifyPosY - prevMagnifyPosY) * f;
     }
 
-    private void renderMagnify(GuiGraphics guiGraphics, float partialTick) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, WIDGETS_TEXTURE);
-        BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS,
-                DefaultVertexFormat.POSITION_TEX);
-        Matrix4f matrix4f = guiGraphics.pose().last().pose();
+    private void renderMagnify(GuiGraphicsExtractor guiGraphics, float partialTick) {
+        // TODO(26.2-render): original hand-built a POSITION_TEX quad via Tesselator/BufferUploader with a manual
+        //  z-offset (RenderSystem.setShader / GameRenderer::getPositionTexShader are gone in 26.2). Routed through the
+        //  new GuiGraphicsExtractor.blit; the draggingMagnify z-ordering is lost here and should be revisited.
         float actualPartialTick = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
-        float lerpX = getMagnifyPosX(actualPartialTick);
-        float lerpY = getMagnifyPosY(actualPartialTick);
-        float size = 38 / 256F;
-        float u = 0 / 256F;
-        float v = 14 / 256F;
-        float x0 = lerpX;
-        float x1 = lerpX + 38;
-        float y0 = lerpY;
-        float y1 = lerpY + 38;
-        float u0 = u;
-        float u1 = u + size;
-        float v0 = v;
-        float v1 = v + size;
-        float zOffset = draggingMagnify ? 500 : 200;
-        bufferbuilder.addVertex(matrix4f, x0, y0, zOffset).setUv(u0, v0);
-        bufferbuilder.addVertex(matrix4f, x0, y1, zOffset).setUv(u0, v1);
-        bufferbuilder.addVertex(matrix4f, x1, y1, zOffset).setUv(u1, v1);
-        bufferbuilder.addVertex(matrix4f, x1, y0, zOffset).setUv(u1, v0);
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+        int lerpX = (int) getMagnifyPosX(actualPartialTick);
+        int lerpY = (int) getMagnifyPosY(actualPartialTick);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, lerpX, lerpY, 0, 14, 38, 38, 256, 256);
     }
 
-    protected void renderBg(GuiGraphics guiGraphics, float f, int x, int y) {
+    protected void renderBg(GuiGraphicsExtractor guiGraphics, float f, int x, int y) {
         int i = this.leftPos;
         int j = this.topPos;
-        guiGraphics.blit(TEXTURE, i, j, 0, 0, this.imageWidth, this.imageHeight);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, i, j, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         for (int bulb = 0; bulb < Math.min(level, 3); bulb++) {
-            guiGraphics.blit(WIDGETS_TEXTURE, i + 92 + bulb * 15, j + 143, 0, 0, 13, 14);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i + 92 + bulb * 15, j + 143, 0, 0, 13, 14, 256, 256);
         }
         if (hasPaper()) {
-            guiGraphics.blit(WIDGETS_TEXTURE, i - 80, j + 10, 176, 0, 80, 149);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, i - 80, j + 10, 176, 0, 80, 149, 256, 256);
         }
         int tablet = hasTablet() ? attemptsLeft <= 1 ? 2 : 1 : 0;
         if (tablet > 0) {
-            guiGraphics.blit(TABLET_TEXTURE, i + 20, j + 19, 0, (tablet - 1) * 121, 168, 120);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TABLET_TEXTURE, i + 20, j + 19, 0, (tablet - 1) * 121, 168, 120, 256, 256);
         }
     }
 
@@ -396,19 +376,17 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         }
     }
 
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        boolean prev = super.mouseClicked(mouseX, mouseY, button);
-        if (!prev) {
-
-        }
-        return prev;
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return super.mouseClicked(event, doubleClick);
     }
 
-    public boolean mouseDragged(double width, double height, int button, double x, double y) {
-        boolean prev = super.mouseDragged(width, height, button, x, y);
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        boolean prev = super.mouseDragged(event, dx, dy);
         if (prev) {
-            lastMouseX = (int) width;
-            lastMouseY = (int) height;
+            lastMouseX = (int) event.x();
+            lastMouseY = (int) event.y();
             if (!draggingMagnify && lastMouseX >= this.magnifyPosX && lastMouseX <= this.magnifyPosX + 38
                     && lastMouseY >= this.magnifyPosY && lastMouseY <= this.magnifyPosY + 38) {
                 draggingMagnify = true;
@@ -420,13 +398,15 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         return prev;
     }
 
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
         draggingMagnify = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
-    protected void renderLabels(GuiGraphics guiGraphics, int x, int y) {
-        guiGraphics.drawString(font, this.title, this.titleLabelX - (font.width(title) / 2), this.titleLabelY, 4210752,
+    @Override
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int x, int y) {
+        guiGraphics.text(font, this.title, this.titleLabelX - (font.width(title) / 2), this.titleLabelY, 4210752,
                 false);
     }
 

@@ -4,21 +4,17 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CaveBookModel;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.CaveBookProgress;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.neoforged.neoforge.client.NeoForgeRenderTypes;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import org.joml.Vector3f;
 
 import javax.annotation.Nullable;
 import java.io.BufferedReader;
@@ -209,15 +205,14 @@ public class CaveBookScreen extends Screen {
         }
     }
 
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        guiGraphics.fillGradient(0, 0, this.width, this.height, -1000, -1072689136, -804253680);
+    @Override
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        guiGraphics.fillGradient(0, 0, this.width, this.height, -1072689136, -804253680);
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float fakePartialTickThatsZeroForSomeReason) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float fakePartialTickThatsZeroForSomeReason) {
         float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        PoseStack poseStack = guiGraphics.pose();
-        MultiBufferSource.BufferSource bufferSource = Minecraft.getInstance().renderBuffers().bufferSource();
         float ageInTicks = tickCount + partialTick;
         float openGuiAmount = Math.min(ageInTicks, 5F) / 5F;
         float invOpenGuiAmount = 1F - openGuiAmount;
@@ -233,30 +228,30 @@ public class CaveBookScreen extends Screen {
         float mouseLeanY = (mouseY - j) / (float) bookScale;
         this.hoveringPageLeft = mouseLeanX < -MOUSE_LEAN_THRESHOLD && canGoLeft();
         this.hoveringPageRight = mouseLeanX > MOUSE_LEAN_THRESHOLD && canGoRight();
-        poseStack.pushPose();
+        // Keep animation state in sync so the model is positioned correctly once the draw is re-enabled.
+        BOOK_MODEL.setupAnim(null, openBookAmount, pageAngle, pageUp, -20 * (openBookAmount) - 10 * pageFlipBump, 0);
+        BOOK_MODEL.mouseOver(mouseLeanX, mouseLeanY, ageInTicks, flip, canGoLeft(), canGoRight());
+        // TODO(26.2-render): the book was drawn as a 3D model into the GUI via a PoseStack + MultiBufferSource buffer
+        //  source (NeoForgeRenderTypes.getUnlitTranslucent, Model#renderToBuffer, guiGraphics.flush()). MultiBufferSource
+        //  is removed in 26.2 (replaced by the SubmitNodeCollector pipeline) and the GUI no longer exposes a PoseStack.
+        //  This needs to be re-expressed as a picture-in-picture GUI render state (see GuiGraphicsExtractor#book /
+        //  GuiBookModelRenderState) or a custom PiP render state. Page contents (renderBookContents) are stubbed with it.
+        PoseStack poseStack = new PoseStack();
         poseStack.translate(i + invOpenGuiAmount * i * 0.5F, j + 6 + 15 * pageFlipBump, 100.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(90F));
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));
         poseStack.mulPose(Axis.YN.rotationDegrees(50 * invOpenGuiAmount));
         poseStack.scale(bookScale, bookScale, bookScale);
-        poseStack.pushPose();
-        BOOK_MODEL.setupAnim(null, openBookAmount, pageAngle, pageUp, -20 * (openBookAmount) - 10 * pageFlipBump, 0);
-        BOOK_MODEL.mouseOver(mouseLeanX, mouseLeanY, ageInTicks, flip, canGoLeft(), canGoRight());
-        BOOK_MODEL.renderToBuffer(poseStack, bufferSource.getBuffer(NeoForgeRenderTypes.getUnlitTranslucent(BOOK_TEXTURE)), 240, OverlayTexture.NO_OVERLAY, -1);
         renderBookContents(poseStack, mouseX, mouseY, partialTick);
-        guiGraphics.flush();
-        poseStack.popPose();
-        poseStack.popPose();
         if(currentEntry != null){
             currentEntry.mouseOver(this, entryPageNumber, mouseLeanX, mouseLeanY);
         }
-        super.render(guiGraphics, mouseX, mouseY, fakePartialTickThatsZeroForSomeReason);
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics, mouseX, mouseY, fakePartialTickThatsZeroForSomeReason);
         if(unlockTooltip){
             List<Component> list = new ArrayList<>();
             list.add(Component.translatable("book.alexscaves.page_locked_0").withStyle(ChatFormatting.GRAY));
             list.add(Component.translatable("book.alexscaves.page_locked_1").withStyle(ChatFormatting.GRAY));
-            guiGraphics.renderTooltip(this.font, list, Optional.empty(), mouseX - 5, mouseY - 5);
+            guiGraphics.setComponentTooltipForNextFrame(this.font, list, mouseX - 5, mouseY - 5);
         }
     }
 
@@ -314,7 +309,9 @@ public class CaveBookScreen extends Screen {
             poseStack.mulPose(Axis.YP.rotationDegrees(180F));
         }
         poseStack.scale(1F, 1F, 0.01F);
-        contents.renderPage(this, poseStack, mouseX, mouseY, partialTick, kind >= 2);
+        // TODO(26.2-render): pass a real SubmitNodeCollector once the book's picture-in-picture render path is wired up;
+        //  null is safe here because PageRenderer's draws are themselves stubbed (see PageRenderer).
+        contents.renderPage(this, poseStack, null, mouseX, mouseY, partialTick, kind >= 2);
         poseStack.popPose();
     }
 
@@ -332,10 +329,10 @@ public class CaveBookScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         int i = this.width / 2;
-        float distFromMiddleX = (float) ((mouseX - i) / (float) 220);
-        boolean prev = super.mouseClicked(mouseX, mouseY, button);
+        float distFromMiddleX = (float) ((event.x() - i) / (float) 220);
+        boolean prev = super.mouseClicked(event, doubleClick);
         if (!prev) {
             if(currentEntry != null && currentEntry.consumeMouseClick(this)){
                 return true;
@@ -410,9 +407,9 @@ public class CaveBookScreen extends Screen {
     }
 
     public static void fixLighting(){
-        Vector3f light0 = new Vector3f(1, 1.0F, -1.0F);
-        Vector3f light1 = new Vector3f(1, 1.0F, -1.0F);
-        RenderSystem.setShaderLights(light0, light1);
+        // TODO(26.2-render): RenderSystem.setShaderLights(Vector3f, Vector3f) was removed in 26.2. GUI model lighting is
+        //  now configured via the render pipeline / submit node setup. This was used to flatten the book model lighting;
+        //  re-apply equivalent light directions when the book model draw is reinstated. (Currently unused.)
     }
 
     public int getEntryVisiblity(String linkTo) {

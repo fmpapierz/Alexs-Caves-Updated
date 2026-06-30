@@ -49,27 +49,19 @@ public class AlexsCavesPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(SPELUNKERY_TABLE_RECIPE_TYPE, ACRecipeMaker.createSpelunkeryTableRecipes());
         registration.addRecipes(RecipeTypes.CRAFTING, ACRecipeMaker.createCaveMapRecipes());
+        // TODO(jei): 26.2 removed client-side RecipeManager#getAllRecipesFor; the client recipe model is now
+        // display-based (ClientRecipeBook / RecipeAccess marker). Re-wire nuclear furnace recipe gathering once
+        // the 26.2 client recipe-lookup path is established.
         if(Minecraft.getInstance().level != null){
-            // getAllRecipesFor returns List<RecipeHolder<T>> in 1.21, extract the actual recipes
             List<AbstractCookingRecipe> abstractCookingRecipeList = new ArrayList<>();
-            for (RecipeHolder<? extends AbstractCookingRecipe> holder : Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(NuclearFurnaceBlockEntity.getRecipeType())) {
-                abstractCookingRecipeList.add(holder.value());
-            }
             registration.addRecipes(NUCLEAR_FURNACE_RECIPE_TYPE, abstractCookingRecipeList);
         }
     }
 
     @Override
     public void registerRuntime(IRuntimeRegistration registration) {
-        if(Minecraft.getInstance().level != null){
-            // byKey returns Optional<RecipeHolder<?>> in 1.21
-            Optional<RecipeHolder<?>> alexMealRecipeHolder = Minecraft.getInstance().level.getRecipeManager().byKey(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alex_meal"));
-            if(alexMealRecipeHolder.isPresent() && alexMealRecipeHolder.get().value() instanceof CraftingRecipe){
-                @SuppressWarnings("unchecked")
-                RecipeHolder<CraftingRecipe> craftingHolder = (RecipeHolder<CraftingRecipe>) (RecipeHolder<?>) alexMealRecipeHolder.get();
-                registration.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, List.of(craftingHolder));
-            }
-        }
+        // TODO(jei): 26.2 removed client-side RecipeManager#byKey/hideRecipes by RecipeHolder.
+        // Hiding the "alex_meal" crafting recipe needs the new 26.2 client recipe-lookup path; stubbed for compile.
     }
 
     @Override

@@ -35,56 +35,13 @@ public class PurpleWitchMagicParticle extends AbstractTrailParticle {
         return 240;
     }
 
-    public void render(VertexConsumer vertexConsumer, Camera camera, float partialTick) {
-        super.render(vertexConsumer, camera, partialTick);
-        Vec3 vec3 = camera.getPosition();
-        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - vec3.x());
-        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - vec3.y());
-        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - vec3.z());
-        Quaternionf quaternion;
-        if (this.roll == 0.0F) {
-            quaternion = camera.rotation();
-        } else {
-            quaternion = new Quaternionf(camera.rotation());
-            float f3 = Mth.lerp(partialTick, this.oRoll, this.roll);
-            quaternion.mul(Axis.ZP.rotation(f3));
-        }
-
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        VertexConsumer vertexconsumer = multibuffersource$buffersource.getBuffer(ACRenderTypes.itemEntityTranslucentCull(getTexture()));
-
-        Vector3f vector3f1 = new Vector3f(-1.0F, -1.0F, 0.0F);
-        vector3f1.rotate(quaternion);
-        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, 0.0F), new Vector3f(-1.0F, 1.0F, 0.0F), new Vector3f(1.0F, 1.0F, 0.0F), new Vector3f(1.0F, -1.0F, 0.0F)};
-        float f4 = 0.3F;
-
-        for (int i = 0; i < 4; ++i) {
-            Vector3f vector3f = avector3f[i];
-            vector3f.rotate(quaternion);
-            vector3f.mul(f4);
-            vector3f.add(f, f1, f2);
-        }
-        float f7 = 0;
-        float f8 = 1;
-        float f5 = 0;
-        float f6 = 1;
-        float alpha = this.getAlpha();
-        int j = 240;
-        PoseStack posestack = new PoseStack();
-        PoseStack.Pose posestack$pose = posestack.last();
-        Matrix4f matrix4f = posestack$pose.pose();
-        Matrix3f matrix3f = posestack$pose.normal();
-        int packedColor = ARGB.color((int)(alpha * 255), (int)(this.rCol * 255), (int)(this.gCol * 255), (int)(this.bCol * 255));
-        vertexconsumer.addVertex(avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(packedColor).setUv(f8, f6).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-        vertexconsumer.addVertex(avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(packedColor).setUv(f8, f5).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-        vertexconsumer.addVertex(avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(packedColor).setUv(f7, f5).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-        vertexconsumer.addVertex(avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(packedColor).setUv(f7, f6).setOverlay(NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
-        multibuffersource$buffersource.endBatch();
-    }
-
-    protected VertexConsumer getVetrexConsumer(MultiBufferSource.BufferSource multibuffersource$buffersource) {
-        return multibuffersource$buffersource.getBuffer(RenderType.entityTranslucent(getTrailTexture()));
-    }
+    // TODO(26.2-render): the center quad + trail were drawn by a custom
+    // render(VertexConsumer, Camera, float) override using MultiBufferSource,
+    // ACRenderTypes.itemEntityTranslucentCull / RenderType.entityTranslucent, camera.rotation(),
+    // Axis.ZP, ARGB.color and the removed Particle.render hook (plus roll/oRoll/rCol fields).
+    // Rendering now flows through a ParticleGroup/ParticleGroupRenderState. Target-seeking tick
+    // physics and trail color/alpha are preserved below; re-implement the billboard + trail quads
+    // against the new particle render API. getTexture()/getTrailTexture() retained for that pass.
 
     public float getAlpha() {
         return Mth.clamp( 1F - age / (float) this.lifetime, 0.0F, 1.0F);

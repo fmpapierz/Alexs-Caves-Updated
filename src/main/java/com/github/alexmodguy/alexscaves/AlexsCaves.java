@@ -93,7 +93,7 @@ public class AlexsCaves {
         CLIENT_CONFIG = clientPair.getLeft();
         CLIENT_CONFIG_SPEC = clientPair.getRight();
         // Initialize proxy based on dist
-        PROXY = FMLEnvironment.dist.isClient() ? new ClientProxy() : new CommonProxy();
+        PROXY = FMLEnvironment.getDist().isClient() ? new ClientProxy() : new CommonProxy();
     }
 
     public AlexsCaves(IEventBus modEventBus, ModContainer modContainer) {
@@ -112,7 +112,8 @@ public class AlexsCaves {
         ACBlockRegistry.DEF_REG.register(modEventBus);
         ACBlockEntityRegistry.DEF_REG.register(modEventBus);
         ACItemRegistry.DEF_REG.register(modEventBus);
-        ACArmorMaterial.ARMOR_MATERIALS.register(modEventBus);
+        // 26.2: ArmorMaterial is no longer a registered registry entry; ACArmorMaterial builds
+        // direct Holders in its constructor, so there is nothing to register on the mod bus.
         ACParticleRegistry.DEF_REG.register(modEventBus);
         ACEntityRegistry.DEF_REG.register(modEventBus);
         ACEntityDataRegistry.DEF_REG.register(modEventBus);
@@ -235,7 +236,8 @@ public class AlexsCaves {
     }
 
     public static <MSG extends CustomPacketPayload> void sendMSGToServer(MSG message) {
-        PacketDistributor.sendToServer(message);
+        // 26.2: serverbound payloads moved to ClientPacketDistributor (client-only call site).
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(message);
     }
 
     public static <MSG extends CustomPacketPayload> void sendMSGToAll(MSG message) {

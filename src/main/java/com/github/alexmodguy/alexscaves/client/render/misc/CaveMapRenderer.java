@@ -283,7 +283,7 @@ public class CaveMapRenderer {
         // Font#drawInBatch8xOutline were removed in 26.2; text now goes through SubmitNodeCollector (submitText/glyph
         // submission). The label data (biome name, position, rotation, scale) is preserved above in 'labels'.
         for (BiomeLabel label : labels) {
-            Component component = Component.translatable(getBiomeString(label.biome.location().toString()));
+            Component component = Component.translatable(getBiomeString(label.biome.identifier().toString()));
             Font font = Minecraft.getInstance().font;
             int textWidth = font.width(component.getVisualOrderText());
             // positioning math retained for the eventual submit-based reimplementation:

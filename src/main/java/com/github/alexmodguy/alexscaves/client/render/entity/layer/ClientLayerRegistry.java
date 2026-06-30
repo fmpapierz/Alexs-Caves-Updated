@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
@@ -47,7 +48,7 @@ public class ClientLayerRegistry {
     @SuppressWarnings("unchecked")
     private static void addLayerIfApplicable(EntityType<? extends LivingEntity> entityType, EntityRenderersEvent.AddLayers event) {
         LivingEntityRenderer renderer = null;
-        if (entityType != EntityType.ENDER_DRAGON) {
+        if (entityType != EntityTypes.ENDER_DRAGON) {
             try {
                 renderer = (LivingEntityRenderer) event.getRenderer(entityType);
             } catch (Exception e) {

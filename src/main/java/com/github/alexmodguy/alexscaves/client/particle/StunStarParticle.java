@@ -56,8 +56,8 @@ public class StunStarParticle extends AbstractTrailParticle {
         this.xd *= 0.9;
         this.yd *= 0.9;
         this.zd *= 0.9;
-        this.oRoll = this.roll;
-        this.roll = (float) ((float) Math.PI * Math.sin(age * 0.6F) * 0.3F);
+        // TODO(26.2-render): roll/oRoll fields removed from Particle base (render hook gone);
+        // re-apply the spin (Math.PI * sin(age*0.6) * 0.3) via the new particle render state.
         super.tick();
         this.trailA = 0.2F * Mth.clamp(age / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
         if (entityId != -1) {

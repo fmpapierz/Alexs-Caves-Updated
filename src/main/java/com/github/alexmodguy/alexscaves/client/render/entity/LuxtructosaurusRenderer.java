@@ -2,6 +2,7 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.LuxtructosaurusModel;
+import com.github.alexmodguy.alexscaves.client.model.SauropodBaseModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEntity;
@@ -22,7 +23,10 @@ import net.neoforged.neoforge.entity.PartEntity;
 import javax.annotation.Nullable;
 import java.util.HashMap;
 
-public class LuxtructosaurusRenderer extends MobRenderer<LuxtructosaurusEntity, LivingEntityRenderState, LuxtructosaurusModel> implements CustomBookEntityRenderer {
+// 26.2: LuxtructosaurusModel currently extends SauropodBaseModel raw (model not yet parameterised), so we
+// parameterise the renderer/layer over SauropodBaseModel<LivingEntityRenderState> to satisfy the
+// M extends EntityModel<? super S> bound. TODO(26.2-render): once LuxtructosaurusModel is generic, switch back.
+public class LuxtructosaurusRenderer extends MobRenderer<LuxtructosaurusEntity, LivingEntityRenderState, SauropodBaseModel<LivingEntityRenderState>> implements CustomBookEntityRenderer {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/luxtructosaurus.png");
     private static final Identifier TEXTURE_ENRAGED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/luxtructosaurus_enraged.png");
     private static final Identifier TEXTURE_ENRAGED_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/luxtructosaurus_enraged_glow.png");
@@ -92,7 +96,7 @@ public class LuxtructosaurusRenderer extends MobRenderer<LuxtructosaurusEntity, 
         return 0.0F;
     }
 
-    class LayerGlow extends RenderLayer<LivingEntityRenderState, LuxtructosaurusModel> {
+    class LayerGlow extends RenderLayer<LivingEntityRenderState, SauropodBaseModel<LivingEntityRenderState>> {
 
         public LayerGlow() {
             super(LuxtructosaurusRenderer.this);

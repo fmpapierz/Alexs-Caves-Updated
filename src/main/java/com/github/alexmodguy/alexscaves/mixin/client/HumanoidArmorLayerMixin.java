@@ -1,30 +1,22 @@
 package com.github.alexmodguy.alexscaves.mixin.client;
 
 
-import com.github.alexmodguy.alexscaves.client.render.item.ACArmorRenderProperties;
 import com.github.alexmodguy.alexscaves.server.item.CustomArmorPostRender;
 import com.google.common.collect.Maps;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.ClientHooks;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import javax.annotation.Nullable;
 import java.util.Map;
 
 @Mixin(HumanoidArmorLayer.class)
@@ -33,65 +25,48 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
     private static final Map<String, Identifier> AC_ARMOR_LOCATION_CACHE = Maps.newHashMap();
     private ItemStack lastArmorItemStackRendered = ItemStack.EMPTY;
 
-    @Shadow
-    protected abstract void setPartVisibility(HumanoidModel humanoidModel, EquipmentSlot equipmentSlot);
-
     public HumanoidArmorLayerMixin(RenderLayerParent renderLayerParent) {
         super(renderLayerParent);
     }
 
-    // In 1.21, renderArmorPiece has 12 parameters (added 6 animation floats)
+    // 26.2: renderArmorPiece was rewritten to the render-state pipeline:
+    //   renderArmorPiece(PoseStack, SubmitNodeCollector, ItemStack, EquipmentSlot, int lightCoords, S state)V
+    // The previous 12-arg (PoseStack, MultiBufferSource, LivingEntity, EquipmentSlot, int, HumanoidModel, 6 floats)
+    // signature, ArmorItem, ArmorItem#getMaterial()/ArmorMaterial#layers(), MultiBufferSource and the old
+    // ClientHooks.getArmorModel/getArmorTexture overloads were all REMOVED.
     @Inject(
-            method = {"Lnet/minecraft/client/renderer/entity/layers/HumanoidArmorLayer;renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/model/HumanoidModel;FFFFFF)V"},
+            method = {"Lnet/minecraft/client/renderer/entity/layers/HumanoidArmorLayer;renderArmorPiece(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V"},
             at = @At(value = "HEAD"),
             remap = true,
             cancellable = true
     )
-    private void ac_renderArmorPiece(PoseStack poseStack, MultiBufferSource multiBufferSource, LivingEntity livingEntity, EquipmentSlot equipmentSlot, int light, HumanoidModel humanoidModel, float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo ci) {
-        ItemStack itemstack = livingEntity.getItemBySlot(equipmentSlot);
-        if (itemstack.getItem() instanceof CustomArmorPostRender) {
+    private void ac_renderArmorPiece(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, ItemStack itemStack, EquipmentSlot equipmentSlot, int lightCoords, HumanoidRenderState state, CallbackInfo ci) {
+        if (itemStack.getItem() instanceof CustomArmorPostRender) {
             ci.cancel();
-            lastArmorItemStackRendered = livingEntity.getItemBySlot(equipmentSlot);
-            Item item = itemstack.getItem();
-            if (item instanceof ArmorItem armorItem) {
-                if (armorItem.getEquipmentSlot() == equipmentSlot) {
-                    boolean legs = equipmentSlot == EquipmentSlot.LEGS;
-                    HumanoidModel model = this.getParentModel() instanceof HumanoidModel humanoidModel1 ? humanoidModel1 : humanoidModel;
-                    Model armorModel = ClientHooks.getArmorModel(livingEntity, itemstack, equipmentSlot, model);
-                    setPartVisibility((HumanoidModel) armorModel, equipmentSlot);
-                    Identifier texture = getACArmorResource(livingEntity, itemstack, equipmentSlot, null);
-                    ACArmorRenderProperties.renderCustomArmor(poseStack, multiBufferSource, light, lastArmorItemStackRendered, armorItem, armorModel, legs, texture);
-                }
-            }
+            lastArmorItemStackRendered = itemStack;
+            // TODO(26.2-render): custom armor rendering must be re-implemented against the 26.2
+            // render-state + SubmitNodeCollector pipeline. ArmorItem and the ArmorMaterial.Layer
+            // texture lookup no longer exist; armor data lives on the EQUIPPABLE data component and
+            // the engine resolves equipment assets via EquipmentClientInfo / EquipmentAssetManager.
+            // Original 1.21 logic preserved below for recovery:
+            //
+            // ItemStack itemstack = livingEntity.getItemBySlot(equipmentSlot);
+            // Item item = itemstack.getItem();
+            // if (item instanceof ArmorItem armorItem && armorItem.getEquipmentSlot() == equipmentSlot) {
+            //     boolean legs = equipmentSlot == EquipmentSlot.LEGS;
+            //     HumanoidModel model = this.getParentModel() instanceof HumanoidModel hm ? hm : humanoidModel;
+            //     Model armorModel = ClientHooks.getArmorModel(livingEntity, itemstack, equipmentSlot, model);
+            //     setPartVisibility((HumanoidModel) armorModel, equipmentSlot);
+            //     Identifier texture = getACArmorResource(livingEntity, itemstack, equipmentSlot, null);
+            //     ACArmorRenderProperties.renderCustomArmor(poseStack, multiBufferSource, light,
+            //         lastArmorItemStackRendered, armorItem, armorModel, legs, texture);
+            // }
         }
     }
 
-
-    /* Updated for 1.21 ArmorMaterial.Layer system */
-    private Identifier getACArmorResource(LivingEntity entity, ItemStack stack, EquipmentSlot slot, @Nullable String type) {
-        ArmorItem item = (ArmorItem) stack.getItem();
-        // In 1.21, armor textures are handled via the ArmorMaterial.Layer system
-        net.minecraft.world.item.ArmorMaterial material = item.getMaterial().value();
-        boolean innerModel = slot == EquipmentSlot.LEGS;
-        
-        // Get the first layer (most armor materials have only one layer, leather has two for dyeing)
-        if (!material.layers().isEmpty()) {
-            net.minecraft.world.item.ArmorMaterial.Layer layer = material.layers().get(0);
-            // Use the new ClientHooks.getArmorTexture with ArmorMaterial.Layer
-            return ClientHooks.getArmorTexture(entity, stack, layer, innerModel, slot);
-        }
-        
-        // Fallback: construct texture path manually if no layers defined
-        Identifier materialName = item.getMaterial().unwrapKey().get().location();
-        String domain = materialName.getNamespace();
-        String texture = materialName.getPath();
-        String s1 = String.format(java.util.Locale.ROOT, "%s:textures/models/armor/%s_layer_%d%s.png", domain, texture, (innerModel ? 2 : 1), type == null ? "" : String.format(java.util.Locale.ROOT, "_%s", type));
-        
-        Identifier resourcelocation = AC_ARMOR_LOCATION_CACHE.get(s1);
-        if (resourcelocation == null) {
-            resourcelocation = Identifier.parse(s1);
-            AC_ARMOR_LOCATION_CACHE.put(s1, resourcelocation);
-        }
-        return resourcelocation;
-    }
+    // TODO(26.2-render): getACArmorResource depended on ArmorItem#getMaterial() and
+    // ArmorMaterial#layers() (moved to net.minecraft.world.item.equipment and reshaped) plus the
+    // removed ClientHooks.getArmorTexture(entity, stack, Layer, innerModel, slot) overload. Texture
+    // resolution must be rebuilt from the EQUIPPABLE component's asset id via EquipmentClientInfo.
+    // Original implementation retained in VCS history.
 }

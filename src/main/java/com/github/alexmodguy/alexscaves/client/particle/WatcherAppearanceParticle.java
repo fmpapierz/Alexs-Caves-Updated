@@ -22,35 +22,16 @@ public class WatcherAppearanceParticle extends Particle {
     }
 
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.CUSTOM;
+        // TODO(26.2-render): custom model-billboard render group removed; suppress draw until reimplemented.
+        return ParticleRenderType.NO_RENDER;
     }
 
-    public void render(VertexConsumer vertexConsumer, Camera camera, float partialTick) {
-        float fogBefore = RenderSystem.getShaderFogEnd();
-        RenderSystem.setShaderFogEnd(40);
-        float age = this.age + partialTick;
-        float f = (age - 5) / (float) (this.lifetime - 5);
-        float initalFlip = Math.min(f, 0.1F) / 0.1F;
-        float scale = 1;
-        float alpha = Mth.clamp(1 - f * f, 0F, 1F);
-        int color = ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F);
-        
-        PoseStack posestack = new PoseStack();
-        posestack.pushPose();
-        posestack.mulPose(camera.rotation());
-        posestack.mulPose(Axis.YP.rotationDegrees(180F));
-        posestack.translate(0.0D, 0F, -1.2F);
-        posestack.scale(-scale, -scale, scale);
-        posestack.translate(0.0D, 0.5F, 2 + (1F - initalFlip));
-        
-        MultiBufferSource.BufferSource multibuffersource$buffersource = Minecraft.getInstance().renderBuffers().bufferSource();
-        VertexConsumer vertexconsumer = multibuffersource$buffersource.getBuffer(this.renderType);
-        this.model.positionForParticle(partialTick, age);
-        this.model.renderToBuffer(posestack, vertexconsumer, 240, OverlayTexture.NO_OVERLAY, color);
-        multibuffersource$buffersource.endBatch();
-        posestack.popPose();
-        RenderSystem.setShaderFogEnd(fogBefore);
-    }
+    // TODO(26.2-render): this particle billboarded the WatcherModel via a custom
+    // render(VertexConsumer, Camera, float) override that used RenderSystem.setShaderFogEnd,
+    // PoseStack/Axis camera rotation, ARGB.colorFromFloat, MultiBufferSource and
+    // WatcherModel.renderToBuffer(PoseStack, ...). The Particle.render hook and that model render
+    // signature were removed in 26.2 (rendering now flows through a ParticleGroup/render state).
+    // The model + positionForParticle driver are retained; re-implement against the new API.
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {

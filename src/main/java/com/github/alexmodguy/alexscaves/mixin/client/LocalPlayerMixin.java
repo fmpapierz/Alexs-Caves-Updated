@@ -7,7 +7,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.Input;
+import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,11 +22,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LocalPlayerMixin extends AbstractClientPlayer {
 
     @Shadow
-    public Input input;
+    public ClientInput input;
 
     private boolean wasUnderAcid;
     private boolean wasUnderPurpleSoda;
-    
+
     @Unique
     private float ac_savedForwardImpulse;
     @Unique
@@ -68,9 +68,13 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
                     target = "Lnet/neoforged/neoforge/client/ClientHooks;onMovementInputUpdate(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/player/Input;)V",
                     shift = At.Shift.AFTER))
     private void ac_saveMovementInputBeforeSlowdown(CallbackInfo ci) {
-        // Save the original input values before vanilla applies the 0.2x slowdown for using items
-        ac_savedForwardImpulse = this.input.forwardImpulse;
-        ac_savedLeftImpulse = this.input.leftImpulse;
+        // TODO(26.2-render): ClientInput#forwardImpulse / #leftImpulse were REMOVED in 26.2.
+        // Movement input is now ClientInput#moveVector (protected Vec2, inaccessible from this mixin's
+        // package) plus the Input record of boolean key presses (ClientInput#keyPresses). The
+        // Galena-Gauntlet no-slowdown behaviour must be reimplemented against moveVector via an
+        // accessor/invoker (cross-cutting). Original logic preserved:
+        //   ac_savedForwardImpulse = this.input.forwardImpulse;
+        //   ac_savedLeftImpulse = this.input.leftImpulse;
     }
 
     /**
@@ -83,10 +87,12 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
                     target = "Lnet/minecraft/client/player/LocalPlayer;autoJumpTime:I",
                     ordinal = 0))
     private void ac_restoreMovementInputForGalenaGauntlet(CallbackInfo ci) {
-        // If the player is using the Galena Gauntlet, restore the original movement speed
-        if (this.isUsingItem() && this.getUseItem().is(ACItemRegistry.GALENA_GAUNTLET.get())) {
-            this.input.forwardImpulse = ac_savedForwardImpulse;
-            this.input.leftImpulse = ac_savedLeftImpulse;
-        }
+        // TODO(26.2-render): see ac_saveMovementInputBeforeSlowdown above - ClientInput#forwardImpulse /
+        // #leftImpulse were REMOVED in 26.2. Restore-after-slowdown must be reimplemented against
+        // ClientInput#moveVector (cross-cutting). Original logic preserved:
+        //   if (this.isUsingItem() && this.getUseItem().is(ACItemRegistry.GALENA_GAUNTLET.get())) {
+        //       this.input.forwardImpulse = ac_savedForwardImpulse;
+        //       this.input.leftImpulse = ac_savedLeftImpulse;
+        //   }
     }
 }

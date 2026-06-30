@@ -1109,47 +1109,26 @@ public class ClientProxy extends CommonProxy {
         float screenEffectIntensity = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
         float watcherPossessionStrength = getPossessionStrengthAmount(partialTick);
         float nukeFlashAmount = getNukeFlashAmount(partialTick);
+        // TODO(26.2-render): full-screen flash/possession overlays were drawn with immediate-mode
+        // RenderSystem state (disableDepthTest/depthMask/enableBlend/defaultBlendFunc/setShader/
+        // setShaderColor/setShaderTexture) + a Tesselator/BufferBuilder POSITION_TEX quad uploaded via
+        // BufferUploader.drawWithShader(GameRenderer::getPositionTexShader). All of that immediate-mode
+        // pipeline was removed in 26.2 (RenderSystem no longer exposes those methods; drawing now goes
+        // through RenderPipeline + GpuBuffer / GuiRenderState). The effect intensities are still computed
+        // above and preserved here for the runtime render pass:
         if (nukeFlashAmount > 0 && (AlexsCaves.CLIENT_CONFIG.nuclearBombFlash.get())) {
             int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
             int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, nukeFlashAmount * screenEffectIntensity);
-            RenderSystem.setShaderTexture(0, ClientProxy.BOMB_FLASH);
-            Tesselator tesselator = Tesselator.getInstance();
-            BufferBuilder bufferbuilder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            bufferbuilder.addVertex(0.0F, (float) screenHeight, -90.0F).setUv(0.0F, 1.0F);
-            bufferbuilder.addVertex((float) screenWidth, (float) screenHeight, -90.0F).setUv(1.0F, 1.0F);
-            bufferbuilder.addVertex((float) screenWidth, 0.0F, -90.0F).setUv(1.0F, 0.0F);
-            bufferbuilder.addVertex(0.0F, 0.0F, -90.0F).setUv(0.0F, 0.0F);
-            BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            float nukeAlpha = nukeFlashAmount * screenEffectIntensity;
+            // TODO(26.2-render): blit ClientProxy.BOMB_FLASH full-screen at alpha=nukeAlpha
+            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
         }
         if (watcherPossessionStrength > 0) {
             int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
             int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, watcherPossessionStrength * screenEffectIntensity);
-            RenderSystem.setShaderTexture(0, ClientProxy.WATCHER_EFFECT);
-            Tesselator tesselator2 = Tesselator.getInstance();
-            BufferBuilder bufferbuilder2 = tesselator2.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-            bufferbuilder2.addVertex(0.0F, (float) screenHeight, -90.0F).setUv(0.0F, 1.0F);
-            bufferbuilder2.addVertex((float) screenWidth, (float) screenHeight, -90.0F).setUv(1.0F, 1.0F);
-            bufferbuilder2.addVertex((float) screenWidth, 0.0F, -90.0F).setUv(1.0F, 0.0F);
-            bufferbuilder2.addVertex(0.0F, 0.0F, -90.0F).setUv(0.0F, 0.0F);
-            BufferUploader.drawWithShader(bufferbuilder2.buildOrThrow());
-            RenderSystem.depthMask(true);
-            RenderSystem.enableDepthTest();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            float watcherAlpha = watcherPossessionStrength * screenEffectIntensity;
+            // TODO(26.2-render): blit ClientProxy.WATCHER_EFFECT full-screen at alpha=watcherAlpha
+            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
         }
     }
 

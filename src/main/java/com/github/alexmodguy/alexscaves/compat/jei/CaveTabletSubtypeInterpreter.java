@@ -1,7 +1,7 @@
 package com.github.alexmodguy.alexscaves.compat.jei;
 
 import com.github.alexmodguy.alexscaves.server.misc.ACDataComponentRegistry;
-import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
@@ -10,7 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.biome.Biome;
 
-public class CaveTabletSubtypeInterpreter implements IIngredientSubtypeInterpreter<ItemStack> {
+// 26.2/JEI 30: IIngredientSubtypeInterpreter -> ISubtypeInterpreter<T>; apply(...)->getSubtypeData(...) returning Object.
+public class CaveTabletSubtypeInterpreter implements ISubtypeInterpreter<ItemStack> {
     public static final CaveTabletSubtypeInterpreter INSTANCE = new CaveTabletSubtypeInterpreter();
 
     private CaveTabletSubtypeInterpreter() {
@@ -18,7 +19,7 @@ public class CaveTabletSubtypeInterpreter implements IIngredientSubtypeInterpret
     }
 
     @Override
-    public String apply(ItemStack itemStack, UidContext context) {
+    public Object getSubtypeData(ItemStack itemStack, UidContext context) {
         // First try the new CAVE_BIOME DataComponent
         if (itemStack.has(ACDataComponentRegistry.CAVE_BIOME.get())) {
             ResourceKey<Biome> biomeKey = itemStack.get(ACDataComponentRegistry.CAVE_BIOME.get());
@@ -31,7 +32,8 @@ public class CaveTabletSubtypeInterpreter implements IIngredientSubtypeInterpret
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("CaveBiome")) {
-                return tag.getString("CaveBiome");
+                // 26.2: CompoundTag.getString returns Optional<String>
+                return tag.getString("CaveBiome").orElse("");
             }
         }
         return "";
