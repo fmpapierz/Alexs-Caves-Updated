@@ -1,6 +1,5 @@
 {
-  "carvers": {
-  },
+  "carvers": [],
   "downfall": 0.5,
   "effects": {
     "ambient_sound": "alexscaves:abyssal_chasm_ambience",
