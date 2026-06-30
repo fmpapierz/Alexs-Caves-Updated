@@ -263,8 +263,9 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
             remap = true,
             cancellable = true,
             at = {@At(
+                    // 26.2: Block#updateEntityAfterFallOn was removed; fall handling now runs via Entity#checkFallDamage in move().
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/block/Block;updateEntityAfterFallOn(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/world/entity/Entity;)V",
+                    target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V",
                     shift = At.Shift.AFTER
             )}
     )
