@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.platform;
 
 import com.github.alexmodguy.alexscaves.platform.services.IPlatformHelper;
+import com.github.alexmodguy.alexscaves.platform.services.IRegistrationFactory;
 
 import java.util.ServiceLoader;
 
@@ -14,6 +15,7 @@ import java.util.ServiceLoader;
 public final class Services {
 
     public static final IPlatformHelper PLATFORM = load(IPlatformHelper.class);
+    public static final IRegistrationFactory REGISTRATION = load(IRegistrationFactory.class);
 
     private Services() {
     }

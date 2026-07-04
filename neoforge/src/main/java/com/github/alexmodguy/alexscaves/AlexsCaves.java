@@ -125,7 +125,11 @@ public class AlexsCaves {
         ACFeatureRegistry.DEF_REG.register(modEventBus);
         ACSurfaceRuleConditionRegistry.DEF_REG.register(modEventBus);
         ACCarverRegistry.DEF_REG.register(modEventBus);
-        ACSoundRegistry.DEF_REG.register(modEventBus);
+        // Converted to the loader-agnostic RegistrationProvider (Phase F). Its DeferredRegister is
+        // registered to the mod bus through NeoForgeRegistration; the varargs force class-init so the
+        // provider exists before we flush. More registries join this call as they are converted.
+        com.github.alexmodguy.alexscaves.neoforge.registration.NeoForgeRegistration
+                .finishRegistration(modEventBus, ACSoundRegistry.DEF_REG);
         ACStructureRegistry.DEF_REG.register(modEventBus);
         ACStructurePieceRegistry.DEF_REG.register(modEventBus);
         ACStructureProcessorRegistry.DEF_REG.register(modEventBus);
