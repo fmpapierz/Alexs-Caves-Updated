@@ -1,4 +1,5 @@
 package com.github.alexmodguy.alexscaves.server.block;
+import java.util.function.Supplier;
 
 import com.github.alexmodguy.alexscaves.server.misc.ACAdvancementTriggerRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
@@ -18,14 +19,12 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class SmoothLimestoneBlock extends Block {
 
-    private static final List<DeferredHolder<Block, Block>> RANDOM_CAVE_PAINTINGS = Util.make(Lists.newArrayList(), (list) -> {
+    private static final List<Supplier<Block>> RANDOM_CAVE_PAINTINGS = Util.make(Lists.newArrayList(), (list) -> {
         list.add(ACBlockRegistry.CAVE_PAINTING_AMBERSOL);
         list.add(ACBlockRegistry.CAVE_PAINTING_DARK);
         list.add(ACBlockRegistry.CAVE_PAINTING_FOOTPRINT);

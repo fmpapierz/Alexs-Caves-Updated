@@ -55,7 +55,7 @@ public abstract class FrogMixin extends Animal {
         Holder<Biome> holder = level.getBiome(this.blockPosition());
         if (holder.is(ACBiomeRegistry.PRIMORDIAL_CAVES)) {
             // In 1.21, setVariant takes Holder<FrogVariant> - DeferredHolder already implements Holder
-            setVariant(ACFrogRegistry.PRIMORDIAL);
+            setVariant(ACFrogRegistry.PRIMORDIAL.asHolder());
         }
     }
 }

@@ -112,39 +112,29 @@ public class AlexsCaves {
         modEventBus.addListener(this::registerTicketControllers);
         NeoForge.EVENT_BUS.register(new CommonEvents());
         NeoForge.EVENT_BUS.addListener(ACEffectRegistry::registerBrewingRecipes);
-        ACBlockRegistry.DEF_REG.register(modEventBus);
-        ACBlockEntityRegistry.DEF_REG.register(modEventBus);
-        ACItemRegistry.DEF_REG.register(modEventBus);
         // 26.2: ArmorMaterial is no longer a registered registry entry; ACArmorMaterial builds
         // direct Holders in its constructor, so there is nothing to register on the mod bus.
-        ACParticleRegistry.DEF_REG.register(modEventBus);
-        ACEntityRegistry.DEF_REG.register(modEventBus);
+        //
+        // Registries still backed by NeoForge-only registries (FluidType, EntityDataSerializer, GLM
+        // serializers, AttachmentType) keep their explicit DeferredRegister wiring for now.
         ACEntityDataRegistry.DEF_REG.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
-        ACPOIRegistry.DEF_REG.register(modEventBus);
-        ACFeatureRegistry.DEF_REG.register(modEventBus);
-        ACSurfaceRuleConditionRegistry.DEF_REG.register(modEventBus);
-        ACCarverRegistry.DEF_REG.register(modEventBus);
-        // Converted to the loader-agnostic RegistrationProvider (Phase F). Its DeferredRegister is
-        // registered to the mod bus through NeoForgeRegistration; the varargs force class-init so the
-        // provider exists before we flush. More registries join this call as they are converted.
-        com.github.alexmodguy.alexscaves.neoforge.registration.NeoForgeRegistration
-                .finishRegistration(modEventBus, ACSoundRegistry.DEF_REG);
-        ACStructureRegistry.DEF_REG.register(modEventBus);
-        ACStructurePieceRegistry.DEF_REG.register(modEventBus);
-        ACStructureProcessorRegistry.DEF_REG.register(modEventBus);
-        ACEffectRegistry.DEF_REG.register(modEventBus);
-        ACEffectRegistry.POTION_DEF_REG.register(modEventBus);
-        ACMenuRegistry.DEF_REG.register(modEventBus);
-        ACRecipeRegistry.DEF_REG.register(modEventBus);
-        ACRecipeRegistry.TYPE_DEF_REG.register(modEventBus);
-        ACAdvancementTriggerRegistry.DEF_REG.register(modEventBus);
-        ACFrogRegistry.DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_TYPE_DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_DEF_REG.register(modEventBus);
         ACLootTableRegistry.GLOBAL_LOOT_MODIFIER_DEF_REG.register(modEventBus);
         ACLootTableRegistry.LOOT_FUNCTION_DEF_REG.register(modEventBus);
-        ACCreativeTabRegistry.DEF_REG.register(modEventBus);
+        // All vanilla-registry-backed registries were converted to the loader-agnostic
+        // RegistrationProvider (Phase F). NeoForgeRegistration registers their DeferredRegisters to the
+        // mod bus; passing each provider here forces its registry class to initialise before we flush.
+        com.github.alexmodguy.alexscaves.neoforge.registration.NeoForgeRegistration.finishRegistration(
+                modEventBus,
+                ACBlockRegistry.DEF_REG, ACBlockEntityRegistry.DEF_REG, ACItemRegistry.DEF_REG,
+                ACParticleRegistry.DEF_REG, ACEntityRegistry.DEF_REG, ACPOIRegistry.DEF_REG,
+                ACFeatureRegistry.DEF_REG, ACSurfaceRuleConditionRegistry.DEF_REG, ACCarverRegistry.DEF_REG,
+                ACSoundRegistry.DEF_REG, ACStructureRegistry.DEF_REG, ACStructurePieceRegistry.DEF_REG,
+                ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
+                ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
+                ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG);
         ACDataComponentRegistry.init(modEventBus);
         ACPotPatternRegistry.init(); // Pot patterns are now data-driven in 1.21
         this.modEventBus = modEventBus; // Store for later use

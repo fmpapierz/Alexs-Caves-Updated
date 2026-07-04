@@ -1,4 +1,5 @@
 package com.github.alexmodguy.alexscaves.server.item;
+import java.util.function.Supplier;
 
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
@@ -9,12 +10,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class RadioactiveOnDestroyedBlockItem extends RadioactiveBlockItem {
 
-    public RadioactiveOnDestroyedBlockItem(DeferredHolder<Block, Block> blockSupplier, Properties props, float randomChanceOfRadiation) {
+    public RadioactiveOnDestroyedBlockItem(Supplier<Block> blockSupplier, Properties props, float randomChanceOfRadiation) {
         super(blockSupplier, props, randomChanceOfRadiation);
     }
 

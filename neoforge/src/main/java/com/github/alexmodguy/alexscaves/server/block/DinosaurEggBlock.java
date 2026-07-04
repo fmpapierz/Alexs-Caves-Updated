@@ -27,7 +27,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -38,16 +38,16 @@ public class DinosaurEggBlock extends Block {
 
     private final VoxelShape voxelShape;
 
-    private final DeferredHolder<EntityType<?>, ? extends EntityType<?>> births;
+    private final Supplier<? extends EntityType<?>> births;
 
-    public DinosaurEggBlock(Properties properties, DeferredHolder<EntityType<?>, ? extends EntityType<?>> births, VoxelShape voxelShape) {
+    public DinosaurEggBlock(Properties properties, Supplier<? extends EntityType<?>> births, VoxelShape voxelShape) {
         super(properties);
         this.registerDefaultState(this.defaultBlockState().setValue(HATCH, Integer.valueOf(0)).setValue(NEEDS_PLAYER, false));
         this.births = births;
         this.voxelShape = voxelShape;
     }
 
-    public DinosaurEggBlock(Properties properties, DeferredHolder<EntityType<?>, ? extends EntityType<?>> births, int widthPx, int heightPx) {
+    public DinosaurEggBlock(Properties properties, Supplier<? extends EntityType<?>> births, int widthPx, int heightPx) {
         super(properties);
         this.registerDefaultState(this.defaultBlockState().setValue(HATCH, Integer.valueOf(0)).setValue(NEEDS_PLAYER, false));
         this.births = births;

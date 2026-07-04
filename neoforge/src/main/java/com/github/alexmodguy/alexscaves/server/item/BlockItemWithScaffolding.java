@@ -1,4 +1,5 @@
 package com.github.alexmodguy.alexscaves.server.item;
+import java.util.function.Supplier;
 
 import com.github.alexmodguy.alexscaves.server.block.MetalScaffoldingBlock;
 import com.github.alexthe666.citadel.item.BlockItemWithSupplier;
@@ -12,16 +13,14 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 import javax.annotation.Nullable;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class BlockItemWithScaffolding extends BlockItemWithSupplier {
 
-    private final DeferredHolder<Block, Block> block;
+    private final Supplier<Block> block;
 
-    public BlockItemWithScaffolding(DeferredHolder<Block, Block> blockSupplier, Properties props) {
+    public BlockItemWithScaffolding(Supplier<Block> blockSupplier, Properties props) {
         super(blockSupplier, props);
         this.block = blockSupplier;
     }

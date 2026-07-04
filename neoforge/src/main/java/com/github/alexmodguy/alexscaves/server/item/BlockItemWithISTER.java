@@ -1,8 +1,8 @@
 package com.github.alexmodguy.alexscaves.server.item;
+import java.util.function.Supplier;
 
 import com.github.alexthe666.citadel.item.BlockItemWithSupplier;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 /**
  * Block item that renders via a BlockEntityWithoutLevelRenderer (ISTER).
@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  */
 public class BlockItemWithISTER extends BlockItemWithSupplier {
 
-    public BlockItemWithISTER(DeferredHolder<Block, Block> blockSupplier, Properties props) {
+    public BlockItemWithISTER(Supplier<Block> blockSupplier, Properties props) {
         super(blockSupplier, props);
     }
 }

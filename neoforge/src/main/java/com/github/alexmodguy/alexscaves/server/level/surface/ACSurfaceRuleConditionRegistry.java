@@ -1,4 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.level.surface;
+import com.github.alexmodguy.alexscaves.platform.Registration;
+import com.github.alexmodguy.alexscaves.platform.services.RegistrationProvider;
+import com.github.alexmodguy.alexscaves.platform.services.RegistryObject;
 
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
@@ -13,8 +16,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -22,11 +23,11 @@ import java.util.List;
 
 public class ACSurfaceRuleConditionRegistry {
 
-    public static final DeferredRegister<MapCodec<? extends SurfaceRules.ConditionSource>> DEF_REG = DeferredRegister.create(Registries.MATERIAL_CONDITION, AlexsCaves.MODID);
+    public static final RegistrationProvider<MapCodec<? extends SurfaceRules.ConditionSource>> DEF_REG = Registration.create(Registries.MATERIAL_CONDITION, AlexsCaves.MODID);
 
-    public static final DeferredHolder<MapCodec<? extends SurfaceRules.ConditionSource>, MapCodec<SimplexConditionSource>> AC_SIMPLEX_CONDITION = DEF_REG.register("ac_simplex", () -> SimplexConditionSource.CODEC);
+    public static final RegistryObject<MapCodec<? extends SurfaceRules.ConditionSource>, MapCodec<SimplexConditionSource>> AC_SIMPLEX_CONDITION = DEF_REG.register("ac_simplex", () -> SimplexConditionSource.CODEC);
 
-    public static final DeferredHolder<MapCodec<? extends SurfaceRules.ConditionSource>, MapCodec<BiomeKeyConditionSource>> AC_BIOME_CONDITION = DEF_REG.register("ac_biome", () -> BiomeKeyConditionSource.CODEC);
+    public static final RegistryObject<MapCodec<? extends SurfaceRules.ConditionSource>, MapCodec<BiomeKeyConditionSource>> AC_BIOME_CONDITION = DEF_REG.register("ac_biome", () -> BiomeKeyConditionSource.CODEC);
 
     public static SurfaceRules.ConditionSource simplexCondition(float noiseMin, float noiseMax, float noiseScale, float yScale, int offsetType) {
         return new SimplexConditionSource(noiseMin, noiseMax, noiseScale, yScale, offsetType);
