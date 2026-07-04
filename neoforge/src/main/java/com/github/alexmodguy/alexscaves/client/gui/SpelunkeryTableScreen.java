@@ -30,8 +30,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTableMenu> {
 
@@ -340,12 +338,12 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         if (resetTabletFromWin && level >= 3) {
             doneWithTutorial = true;
             menu.setTutorialComplete(Minecraft.getInstance().player, true);
-            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(true));
+            com.github.alexmodguy.alexscaves.platform.Network.sendToServer(new SpelunkeryTableChangeMessage(true));
             level = 0;
             fullResetWords();
         } else if (finishedLevel && passLevelProgress >= 10.0F && attemptsLeft <= 0) {
             level = 0;
-            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
+            com.github.alexmodguy.alexscaves.platform.Network.sendToServer(new SpelunkeryTableChangeMessage(false));
             fullResetWords();
             Minecraft.getInstance().setScreenAndShow(null);
         }
@@ -544,7 +542,7 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
 
     public void onClose() {
         if (hasPaper() && hasTablet() && hasClickedAnyWord() && level < 3) {
-            ClientPacketDistributor.sendToServer(new SpelunkeryTableChangeMessage(false));
+            com.github.alexmodguy.alexscaves.platform.Network.sendToServer(new SpelunkeryTableChangeMessage(false));
         }
         super.onClose();
     }

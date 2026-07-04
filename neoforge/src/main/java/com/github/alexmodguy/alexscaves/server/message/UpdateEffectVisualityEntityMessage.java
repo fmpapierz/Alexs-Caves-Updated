@@ -14,7 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 /**
  * Message to sync effect visuals from server to client.
@@ -64,9 +64,9 @@ public class UpdateEffectVisualityEntityMessage implements CustomPacketPayload {
         buf.writeBoolean(message.remove);
     }
 
-    public static void handle(UpdateEffectVisualityEntityMessage message, IPayloadContext context) {
+    public static void handle(UpdateEffectVisualityEntityMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (!context.flow().isClientbound()) {
+        if (!context.isClientbound()) {
             return;
         }
         Player playerSided = AlexsCaves.PROXY.getClientSidePlayer();

@@ -9,7 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class SundropRainbowMessage implements CustomPacketPayload {
 
@@ -53,9 +53,9 @@ public class SundropRainbowMessage implements CustomPacketPayload {
         buf.writeInt(message.toZ);
     }
 
-    public static void handle(SundropRainbowMessage message, IPayloadContext context) {
+    public static void handle(SundropRainbowMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (context.flow().isClientbound()) {
+        if (context.isClientbound()) {
             context.enqueueWork(() -> {
                 Player playerSided = AlexsCaves.PROXY.getClientSidePlayer();
                 if (playerSided != null && playerSided.level() != null) {

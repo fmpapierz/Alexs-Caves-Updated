@@ -15,7 +15,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class UpdateItemTagMessage implements CustomPacketPayload {
 
@@ -46,11 +46,11 @@ public class UpdateItemTagMessage implements CustomPacketPayload {
         ItemStack.STREAM_CODEC.encode(buf, message.itemStackFrom);
     }
 
-    public static void handle(UpdateItemTagMessage message, IPayloadContext context) {
+    public static void handle(UpdateItemTagMessage message, NetworkContext context) {
         context.enqueueWork(() -> {
             Player playerSided = context.player();
             // For client-bound packets, use the client-side player
-            if (context.flow().isClientbound()) {
+            if (context.isClientbound()) {
                 playerSided = AlexsCaves.PROXY.getClientSidePlayer();
             }
             if (playerSided != null) {

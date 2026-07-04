@@ -5,7 +5,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 import java.util.UUID;
 
@@ -67,9 +67,9 @@ public class BeholderSyncMessage implements CustomPacketPayload {
         }
     }
 
-    public static void handle(BeholderSyncMessage message, IPayloadContext context) {
+    public static void handle(BeholderSyncMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (context.flow().isClientbound()) {
+        if (context.isClientbound()) {
             context.enqueueWork(() -> {
                 AlexsCaves.PROXY.handleBeholderSync(
                     message.beholderId, message.active,

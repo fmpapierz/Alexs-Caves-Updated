@@ -111,7 +111,7 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
             // Send sync packet to all tracking players
             com.github.alexmodguy.alexscaves.server.message.UpdateMagneticDataMessage msg = 
                 new com.github.alexmodguy.alexscaves.server.message.UpdateMagneticDataMessage(thisEntity, data);
-            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntityAndSelf(thisEntity, msg);
+            com.github.alexmodguy.alexscaves.platform.Network.sendToPlayersTrackingEntityAndSelf(thisEntity, msg);
         }
     }
 

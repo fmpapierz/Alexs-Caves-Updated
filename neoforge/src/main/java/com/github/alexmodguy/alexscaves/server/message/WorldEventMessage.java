@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class WorldEventMessage implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<WorldEventMessage> TYPE = 
@@ -43,10 +43,10 @@ public class WorldEventMessage implements CustomPacketPayload {
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
-    public static void handle(WorldEventMessage message, IPayloadContext context) {
+    public static void handle(WorldEventMessage message, NetworkContext context) {
         context.enqueueWork(() -> {
             Player playerSided = context.player();
-            if (context.flow().isClientbound()) {
+            if (context.isClientbound()) {
                 playerSided = AlexsCaves.PROXY.getClientSidePlayer();
             }
             if (playerSided != null && playerSided.level() != null) {

@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class SpelunkeryTableCompleteTutorialMessage implements CustomPacketPayload {
 
@@ -37,9 +37,9 @@ public class SpelunkeryTableCompleteTutorialMessage implements CustomPacketPaylo
         buf.writeBoolean(message.completedTutorial);
     }
 
-    public static void handle(SpelunkeryTableCompleteTutorialMessage message, IPayloadContext context) {
+    public static void handle(SpelunkeryTableCompleteTutorialMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (context.flow().isClientbound()) {
+        if (context.isClientbound()) {
             Player player = AlexsCaves.PROXY.getClientSidePlayer();
             if (player != null) {
                 AlexsCaves.PROXY.setSpelunkeryTutorialComplete(message.completedTutorial);

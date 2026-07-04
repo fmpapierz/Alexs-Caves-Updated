@@ -9,7 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public class BeholderRotateMessage implements CustomPacketPayload {
@@ -47,7 +47,7 @@ public class BeholderRotateMessage implements CustomPacketPayload {
         buf.writeFloat(message.rotY);
     }
 
-    public static void handle(BeholderRotateMessage message, IPayloadContext context) {
+    public static void handle(BeholderRotateMessage message, NetworkContext context) {
         // This packet is sent from client to server
         context.enqueueWork(() -> {
             Player playerSided = context.player();

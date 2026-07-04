@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 import java.lang.reflect.Field;
 
@@ -45,7 +45,7 @@ public class PlayerJumpFromMagnetMessage implements CustomPacketPayload {
         buf.writeBoolean(message.jumping);
     }
 
-    public static void handle(PlayerJumpFromMagnetMessage message, IPayloadContext context) {
+    public static void handle(PlayerJumpFromMagnetMessage message, NetworkContext context) {
         // Packet handling is automatic in NeoForge;
         Player player = context.player();
         if (player != null) {

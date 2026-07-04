@@ -63,7 +63,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @Mod(AlexsCaves.MODID)
 public class AlexsCaves {
@@ -152,34 +151,9 @@ public class AlexsCaves {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(MODID).versioned(VERSION).optional();
-        // Server-to-client messages
-        registrar.playToClient(WorldEventMessage.TYPE, WorldEventMessage.CODEC, WorldEventMessage::handle);
-        registrar.playToClient(UpdateCaveBiomeMapTagMessage.TYPE, UpdateCaveBiomeMapTagMessage.CODEC,
-                UpdateCaveBiomeMapTagMessage::handle);
-        registrar.playToClient(UpdateBossEruptionStatus.TYPE, UpdateBossEruptionStatus.CODEC,
-                UpdateBossEruptionStatus::handle);
-        registrar.playToClient(UpdateBossBarMessage.TYPE, UpdateBossBarMessage.CODEC, UpdateBossBarMessage::handle);
-        registrar.playToClient(UpdateEffectVisualityEntityMessage.TYPE, UpdateEffectVisualityEntityMessage.CODEC,
-                UpdateEffectVisualityEntityMessage::handle);
-        registrar.playBidirectional(UpdateItemTagMessage.TYPE, UpdateItemTagMessage.CODEC, UpdateItemTagMessage::handle);
-        registrar.playToClient(BeholderSyncMessage.TYPE, BeholderSyncMessage.CODEC, BeholderSyncMessage::handle);
-        registrar.playToClient(SundropRainbowMessage.TYPE, SundropRainbowMessage.CODEC, SundropRainbowMessage::handle);
-        registrar.playToClient(SpelunkeryTableCompleteTutorialMessage.TYPE,
-                SpelunkeryTableCompleteTutorialMessage.CODEC, SpelunkeryTableCompleteTutorialMessage::handle);
-        registrar.playToClient(UpdateMagneticDataMessage.TYPE, UpdateMagneticDataMessage.CODEC,
-                UpdateMagneticDataMessage::handle);
-        // Client-to-server messages
-        registrar.playToServer(MultipartEntityMessage.TYPE, MultipartEntityMessage.CODEC,
-                MultipartEntityMessage::handle);
-        registrar.playToServer(SpelunkeryTableChangeMessage.TYPE, SpelunkeryTableChangeMessage.CODEC,
-                SpelunkeryTableChangeMessage::handle);
-        registrar.playToServer(PlayerJumpFromMagnetMessage.TYPE, PlayerJumpFromMagnetMessage.CODEC,
-                PlayerJumpFromMagnetMessage::handle);
-        registrar.playToServer(MountedEntityKeyMessage.TYPE, MountedEntityKeyMessage.CODEC,
-                MountedEntityKeyMessage::handle);
-        registrar.playToServer(PossessionKeyMessage.TYPE, PossessionKeyMessage.CODEC, PossessionKeyMessage::handle);
-        registrar.playToServer(BeholderRotateMessage.TYPE, BeholderRotateMessage.CODEC, BeholderRotateMessage::handle);
-        registrar.playToServer(ArmorKeyMessage.TYPE, ArmorKeyMessage.CODEC, ArmorKeyMessage::handle);
+        // Loader-agnostic payload list (Phase F); NeoForge adapts its PayloadRegistrar via the platform abstraction.
+        com.github.alexmodguy.alexscaves.server.message.ACNetworkPayloads.register(
+                new com.github.alexmodguy.alexscaves.neoforge.network.NeoForgePayloadRegistrar(registrar));
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
@@ -234,7 +208,7 @@ public class AlexsCaves {
 
     public static <MSG extends CustomPacketPayload> void sendMSGToServer(MSG message) {
         // 26.2: serverbound payloads moved to ClientPacketDistributor (client-only call site).
-        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(message);
+        com.github.alexmodguy.alexscaves.platform.Network.sendToServer(message);
     }
 
     public static <MSG extends CustomPacketPayload> void sendMSGToAll(MSG message) {
@@ -249,7 +223,7 @@ public class AlexsCaves {
     }
 
     public static <MSG extends CustomPacketPayload> void sendNonLocal(MSG msg, ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, msg);
+        com.github.alexmodguy.alexscaves.platform.Network.sendToPlayer(player, msg);
     }
 
     private void registerLayerDefinitions(final EntityRenderersEvent.RegisterLayerDefinitions event) {

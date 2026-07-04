@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Arrays;
 import java.util.HashMap;
@@ -44,10 +43,10 @@ public class CaveBookProgress {
         tag.put(PLAYER_CAVE_BOOK_PROGRESS_TAG, savedTag);
         CitadelEntityData.setCitadelTag(player, tag);
         if (!player.level().isClientSide()) {
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
+            com.github.alexmodguy.alexscaves.platform.Network.sendToPlayersTrackingEntityAndSelf(player, new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
         } else {
             // 26.2: PacketDistributor.sendToServer was removed; serverbound payloads use ClientPacketDistributor.
-            net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
+            com.github.alexmodguy.alexscaves.platform.Network.sendToServer(new PropertiesMessage("CitadelTagUpdate", tag, player.getId()));
         }
     }
 

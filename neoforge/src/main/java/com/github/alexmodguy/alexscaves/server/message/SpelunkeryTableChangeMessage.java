@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class SpelunkeryTableChangeMessage implements CustomPacketPayload {
 
@@ -38,7 +38,7 @@ public class SpelunkeryTableChangeMessage implements CustomPacketPayload {
         buf.writeBoolean(message.pass);
     }
 
-    public static void handle(SpelunkeryTableChangeMessage message, IPayloadContext context) {
+    public static void handle(SpelunkeryTableChangeMessage message, NetworkContext context) {
         // This packet is sent from client to server
         Player player = context.player();
         if (player != null) {

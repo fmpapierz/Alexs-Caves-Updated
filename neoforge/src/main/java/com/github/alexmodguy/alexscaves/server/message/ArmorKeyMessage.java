@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class ArmorKeyMessage implements CustomPacketPayload {
 
@@ -48,7 +48,7 @@ public class ArmorKeyMessage implements CustomPacketPayload {
         buf.writeInt(message.type);
     }
 
-    public static void handle(ArmorKeyMessage message, IPayloadContext context) {
+    public static void handle(ArmorKeyMessage message, NetworkContext context) {
         // This packet is sent from client to server
         context.enqueueWork(() -> {
             Player playerSided = context.player();

@@ -6,7 +6,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 import java.util.UUID;
 
@@ -39,9 +39,9 @@ public class UpdateBossBarMessage implements CustomPacketPayload {
         buf.writeInt(message.renderType);
     }
 
-    public static void handle(UpdateBossBarMessage message, IPayloadContext context) {
+    public static void handle(UpdateBossBarMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (!context.flow().isClientbound()) {
+        if (!context.isClientbound()) {
             return;
         }
         if (message.renderType == -1) {

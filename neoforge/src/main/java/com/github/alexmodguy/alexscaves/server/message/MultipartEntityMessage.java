@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 public class MultipartEntityMessage implements CustomPacketPayload {
 
@@ -44,7 +44,7 @@ public class MultipartEntityMessage implements CustomPacketPayload {
         buf.writeInt(message.type);
     }
 
-    public static void handle(MultipartEntityMessage message, IPayloadContext context) {
+    public static void handle(MultipartEntityMessage message, NetworkContext context) {
         // This packet is sent from client to server
         context.enqueueWork(() -> {
             Player player = context.player();

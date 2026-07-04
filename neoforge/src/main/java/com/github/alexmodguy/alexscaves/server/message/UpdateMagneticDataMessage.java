@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 /**
  * Message to sync magnetic entity data from server to client.
@@ -62,9 +62,9 @@ public class UpdateMagneticDataMessage implements CustomPacketPayload {
         buf.writeEnum(message.attachmentDirection);
     }
 
-    public static void handle(UpdateMagneticDataMessage message, IPayloadContext context) {
+    public static void handle(UpdateMagneticDataMessage message, NetworkContext context) {
         // This packet is sent from server to client
-        if (!context.flow().isClientbound()) {
+        if (!context.isClientbound()) {
             return;
         }
         Player player = AlexsCaves.PROXY.getClientSidePlayer();
