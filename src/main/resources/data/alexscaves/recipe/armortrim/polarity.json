@@ -1,5 +1,6 @@
 {
   "type": "minecraft:smithing_trim",
+  "pattern": "alexscaves:polarity",
   "addition": "#minecraft:trim_materials",
   "base": "#minecraft:trimmable_armor",
   "template": "alexscaves:polarity_armor_trim_smithing_template"

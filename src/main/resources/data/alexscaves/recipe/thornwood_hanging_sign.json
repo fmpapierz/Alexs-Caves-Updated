@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "group": "wooden_sign",
   "key": {
-    "C": "minecraft:chain",
+    "C": "minecraft:iron_chain",
     "#": "alexscaves:stripped_thornwood_log"
   },
   "pattern": [
