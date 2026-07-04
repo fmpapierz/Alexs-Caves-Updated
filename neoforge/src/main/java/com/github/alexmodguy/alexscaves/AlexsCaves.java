@@ -97,6 +97,9 @@ public class AlexsCaves {
     }
 
     public AlexsCaves(IEventBus modEventBus, ModContainer modContainer) {
+        LOGGER.info("Alex's Caves booting on platform {} ({} environment)",
+                com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.getPlatformName(),
+                com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.getEnvironmentName());
         modContainer.registerConfig(ModConfig.Type.COMMON, COMMON_CONFIG_SPEC, "alexscaves-general.toml");
         modContainer.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG_SPEC, "alexscaves-client.toml");
         modEventBus.addListener(this::commonSetup);

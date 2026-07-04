@@ -1,0 +1,33 @@
+package com.github.alexmodguy.alexscaves.platform;
+
+import com.github.alexmodguy.alexscaves.platform.services.IPlatformHelper;
+
+import java.util.ServiceLoader;
+
+/**
+ * Central access point for Alex's Caves' loader-specific platform services.
+ *
+ * <p>Common code calls e.g. {@code Services.PLATFORM.isModLoaded("citadel")} and the correct
+ * per-loader implementation is resolved once at class-load through {@link ServiceLoader}. Each
+ * loader module ships a {@code META-INF/services/<interface>} file naming its implementation.
+ */
+public final class Services {
+
+    public static final IPlatformHelper PLATFORM = load(IPlatformHelper.class);
+
+    private Services() {
+    }
+
+    /**
+     * Loads the single registered implementation of the given service interface.
+     *
+     * @throws NullPointerException if no implementation is registered for {@code clazz}
+     */
+    public static <T> T load(Class<T> clazz) {
+        final T loadedService = ServiceLoader.load(clazz)
+                .findFirst()
+                .orElseThrow(() -> new NullPointerException(
+                        "Failed to load Alex's Caves platform service for " + clazz.getName()));
+        return loadedService;
+    }
+}
