@@ -109,6 +109,7 @@ public class AlexsCaves {
         modEventBus.addListener(this::registerPayloads);
         modEventBus.addListener(this::registerTicketControllers);
         NeoForge.EVENT_BUS.register(new CommonEvents());
+        NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(ACEffectRegistry::registerBrewingRecipes);
         // 26.2: ArmorMaterial is no longer a registered registry entry; ACArmorMaterial builds
         // direct Holders in its constructor, so there is nothing to register on the mod bus.

@@ -3,7 +3,6 @@ package com.github.alexmodguy.alexscaves.server.block;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.util.RandomSource;
@@ -22,12 +21,10 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.common.ItemAbilities;
 
 import java.util.function.Function;
 
-public class CandyCanePoleBlock extends CrossCollisionBlock {
+public class CandyCanePoleBlock extends CrossCollisionBlock implements ICustomStrippable {
 
     public CandyCanePoleBlock(BlockBehaviour.Properties properties) {
         super(2.0F, 2.0F, 16.0F, 16.0F, 16.0F, properties.mapColor(MapColor.COLOR_RED).noOcclusion().noCollision().pushReaction(PushReaction.DESTROY).instabreak().sound(ACSoundTypes.HARD_CANDY).dynamicShape());
@@ -103,13 +100,11 @@ public class CandyCanePoleBlock extends CrossCollisionBlock {
         return PROPERTY_BY_DIRECTION.get(direction);
     }
 
-    public BlockState getToolModifiedState(BlockState state, UseOnContext context, ItemAbility toolAction, boolean simulate) {
-        ItemStack itemStack = context.getItemInHand();
-        if (!itemStack.canPerformAction(toolAction))
-            return null;
-        if (ItemAbilities.AXE_STRIP == toolAction && this == ACBlockRegistry.CANDY_CANE_POLE.get()) {
+    @Override
+    public BlockState getAxeStrippedState(BlockState state, UseOnContext context) {
+        if (this == ACBlockRegistry.CANDY_CANE_POLE.get()) {
             return ACBlockRegistry.STRIPPED_CANDY_CANE_POLE.get().defaultBlockState().setValue(WATERLOGGED, state.getValue(WATERLOGGED)).setValue(NORTH, state.getValue(NORTH)).setValue(EAST, state.getValue(EAST)).setValue(WEST, state.getValue(WEST)).setValue(SOUTH, state.getValue(SOUTH));
         }
-        return super.getToolModifiedState(state, context, toolAction, simulate);
+        return null;
     }
 }
