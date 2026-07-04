@@ -83,7 +83,6 @@ import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -425,7 +424,7 @@ public class CommonEvents {
     public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (AlexsCaves.COMMON_CONFIG.warnGenerationIncompatibility.get() && !AlexsCaves.MOD_GENERATION_CONFLICTS.isEmpty() && event.getEntity().level().isClientSide()) {
             for (String modid : AlexsCaves.MOD_GENERATION_CONFLICTS) {
-                if (ModList.get().isLoaded(modid)) {
+                if (com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.isModLoaded(modid)) {
                     event.getEntity().sendSystemMessage(Component.translatable("alexscaves.startup_warning.generation_incompatible", modid).withStyle(ChatFormatting.RED));
                 }
             }

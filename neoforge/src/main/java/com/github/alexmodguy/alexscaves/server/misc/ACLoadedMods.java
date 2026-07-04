@@ -1,6 +1,5 @@
 package com.github.alexmodguy.alexscaves.server.misc;
 
-import net.neoforged.fml.ModList;
 
 public class ACLoadedMods {
 
@@ -8,8 +7,8 @@ public class ACLoadedMods {
     private static boolean entityCullingLoaded;
 
     public static void afterAllModsLoaded(){
-        distantHorizonsLoaded = ModList.get().isLoaded("distanthorizons");
-        entityCullingLoaded = ModList.get().isLoaded("entityculling");
+        distantHorizonsLoaded = com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.isModLoaded("distanthorizons");
+        entityCullingLoaded = com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.isModLoaded("entityculling");
     }
 
     public static boolean isDistantHorizonsLoaded() {
