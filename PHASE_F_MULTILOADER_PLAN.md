@@ -20,3 +20,18 @@ Executed on branch **`phase-f-multiloader`**. The working, polished single-modul
 
 ## Effort
 Realistically multi-week. NeoForge side of the split (steps 1–3) is mechanical/lower-risk; Fabric (steps 4–5, esp. FluidType + Citadel + render parity) is the XL long pole. See repo `MULTILOADER_PORT_PLAN.md` for the fuller subsystem breakdown.
+
+---
+
+## PROGRESS LOG
+
+**Done + verified (branch `phase-f-multiloader`):**
+- **F1 scaffold** (`b34bb67`) — buildSrc convention plugins + 3-module layout; all 1019 src files git-mv'd into `neoforge/` (working build preserved); mods.toml → resources/META-INF with expandProps tokens. `:neoforge:compileJava` green.
+- **F2a resources → common** (`0feb88d`) — assets/data/pack.mcmeta moved to `common/`, shared via `processResources{from(commonResources)}`. `:neoforge:runServer` boots clean (`Done`, 0 datapack errors, world gens from common resources).
+- **F3 platform-services foundation** (`10ce6a7`) — `common.platform.Services`/`IPlatformHelper` + NeoForge/Fabric impls + META-INF/services. First real code in `:common`. runServer logs `booting on platform NeoForge (development environment)` → ServiceLoader resolves at runtime. Architectural risk de-risked.
+
+**Coupling map** (neoforge/src/main/java, 1019 files): 156 import `net.neoforged.*`, 189 import citadel, **701 import neither** (but most reference the ~35 `AC*Registry` hub classes). Top NeoForge areas: registries 89, `distmarker` 88 (`@OnlyIn`), common 21, entity 18, network.handling 17, fluids 10, bus.api 10.
+
+**NEXT = Registrar abstraction (the hub).** ~35 `AC*Registry` classes hold `static final DeferredRegister<T> DEF_REG` + `DeferredHolder` fields, wired in `AlexsCaves` ctor via `DEF_REG.register(modEventBus)` (lines 112-138). Abstract to a common `RegistrationProvider<T>`/`RegistryObject<T>` service (neoforge impl wraps DeferredRegister + registers to mod bus; fabric impl uses vanilla `Registry.register`). Convert ONE simple registry first as the proof (mirror how F3 proved Services), then bulk-convert the rest → move registry classes to common → the 701 pure-vanilla dependents follow. Blocks/items/entities/worldgen also need Citadel vendored (step 4).
+
+**26.2 build gotchas:** loom needs NO mappings dep + plain `implementation` + `useLegacyMixinAp=false` (26.2 unobfuscated); AW header must be `official` namespace; `FMLLoader.getCurrent().isProduction()` (instance-based now); a loader module needs ≥1 own java source or javac errors "no source files".
