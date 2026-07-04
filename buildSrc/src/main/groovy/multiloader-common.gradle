@@ -1,0 +1,59 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+}
+
+base {
+    archivesName = "${mod_id}-${project.name}-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+}
+
+repositories {
+    mavenLocal()
+    maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
+    maven { name = 'CurseMaven'; url = 'https://www.cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { name = 'ModMaven'; url = 'https://modmaven.dev' }
+    exclusiveContent {
+        forRepository { maven { name = 'Sponge'; url = 'https://repo.spongepowered.org/repository/maven-public' } }
+        filter { includeGroupAndSubgroups('org.spongepowered') }
+    }
+    mavenCentral()
+}
+
+// Declare a capability so the loader modules can depend on :common via requireCapability.
+['apiElements', 'runtimeElements'].each { variant ->
+    configurations."$variant".outgoing {
+        capability("$group:$mod_id:$version")
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xmaxerrs', '99999', '-Xmaxwarns', '20']
+}
+
+// Expand mod metadata placeholders in resources (mods.toml / fabric.mod.json / mixins / pack.mcmeta).
+processResources {
+    var expandProps = [
+        'minecraft_version'            : minecraft_version,
+        'minecraft_version_range'      : minecraft_version_range,
+        'mod_id'                       : mod_id,
+        'mod_name'                     : mod_name,
+        'mod_license'                  : mod_license,
+        'mod_version'                  : mod_version,
+        'mod_authors'                  : mod_authors,
+        'mod_description'              : mod_description,
+        'neoforge_version'             : neoforge_version,
+        'neoforge_loader_version_range': neoforge_loader_version_range,
+        'fabric_version'               : fabric_version,
+        'fabric_loader_version'        : fabric_loader_version,
+        'java_version'                 : java_version
+    ]
+    inputs.properties(expandProps)
+    filesMatching(['pack.mcmeta', 'fabric.mod.json', 'META-INF/neoforge.mods.toml', '*.mixins.json']) {
+        expand expandProps
+    }
+}
