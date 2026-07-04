@@ -15,41 +15,71 @@
     "killed_grottoceratops": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:grottoceratops"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:grottoceratops"
+            }
+          }
+        ]
       }
     },
     "killed_tremorsaurus": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:tremorsaurus"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:tremorsaurus"
+            }
+          }
+        ]
       }
     },
     "killed_relicheirus": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:relicheirus"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:relicheirus"
+            }
+          }
+        ]
       }
     },
     "killed_luxtructosaurus": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:luxtructosaurus"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:luxtructosaurus"
+            }
+          }
+        ]
       }
     },
     "killed_atlatitan": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:atlatitan"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:atlatitan"
+            }
+          }
+        ]
       }
     }
   },

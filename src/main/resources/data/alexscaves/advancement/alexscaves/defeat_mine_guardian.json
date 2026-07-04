@@ -15,9 +15,15 @@
     "killed": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:mine_guardian"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:mine_guardian"
+            }
+          }
+        ]
       }
     }
   }

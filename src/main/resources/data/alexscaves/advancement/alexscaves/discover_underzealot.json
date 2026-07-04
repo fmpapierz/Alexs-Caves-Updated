@@ -18,25 +18,43 @@
     "killed_underzealot": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:underzealot"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:underzealot"
+            }
+          }
+        ]
       }
     },
     "killed_by_underzealot": {
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:underzealot"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:underzealot"
+            }
+          }
+        ]
       }
     },
     "interact_underzealot": {
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
-        "entity": {
-          "entities": "alexscaves:underzealot"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:underzealot"
+            }
+          }
+        ]
       }
     }
   },

@@ -20,9 +20,15 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "vehicle": {
-                "entities": "alexscaves:submarine"
-              }
+              "vehicle": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:submarine"
+            }
+          }
+        ]
             }
           }
         ]

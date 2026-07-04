@@ -23,9 +23,15 @@
             "minecraft:potion"
           ]
         },
-        "entity": {
-          "entities": "alexscaves:gummy_bear"
-        }
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:gummy_bear"
+            }
+          }
+        ]
       }
     }
   }

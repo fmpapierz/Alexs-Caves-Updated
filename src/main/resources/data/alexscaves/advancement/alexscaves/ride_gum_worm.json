@@ -23,9 +23,15 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "vehicle": {
-                "entities": "alexscaves:gum_worm_segment"
-              }
+              "vehicle": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "minecraft:entity_type": "alexscaves:gum_worm_segment"
+            }
+          }
+        ]
             }
           }
         ]
