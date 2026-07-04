@@ -30,7 +30,8 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.world.chunk.TicketController;
+import com.github.alexmodguy.alexscaves.platform.ChunkLoading;
+import com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
@@ -40,8 +41,7 @@ import java.util.UUID;
 
 public class OccultGemItem extends Item {
 
-    public static final TicketController TICKET_CONTROLLER = new TicketController(
-            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "occult_gem"));
+    public static final ChunkLoadController TICKET_CONTROLLER = ChunkLoading.createController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "occult_gem"), false);
 
     public OccultGemItem(Item.Properties properties) {
         super(properties);

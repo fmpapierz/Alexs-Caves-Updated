@@ -17,8 +17,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.neoforge.common.world.chunk.TicketHelper;
-import net.neoforged.neoforge.common.world.chunk.TicketSet;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -122,21 +120,5 @@ public class ACWorldData extends SavedData {
 
     public boolean isCaveMapTicking(){
         return lastMapWorker != null && lastMapWorker.hasWork();
-    }
-
-    public static void clearLoadedChunksCallback(ServerLevel serverLevel, TicketHelper ticketHelper) {
-        //remove all forced chunks on server relog
-        int i = 0;
-        for(Map.Entry<UUID, TicketSet> entry : ticketHelper.getEntityTickets().entrySet()){
-            ticketHelper.removeAllTickets(entry.getKey());
-            i++;
-        }
-        for(Map.Entry<BlockPos, TicketSet> entry : ticketHelper.getBlockTickets().entrySet()){
-            ticketHelper.removeAllTickets(entry.getKey());
-            i++;
-        }
-        if(i > 0){
-            AlexsCaves.LOGGER.debug("unloaded {} forced chunks", i);
-        }
     }
 }

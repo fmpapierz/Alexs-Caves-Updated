@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.platform;
 
+import com.github.alexmodguy.alexscaves.platform.services.IChunkLoadingService;
 import com.github.alexmodguy.alexscaves.platform.services.INetworkService;
 import com.github.alexmodguy.alexscaves.platform.services.IPlatformHelper;
 import com.github.alexmodguy.alexscaves.platform.services.IRegistrationFactory;
@@ -18,6 +19,7 @@ public final class Services {
     public static final IPlatformHelper PLATFORM = load(IPlatformHelper.class);
     public static final IRegistrationFactory REGISTRATION = load(IRegistrationFactory.class);
     public static final INetworkService NETWORK = load(INetworkService.class);
+    public static final IChunkLoadingService CHUNK_LOADING = load(IChunkLoadingService.class);
 
     private Services() {
     }

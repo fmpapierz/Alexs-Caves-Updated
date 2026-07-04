@@ -41,7 +41,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
-import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.ModContainer;
@@ -72,9 +71,9 @@ public class AlexsCaves {
     public static CommonProxy PROXY;
     private IEventBus modEventBus; // Store for client setup
 
-    public static final TicketController TICKET_CONTROLLER = new TicketController(
-            Identifier.fromNamespaceAndPath(MODID, "default"),
-            ACWorldData::clearLoadedChunksCallback);
+    public static final com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController TICKET_CONTROLLER =
+            com.github.alexmodguy.alexscaves.platform.ChunkLoading.createController(
+                    Identifier.fromNamespaceAndPath(MODID, "default"), true);
 
     public static final ACServerConfig COMMON_CONFIG;
     private static final ModConfigSpec COMMON_CONFIG_SPEC;
@@ -195,11 +194,14 @@ public class AlexsCaves {
     }
 
     private void registerTicketControllers(RegisterTicketControllersEvent event) {
-        event.register(TICKET_CONTROLLER);
-        event.register(com.github.alexmodguy.alexscaves.server.entity.item.NuclearExplosionEntity.TICKET_CONTROLLER);
-        event.register(com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity.TICKET_CONTROLLER);
-        event.register(com.github.alexmodguy.alexscaves.server.item.OccultGemItem.TICKET_CONTROLLER);
-        event.register(com.github.alexmodguy.alexscaves.server.item.RemoteDetonatorItem.TICKET_CONTROLLER);
+        // Loader-agnostic controllers (Phase F); NeoForge registers the collected TicketControllers.
+        // The varargs force class-init of the owning classes so their controllers exist before we flush.
+        com.github.alexmodguy.alexscaves.neoforge.chunk.NeoForgeChunkLoadingService.registerAll(event,
+                TICKET_CONTROLLER,
+                com.github.alexmodguy.alexscaves.server.entity.item.NuclearExplosionEntity.TICKET_CONTROLLER,
+                com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity.TICKET_CONTROLLER,
+                com.github.alexmodguy.alexscaves.server.item.OccultGemItem.TICKET_CONTROLLER,
+                com.github.alexmodguy.alexscaves.server.item.RemoteDetonatorItem.TICKET_CONTROLLER);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {

@@ -23,7 +23,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.world.chunk.TicketController;
+import com.github.alexmodguy.alexscaves.platform.ChunkLoading;
+import com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController;
 
 import java.util.BitSet;
 import java.util.Optional;
@@ -31,7 +32,7 @@ import java.util.UUID;
 
 public class BeholderEyeEntity extends Entity implements PossessesCamera {
 
-    public static final TicketController TICKET_CONTROLLER = new TicketController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_eye"));
+    public static final ChunkLoadController TICKET_CONTROLLER = ChunkLoading.createController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "beholder_eye"), false);
 
     private static final int LOAD_CHUNK_DISTANCE = 2;
     private static final EntityDataAccessor<Optional<UUID>> USING_PLAYER_ID = SynchedEntityData.defineId(BeholderEyeEntity.class, com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry.OPTIONAL_UUID.get());

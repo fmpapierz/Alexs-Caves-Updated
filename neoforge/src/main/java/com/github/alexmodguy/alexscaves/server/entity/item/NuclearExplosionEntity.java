@@ -34,14 +34,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.world.chunk.TicketController;
+import com.github.alexmodguy.alexscaves.platform.ChunkLoading;
+import com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController;
 
 import java.util.List;
 import java.util.Stack;
 
 public class NuclearExplosionEntity extends Entity {
 
-    public static final TicketController TICKET_CONTROLLER = new TicketController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "nuclear_explosion"));
+    public static final ChunkLoadController TICKET_CONTROLLER = ChunkLoading.createController(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "nuclear_explosion"), false);
 
     private static final int TREMORZILLA_EGG_HATCH_RADIUS = 36;
 
