@@ -23,6 +23,12 @@ repositories {
     mavenCentral()
 }
 
+// JSR-305 (javax.annotation.Nullable etc.) is on the NeoForm/NeoForge classpath transitively but not
+// on Fabric-Loom's, so declare it for every module — shared :common sources use these annotations.
+dependencies {
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+}
+
 // Declare a capability so the loader modules can depend on :common via requireCapability.
 ['apiElements', 'runtimeElements'].each { variant ->
     configurations."$variant".outgoing {
