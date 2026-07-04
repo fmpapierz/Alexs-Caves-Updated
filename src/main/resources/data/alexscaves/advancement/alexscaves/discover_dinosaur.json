@@ -19,7 +19,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:grottoceratops"
+          "entities": "alexscaves:grottoceratops"
         }
       }
     },
@@ -27,7 +27,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:grottoceratops"
+          "entities": "alexscaves:grottoceratops"
         }
       }
     },
@@ -35,7 +35,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:grottoceratops"
+          "entities": "alexscaves:grottoceratops"
         }
       }
     },
@@ -43,7 +43,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:vallumraptor"
+          "entities": "alexscaves:vallumraptor"
         }
       }
     },
@@ -51,7 +51,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:vallumraptor"
+          "entities": "alexscaves:vallumraptor"
         }
       }
     },
@@ -59,7 +59,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:vallumraptor"
+          "entities": "alexscaves:vallumraptor"
         }
       }
     },
@@ -67,7 +67,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:tremorsaurus"
+          "entities": "alexscaves:tremorsaurus"
         }
       }
     },
@@ -75,7 +75,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:tremorsaurus"
+          "entities": "alexscaves:tremorsaurus"
         }
       }
     },
@@ -83,7 +83,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:tremorsaurus"
+          "entities": "alexscaves:tremorsaurus"
         }
       }
     },
@@ -91,7 +91,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:relicheirus"
+          "entities": "alexscaves:relicheirus"
         }
       }
     },
@@ -99,7 +99,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:relicheirus"
+          "entities": "alexscaves:relicheirus"
         }
       }
     },
@@ -107,7 +107,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:relicheirus"
+          "entities": "alexscaves:relicheirus"
         }
       }
     },
@@ -115,7 +115,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:subterranodon"
+          "entities": "alexscaves:subterranodon"
         }
       }
     },
@@ -123,7 +123,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:subterranodon"
+          "entities": "alexscaves:subterranodon"
         }
       }
     },
@@ -131,7 +131,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:subterranodon"
+          "entities": "alexscaves:subterranodon"
         }
       }
     }

@@ -22,7 +22,7 @@
             "entity": "this",
             "predicate": {
               "vehicle": {
-                "type": "alexscaves:nuclear_bomb"
+                "entities": "alexscaves:nuclear_bomb"
               }
             }
           }

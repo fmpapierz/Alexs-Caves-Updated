@@ -24,7 +24,7 @@
           ]
         },
         "entity": {
-          "type": "alexscaves:gummy_bear"
+          "entities": "alexscaves:gummy_bear"
         }
       }
     }

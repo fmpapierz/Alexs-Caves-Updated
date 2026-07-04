@@ -19,7 +19,7 @@
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:underzealot"
+          "entities": "alexscaves:underzealot"
         }
       }
     },
@@ -27,7 +27,7 @@
       "trigger": "minecraft:player_hurt_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:underzealot"
+          "entities": "alexscaves:underzealot"
         }
       }
     },
@@ -35,7 +35,7 @@
       "trigger": "minecraft:player_interacted_with_entity",
       "conditions": {
         "entity": {
-          "type": "alexscaves:underzealot"
+          "entities": "alexscaves:underzealot"
         }
       }
     }

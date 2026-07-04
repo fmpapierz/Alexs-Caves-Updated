@@ -21,7 +21,7 @@
           ]
         },
         "entity": {
-          "type": "alexscaves:gammaroach"
+          "entities": "alexscaves:gammaroach"
         }
       }
     }
