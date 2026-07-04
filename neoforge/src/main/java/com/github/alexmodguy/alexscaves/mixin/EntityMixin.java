@@ -180,7 +180,7 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
     public void ac_collide(Vec3 deltaIn, CallbackInfoReturnable<Vec3> cir) {
         Entity thisEntity = (Entity) (Object) this;
         // Skip this mixin for ICustomCollisions entities - they have their own collide() override
-        if (thisEntity instanceof com.github.alexthe666.citadel.server.entity.collision.ICustomCollisions) {
+        if (thisEntity instanceof com.github.alexmodguy.alexscaves.citadel.server.entity.collision.ICustomCollisions) {
             return;
         }
 
