@@ -6,15 +6,9 @@
     "UCU"
   ],
   "key": {
-    "C": {
-      "item": "alexscaves:charred_remnant"
-    },
-    "U": {
-      "tag": "c:raw_materials/uranium"
-    },
-    "F": {
-      "item": "minecraft:blast_furnace"
-    }
+    "C": "alexscaves:charred_remnant",
+    "U": "#c:raw_materials/uranium",
+    "F": "minecraft:blast_furnace"
   },
   "result": {
     "count": 2,
