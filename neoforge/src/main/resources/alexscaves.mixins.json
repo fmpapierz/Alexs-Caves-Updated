@@ -44,20 +44,20 @@
     "client.EntityRenderStateMixin",
     "client.EntityRendererExtractMixin",
     "client.SoundManagerAccessor",
-    "client.SoundEngineAccessor"
+    "client.SoundEngineAccessor",
+    "client.CameraAccessor",
+    "client.AdvancementTabAccessor",
+    "client.AdvancementsScreenAccessor",
+    "client.AdvancementWidgetAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
   },
   "minVersion": "0.8",
   "_clientDisabledForRenderBringup": [
-    "client.AdvancementTabAccessor",
     "client.AdvancementTabMixin",
-    "client.AdvancementsScreenAccessor",
-    "client.AdvancementWidgetAccessor",
     "client.BiomeAmbientSoundsHandlerInstanceMixin",
     "client.BiomeAmbientSoundsHandlerMixin",
-    "client.CameraAccessor",
     "client.CameraMixin",
     "client.ClientChunkCacheStorageMixin",
     "client.ClientLevelDataMixin",

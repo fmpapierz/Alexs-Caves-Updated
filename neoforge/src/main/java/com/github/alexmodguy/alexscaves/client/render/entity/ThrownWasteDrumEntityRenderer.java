@@ -1,8 +1,12 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.ThrownWasteDrumEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -24,28 +28,34 @@ public class ThrownWasteDrumEntityRenderer extends EntityRenderer<ThrownWasteDru
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): re-implement the thrown waste-drum block render via the submit pipeline (deferred).
-        //  Original 1.21.1 render() drew the ACBlockRegistry.WASTE_DRUM block model as an entity, animated by
-        //  progress = (entity.getOnGroundFor() + partialTicks) / ThrownWasteDrumEntity.MAX_TIME (returns early once
-        //  progress > 1). With ageInTicks = tickCount + partialTicks and expandScale = 1 + sin(progress^2 * PI)*0.5:
-        //    - outer push: scale (1, 1 - progress*0.03, 1)                       (slow vertical squash)
-        //    - inner push: scale (expandScale, expandScale - progress*0.3, expandScale), translate(0, 0.5, 0)
-        //    - if entity.onGround(): mulPose Axis.XP by 90                        (lie flat)
-        //      else: mulPose Axis.YN by (lerp(partialTicks, yRotO, getYRot()) - 90), then Axis.ZP by ageInTicks*25
-        //             (tumble while airborne)
-        //    - translate(-0.5, -0.5, -0.5) to centre the block on the entity origin.
-        //    - looked up BakedModel via Minecraft.getBlockRenderer().getBlockModel(state) and, for every
-        //      RenderType the model reported (bakedmodel.getRenderTypes(state, RandomSource.create(42),
-        //      ModelData.EMPTY)), delegated to NuclearBombRenderer.renderModel(...) via NeoForge
-        //      RenderTypeHelper.getEntityRenderType(rt, false) with a per-progress RGB tint
-        //      (r = 1 - progress*0.5, g = 1 + progress, b = 1 - progress) at lightIn / NO_OVERLAY.
-        //  This is the same block-in-entity case as NuclearBombRenderer / MovingMetalBlockRenderer /
-        //  CrushedBlockRenderer: the 1.21.1 path (BakedModel.getRenderTypes/getQuads + VertexConsumer.putBulkData +
-        //  NeoForge RenderTypeHelper.getEntityRenderType, and the now-removed NuclearBombRenderer.renderModel helper
-        //  it called) was removed in 26.2, and the new block-model submit path is not yet wired for these renderers.
-        //  A custom render state must also carry onGround/progress/yRot. Left as a compiling stub, consistent with
-        //  its sibling block renderers, until the 26.2 block-submit helper is available.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        ThrownWasteDrumEntity entity = ACEntityRenderHelper.source(state, ThrownWasteDrumEntity.class);
+        if (entity == null) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        float ageInTicks = entity.tickCount + partialTicks;
+        float progress = (entity.getOnGroundFor() + partialTicks) / ThrownWasteDrumEntity.MAX_TIME;
+        if (progress > 1.0F) {
+            return;
+        }
+        float expandScale = 1F + (float) Math.sin(progress * progress * Math.PI) * 0.5F;
+        poseStack.pushPose();
+        poseStack.scale(1F, 1 - progress * 0.03F, 1F);
+        poseStack.pushPose();
+        poseStack.scale(expandScale, expandScale - progress * 0.3F, expandScale);
+        poseStack.translate(0D, 0.5D, 0D);
+        if (entity.onGround()) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(90));
+        } else {
+            poseStack.mulPose(Axis.YN.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 90.0F));
+            poseStack.mulPose(Axis.ZP.rotationDegrees((float) (ageInTicks * 25)));
+        }
+        poseStack.translate(-0.5D, -0.5D, -0.5D);
+        // TODO(26.2-render): original tinted the block RGB by progress (heat-up); submitMovingBlock renders untinted.
+        ACEntityRenderHelper.submitBlock(submitNodeCollector, poseStack, ACBlockRegistry.WASTE_DRUM.get().defaultBlockState(), entity, state.outlineColor);
+        poseStack.popPose();
+        poseStack.popPose();
     }
 
     // TODO(26.2-render): EntityRenderer#getTextureLocation was removed in 26.2; texture is now bound via the

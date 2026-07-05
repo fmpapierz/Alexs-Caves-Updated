@@ -1,6 +1,8 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.FallingTreeBlockEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.MovingBlockData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -26,16 +28,23 @@ public class FallingTreeBlockRenderer extends EntityRenderer<FallingTreeBlockEnt
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): reimplement the falling-tree block-stack drawing via the submit pipeline.
-        // Old render() (1.21.1): pushPose, rotateBasedOnDirection(fallDirection, fallProgress^2 * 90),
-        // then for each MovingBlockData in entity.getData() offset by data.getOffset(), applied the
-        // ENTITYBLOCK_ANIMATED HorizontalDirectionalBlock.FACING yaw correction, and drew each BlockState
-        // via Minecraft.getInstance().getBlockRenderer().renderSingleBlock(...).
-        // 26.2 removed the MultiBufferSource-based renderSingleBlock; the block-in-entity submit path
-        // (submitting a BlockStateModel through SubmitNodeCollector) is not yet wired up. Deferred to
-        // match the sibling moving-block renderers (CrushedBlockRenderer, MovingMetalBlockRenderer).
-        // rotateBasedOnDirection(...) is retained below for when the block submit path is reachable.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        FallingTreeBlockEntity entity = ACEntityRenderHelper.source(state, FallingTreeBlockEntity.class);
+        if (entity == null) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        poseStack.pushPose();
+        float fallProgress = entity.getFallProgress(partialTicks);
+        rotateBasedOnDirection(poseStack, entity.getFallDirection(), fallProgress * fallProgress * 90F);
+        for (MovingBlockData data : entity.getData()) {
+            poseStack.pushPose();
+            poseStack.translate(-0.5D, -0.5D, -0.5D);
+            poseStack.translate(data.getOffset().getX(), data.getOffset().getY(), data.getOffset().getZ());
+            ACEntityRenderHelper.submitBlock(submitNodeCollector, poseStack, data.getState(), entity, state.outlineColor);
+            poseStack.popPose();
+        }
+        poseStack.popPose();
     }
 
     private void rotateBasedOnDirection(PoseStack poseStack, Direction fallDirection, float f) {
