@@ -1742,5 +1742,14 @@
   "block.alexscaves.cave_painting_vallumraptor_chest": "Vallumraptor Chest Cave Painting",
   "block.alexscaves.cave_painting_vallumraptor_friend": "Vallumraptor Friend Cave Painting",
   "entity.alexscaves.depth_charge": "Depth Charge",
-  "entity.alexscaves.thrown_ice_cream_scoop": "Ice Cream Scoop"
+  "entity.alexscaves.thrown_ice_cream_scoop": "Ice Cream Scoop",
+  "block.alexscaves.cave_painting_mystery_1": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_2": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_3": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_4": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_5": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_6": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_7": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_8": "Mysterious Cave Painting",
+  "block.alexscaves.cave_painting_mystery_9": "Mysterious Cave Painting"
 }

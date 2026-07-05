@@ -197,6 +197,7 @@ public class ACItemstackRenderer {
             }
             case "primitive_club" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -1.15F, -0.1F);
                 layer(col, poseStack, RenderTypes.entityCutout(PRIMITIVE_CLUB_TEXTURE), PRIMITIVE_CLUB_MODEL, light, overlay, WHITE);
@@ -205,6 +206,7 @@ public class ACItemstackRenderer {
             }
             case "limestone_spear" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -0.85F, -0.1F);
                 layer(col, poseStack, RenderTypes.entityCutout(LIMESTONE_SPEAR_TEXTURE), LIMESTONE_SPEAR_MODEL, light, overlay, WHITE);
@@ -213,6 +215,7 @@ public class ACItemstackRenderer {
             }
             case "extinction_spear" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -0.85F, -0.1F);
                 EXTINCTION_SPEAR_MODEL.resetToDefaultPose();
@@ -222,6 +225,7 @@ public class ACItemstackRenderer {
             }
             case "frostmint_spear" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -0.85F, -0.1F);
                 FROSTMINT_SPEAR_MODEL.resetToDefaultPose();
@@ -230,6 +234,7 @@ public class ACItemstackRenderer {
             }
             case "sea_staff" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -0.5F, 0);
                 layer(col, poseStack, RenderTypes.entityCutout(SEA_STAFF_TEXTURE), SEA_STAFF_MODEL, light, overlay, WHITE);
@@ -238,6 +243,7 @@ public class ACItemstackRenderer {
             }
             case "ortholance" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -1.1F, 0);
                 layer(col, poseStack, RenderTypes.entityCutout(ORTHOLANCE_TEXTURE), ORTHOLANCE_MODEL, light, overlay, WHITE);
@@ -246,6 +252,7 @@ public class ACItemstackRenderer {
             }
             case "sugar_staff" -> {
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 poseStack.translate(0, -1.0F, 0);
                 SUGAR_STAFF_MODEL.setupAnim(null, 0.0F, 0.0F, age, 0, 0);
@@ -259,6 +266,7 @@ public class ACItemstackRenderer {
                         && Minecraft.getInstance().player.getUseItem() == stack;
                 if (!using) pullAmount = 0;
                 poseStack.pushPose();
+                poseStack.translate(0.5F, 0.5F, 0.5F);
                 poseStack.translate(-0.1F, -0.45F, 0.35F - pullAmount * 0.3F);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-7));
                 DREADBOW_MODEL.setupAnim(null, pullAmount, age, 0, 0, 0);
