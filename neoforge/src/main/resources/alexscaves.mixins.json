@@ -48,7 +48,17 @@
     "client.CameraAccessor",
     "client.AdvancementTabAccessor",
     "client.AdvancementsScreenAccessor",
-    "client.AdvancementWidgetAccessor"
+    "client.AdvancementWidgetAccessor",
+    "client.BiomeAmbientSoundsHandlerInstanceMixin",
+    "client.BiomeAmbientSoundsHandlerMixin",
+    "client.ClientChunkCacheStorageMixin",
+    "client.ClientLevelDataMixin",
+    "client.ClientPacketListenerMixin",
+    "client.OptionsMixin",
+    "client.RidingMinecartSoundInstanceMixin",
+    "client.SoundEngineMixin",
+    "client.UnderwaterAmbientSoundHandlerMixin",
+    "client.UnderwaterAmbientSoundInstancesMixin"
   ],
   "injectors": {
     "defaultRequire": 0
@@ -56,13 +66,8 @@
   "minVersion": "0.8",
   "_clientDisabledForRenderBringup": [
     "client.AdvancementTabMixin",
-    "client.BiomeAmbientSoundsHandlerInstanceMixin",
-    "client.BiomeAmbientSoundsHandlerMixin",
     "client.CameraMixin",
-    "client.ClientChunkCacheStorageMixin",
-    "client.ClientLevelDataMixin",
     "client.ClientLevelMixin",
-    "client.ClientPacketListenerMixin",
     "client.GameRendererAccessor",
     "client.GameRendererMixin",
     "client.HumanoidArmorLayerMixin",
@@ -73,11 +78,6 @@
     "client.LivingEntityRendererMixin",
     "client.LocalPlayerMixin",
     "client.MapRendererMapInstanceMixin",
-    "client.MinecraftMixin",
-    "client.OptionsMixin",
-    "client.RidingMinecartSoundInstanceMixin",
-    "client.SoundEngineMixin",
-    "client.UnderwaterAmbientSoundHandlerMixin",
-    "client.UnderwaterAmbientSoundInstancesMixin"
+    "client.MinecraftMixin"
   ]
 }
