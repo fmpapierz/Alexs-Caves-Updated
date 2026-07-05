@@ -2,6 +2,8 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GumWormSegmentModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.server.entity.living.GumWormEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.GumWormSegmentEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -11,6 +13,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -53,10 +56,58 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): old render() drew the segment model oriented to yaw/pitch (entityCutoutNoCull) and, when attached,
-        // a gum connector quad (renderGum) toward the front entity. Reimplement under the submit pipeline with a custom render
-        // state carrying yaw/pitch, front/back attachment flags and the connector target. renderGum helper retained below.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        GumWormSegmentEntity entity = ACEntityRenderHelper.source(state, GumWormSegmentEntity.class);
+        if (entity == null) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        // TODO(26.2-render): LevelRenderer.getLightColor was removed; original used the passed packedLightIn.
+        // Use full-bright like the DarkArrowRenderer exemplar until the state light is threaded through.
+        final int light = 240;
+        final int overlay = getOverlayCoords(entity, 0.0F);
+
+        Entity frontAttachedEntity = entity.getFrontEntity();
+        Entity backAttachedEntity = entity.getBackEntity();
+        float yRotLerp = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
+        float xRotLerp = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
+        poseStack.pushPose();
+        poseStack.translate(0.0D, (double) 1F, 0.0D);
+        poseStack.mulPose(Axis.YN.rotationDegrees(yRotLerp));
+        poseStack.mulPose(Axis.XP.rotationDegrees(xRotLerp + 180));
+        poseStack.translate(0.0D, (double) -0.5F, 0.0D);
+        MODEL.setGumVisible(frontAttachedEntity != null, backAttachedEntity != null);
+        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(getTextureLocation(entity)), MODEL,
+                light, overlay, -1);
+        poseStack.popPose();
+        if (frontAttachedEntity != null) {
+            Vec3 centeredHeight = new Vec3(0, entity.getBbHeight() * 0.5F, 0);
+            Vec3 from = new Vec3(0F, 0, -0.9F).xRot((float) Math.toRadians(180 - xRotLerp)).yRot(-(float) Math.toRadians(yRotLerp)).add(centeredHeight);
+            Vec3 attachment = frontAttachedEntity.getPosition(partialTicks).add(0F, entity.getBbHeight() * 0.5F, 0);
+            float zBack = 0;
+            float yUp = 0;
+            float theirYRotLerp = Mth.lerp(partialTicks, frontAttachedEntity.yRotO, frontAttachedEntity.getYRot());
+            float theirXRotLerp = frontAttachedEntity.getViewXRot(partialTicks);
+            if (frontAttachedEntity instanceof GumWormSegmentEntity) {
+                zBack = -0.9F;
+            } else if (frontAttachedEntity instanceof GumWormEntity) {
+                zBack = -1.7F;
+            }
+            Vec3 to = attachment.add(new Vec3(0F, yUp, zBack).xRot(-(float) Math.toRadians(theirXRotLerp)).yRot(-(float) Math.toRadians(theirYRotLerp))).subtract(entity.getPosition(partialTicks));
+            final Vec3 gumFrom = from;
+            final Vec3 gumTo = to.subtract(from);
+            poseStack.pushPose();
+            poseStack.translate(gumFrom.x, gumFrom.y, gumFrom.z);
+            // The connector quad is raw geometry (not a Citadel model), so submit it directly as custom geometry.
+            submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TEXTURE_CONNECTOR), (pose, vertexConsumer) -> {
+                PoseStack ps = new PoseStack();
+                ps.last().pose().set(pose.pose());
+                ps.last().normal().set(pose.normal());
+                renderGum(gumTo, ps, vertexConsumer, light, overlay);
+            });
+            poseStack.popPose();
+        }
     }
 
     public static void renderGum(Vec3 to, PoseStack poseStack, VertexConsumer gumConsumer, int packedLightIn, int overlayCoords) {
@@ -81,8 +132,19 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
         return OverlayTexture.pack(OverlayTexture.u(f), OverlayTexture.v(segmentEntity.renderHurtFlag));
     }
 
+    public Identifier getTextureLocation(GumWormSegmentEntity entity) {
+        switch (entity.getIndex() % 3) {
+            case 1:
+                return TEXTURE_1;
+            case 2:
+                return TEXTURE_2;
+            default:
+                return TEXTURE_0;
+        }
+    }
+
     public Identifier getTextureLocation(EntityRenderState state) {
-        // TODO(26.2-render): pick TEXTURE_0/1/2 from segment index (entity.getIndex() % 3) via a custom render state
-        return TEXTURE_0;
+        GumWormSegmentEntity entity = ACEntityRenderHelper.source(state, GumWormSegmentEntity.class);
+        return entity != null ? getTextureLocation(entity) : TEXTURE_0;
     }
 }

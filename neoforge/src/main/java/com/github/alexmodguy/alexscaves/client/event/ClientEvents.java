@@ -282,7 +282,12 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onPoseHand(EventPosePlayerHand event) {
-        LivingEntity player = (LivingEntity) event.getEntityIn();
+        // 26.2: Citadel's EventPosePlayerHand no longer carries the entity (getEntityIn removed); recover it from
+        // the render state via the ACRenderStateSource duck (LivingEntityRenderStateMixin + the extract mixin).
+        LivingEntity player = ((com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource) event.getRenderState()).ac_getSourceEntity();
+        if (player == null) {
+            return;
+        }
         float f = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
         float rightHandResistorShieldUseProgress = 0.0F;
         float leftHandResistorShieldUseProgress = 0.0F;
@@ -432,8 +437,8 @@ public class ClientEvents {
             event.getModel().rightArm.zRot = useProgress * -(float) Math.toRadians(50F) + (float) Math.toRadians(25F);
             event.setResult(TriState.TRUE);
         }
-        if (event.getEntityIn().getVehicle() instanceof NuclearBombEntity) {
-            float ageInTicks = event.getEntityIn().tickCount + f;
+        if (player.getVehicle() instanceof NuclearBombEntity) {
+            float ageInTicks = player.tickCount + f;
             event.getModel().rightArm.xRot = (float) Math.toRadians(-170F);
             event.getModel().rightArm.yRot = (float) Math.toRadians(100F)
                     + (float) Math.cos(ageInTicks * 0.35F) * (float) Math.toRadians(20F);

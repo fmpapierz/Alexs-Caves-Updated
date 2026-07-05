@@ -24,9 +24,17 @@ public class MovingMetalBlockRenderer extends EntityRenderer<MovingMetalBlockEnt
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): re-implement moving-metal-block rendering via the submit pipeline.
-        //  Old render() iterated entity.getData(), offset each MovingBlockData, rotated ENTITYBLOCK_ANIMATED
-        //  facing blocks, and called BlockRenderer.renderSingleBlock for each block state.
+        // TODO(26.2-render): reimplement the moving-metal block-stack drawing via the submit pipeline.
+        // Old render() (1.21.1): for each MovingBlockData in entity.getData() whose BlockState is not
+        // RenderShape.INVISIBLE, pushPose, translate(-0.5,-0.5,-0.5), translate by data.getOffset()
+        // (x/y/z), and for ENTITYBLOCK_ANIMATED states with HorizontalDirectionalBlock.FACING apply the
+        // facing.toYRot() yaw correction about the block center, then drew each BlockState via
+        // Minecraft.getInstance().getBlockRenderer().renderSingleBlock(blockstate, stack, source, light,
+        // OverlayTexture.NO_OVERLAY), and finally popPose.
+        // 26.2 removed the MultiBufferSource-based BlockRenderDispatcher.renderSingleBlock; the
+        // block-in-entity submit path (submitting a BlockStateModel through SubmitNodeCollector) is not
+        // yet wired up. Deferred to match the sibling moving-block renderers (CrushedBlockRenderer,
+        // FallingTreeBlockRenderer).
         super.submit(state, poseStack, submitNodeCollector, camera);
     }
 

@@ -2,9 +2,11 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CandyCaneHookModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.CandyCaneHookEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 // TODO(26.2-render): MultiBufferSource removed in 26.2; licorice string must be re-submitted via SubmitNodeCollector.
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -14,6 +16,7 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -61,12 +64,32 @@ public class CandyCaneHookRenderer extends EntityRenderer<CandyCaneHookEntity, E
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): submit the candy cane hook model and the licorice string back to the player.
-        // Was: rotate by yaw/pitch, shake wobble, MODEL.setupAnim(entity, ...), submit via
-        // RenderType.entityCutoutNoCull(TEXTURE); then fishing-rod-style line from the player's hand
-        // (first/third person camera math) drawn with renderLicoriceString(...). All of this is
-        // entity/player-derived and needs a custom render state + submit-pipeline reimplementation.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        CandyCaneHookEntity entity = ACEntityRenderHelper.source(state, CandyCaneHookEntity.class);
+        if (entity == null) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        // ---- hook model (ported verbatim from the 1.21.1 render()) ----
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
+        poseStack.mulPose(Axis.XN.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
+        poseStack.translate(0.0D, 1.5F, -0.15D);
+        poseStack.mulPose(Axis.XP.rotationDegrees(180));
+        float ageInTicks = entity.tickCount + partialTicks;
+        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        // 26.2: RenderType.entityCutoutNoCull -> RenderTypes.entityCutout (no NoCull variant exists);
+        // color -1 = plain white opaque, matching the original renderToBuffer(... -1).
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), MODEL,
+                240, OverlayTexture.NO_OVERLAY, -1);
+        poseStack.popPose();
+
+        // TODO(26.2-render, BASIC port): the fishing-rod-style licorice string back to the player's hand is
+        // NOT yet ported. The original derived the anchor from the player owner (first/third person camera
+        // math, main/off hand, worm-riding wiggle) and drew a tapered two-tone strand via a VertexConsumer
+        // from MultiBufferSource.getBuffer(RenderType.leash()) -> renderLicoriceString(...). MultiBufferSource
+        // and the leash buffer are gone in 26.2; this must be re-submitted through SubmitNodeCollector.
+        // The VertexConsumer-based helpers below are retained for that pass.
     }
 
 

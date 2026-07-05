@@ -5,15 +5,22 @@ import com.github.alexmodguy.alexscaves.client.model.ACBoatChestModel;
 import com.github.alexmodguy.alexscaves.client.model.ACBoatModel;
 import com.github.alexmodguy.alexscaves.client.model.PewenBoatModel;
 import com.github.alexmodguy.alexscaves.client.model.ThornwoodBoatModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedModelBox;
 import com.github.alexmodguy.alexscaves.server.entity.util.AlexsCavesBoat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.boat.Boat;
+import org.joml.Quaternionf;
 
 import java.util.HashMap;
 
@@ -44,16 +51,77 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): submit the boat (and chest) model + water mask.
-        // Was: translate/rotate by yaw, apply hurt-rock + bubble-angle wobble, optionally render the
-        // chest model, then the boat model from modelMap.get(entity.getACBoatType()) via
-        // entityCutoutNoCull, plus the water mask. All entity-derived (hurt/damage/bubble/boat type) and
-        // needs a custom render state + submit-pipeline reimplementation.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        Boat entity = ACEntityRenderHelper.source(state, Boat.class);
+        if (!(entity instanceof AlexsCavesBoat acBoat)) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        AlexsCavesBoat.Type boatType = acBoat.getACBoatType();
+        ACBoatModel model = modelMap.get(boatType);
+        Identifier texture = textureMap.get(boatType);
+        // TODO(26.2-render): original used the pipeline-provided packedLightIn; LevelRenderer.getLightColor
+        // was removed in 26.2, so use full-bright until per-entity light is threaded through the state.
+        int light = 240;
+
+        // yaw was passed in as entityYaw in the old render(); the render state does not carry it, so lerp
+        // the entity's own body yaw (matches the value the render pipeline computed as entityYaw).
+        float entityYaw = Mth.lerp(partialTicks, entity.yRotO, entity.getYRot());
+
+        poseStack.pushPose();
+        poseStack.translate(0.0F, 1.5F, 0.0F);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entityYaw));
+        float f = (float) entity.getHurtTime() - partialTicks;
+        float f1 = entity.getDamage() - partialTicks;
+        if (f1 < 0.0F) {
+            f1 = 0.0F;
+        }
+
+        if (f > 0.0F) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(f) * f * f1 / 10.0F * (float) entity.getHurtDir()));
+        }
+
+        float f2 = entity.getBubbleAngle(partialTicks);
+        if (!Mth.equal(f2, 0.0F)) {
+            poseStack.mulPose((new Quaternionf()).setAngleAxis(entity.getBubbleAngle(partialTicks) * ((float) Math.PI / 180F), 1.0F, 0.0F, 1.0F));
+        }
+
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        if (isChest) {
+            poseStack.pushPose();
+            poseStack.translate(0.0F, -0.25F, 0.5F);
+            ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(CHEST_TEXTURE), CHEST_MODEL,
+                    light, OverlayTexture.NO_OVERLAY, -1);
+            poseStack.popPose();
+        }
+
+        // setupAnim is declared on the concrete boat models (not on ACBoatModel), so dispatch on the concrete type.
+        if (model instanceof PewenBoatModel pewen) {
+            pewen.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
+        } else if (model instanceof ThornwoodBoatModel thornwood) {
+            thornwood.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
+        }
+
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(texture), model,
+                light, OverlayTexture.NO_OVERLAY, -1);
+
+        if (!entity.isUnderWater()) {
+            AdvancedModelBox waterMask = model.getWaterMask();
+            submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.waterMask(), (p, vertexConsumer) -> {
+                PoseStack ps = new PoseStack();
+                ps.last().pose().set(p.pose());
+                ps.last().normal().set(p.normal());
+                waterMask.render(ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
+            });
+        }
+        poseStack.popPose();
     }
 
     public Identifier getTextureLocation(EntityRenderState state) {
-        // TODO(26.2-render): pick texture from render state (was textureMap.get(entity.getACBoatType()))
+        Boat entity = ACEntityRenderHelper.source(state, Boat.class);
+        if (entity instanceof AlexsCavesBoat acBoat) {
+            return textureMap.get(acBoat.getACBoatType());
+        }
         return textureMap.get(AlexsCavesBoat.Type.PEWEN);
     }
 }

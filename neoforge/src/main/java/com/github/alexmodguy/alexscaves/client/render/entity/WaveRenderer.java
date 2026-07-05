@@ -2,14 +2,20 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.WaveModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.WaveEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 
 public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> {
 
@@ -34,10 +40,34 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // TODO(26.2-render): reimplement wave body + overlay render. The old render(entity,...) drove the model from
-        // WaveEntity#activeWaveTicks (frame selection getWaveTexture/getOverlayTexture), scale ramp, and biome water
-        // color tint. Needs a custom RenderState carrying activeWaveTicks + waterColor, then submitNodeCollector.
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        WaveEntity entity = ACEntityRenderHelper.source(state, WaveEntity.class);
+        if (entity == null) {
+            super.submit(state, poseStack, submitNodeCollector, camera);
+            return;
+        }
+        if (entity.isInvisible()) {
+            return;
+        }
+        float partialTicks = ACEntityRenderHelper.partialTick();
+        // TODO(26.2-render): LevelRenderer.getLightColor was removed; wave used per-block packed light. Use full-bright.
+        int packedLight = 240;
+        poseStack.pushPose();
+        poseStack.translate(0.0D, (double) 1.5F, 0.0D);
+        poseStack.mulPose(Axis.YN.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) + 180.0F));
+        float ageInTicks = entity.activeWaveTicks + partialTicks;
+        float f = ageInTicks / 10F;
+        poseStack.translate(0.0D, -0.1F + (1 - f) * -1, -(double) 0.5);
+        poseStack.scale(1F, -(0.2F + f * 0.9F), 1F);
+        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        int waterColorAt = entity.level().getBiome(entity.blockPosition()).value().getWaterColor();
+        float colorR = (waterColorAt >> 16 & 255) / 255F;
+        float colorG = (waterColorAt >> 8 & 255) / 255F;
+        float colorB = (waterColorAt & 255) / 255F;
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getWaveTexture(entity.activeWaveTicks)), MODEL,
+                packedLight, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB));
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getOverlayTexture(entity.activeWaveTicks)), MODEL,
+                packedLight, OverlayTexture.NO_OVERLAY, -1);
+        poseStack.popPose();
     }
 
     public Identifier getTextureLocation(EntityRenderState state) {
