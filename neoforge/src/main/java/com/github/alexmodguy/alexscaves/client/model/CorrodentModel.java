@@ -180,6 +180,13 @@ public class CorrodentModel extends AdvancedEntityModel<LivingEntityRenderState>
     }
 
     // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    @Override
+    public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof CorrodentEntity acEntity) {
+            this.setupAnim(acEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+        }
+    }
+
     public void setupAnim(CorrodentEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

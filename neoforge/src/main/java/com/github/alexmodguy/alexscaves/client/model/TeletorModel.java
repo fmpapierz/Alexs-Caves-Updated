@@ -1,6 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.model;
 
-import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderState;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource;
 import com.github.alexmodguy.alexscaves.server.entity.living.TeletorEntity;
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedEntityModel;
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedModelBox;
@@ -95,8 +95,8 @@ public class TeletorModel extends AdvancedEntityModel<LivingEntityRenderState> {
 
     @Override
     public void setupAnim(LivingEntityRenderState state) {
-        if (state instanceof ACEntityRenderState acs && acs.acEntity instanceof TeletorEntity entity) {
-            this.setupAnim(entity, acs.walkAnimationPos, acs.walkAnimationSpeed, acs.ageInTicks, acs.yRot, acs.xRot);
+        if (state instanceof ACRenderStateSource src && src.ac_getSourceEntity() instanceof TeletorEntity entity) {
+            this.setupAnim(entity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
         }
     }
 

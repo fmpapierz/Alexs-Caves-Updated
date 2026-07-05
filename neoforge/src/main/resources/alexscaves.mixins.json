@@ -38,7 +38,9 @@
     "SwampHutPieceMixin"
   ],
   "client": [
-    "client.LivingEntityRendererModelMixin"
+    "client.LivingEntityRendererModelMixin",
+    "client.LivingEntityRenderStateMixin",
+    "client.LivingEntityRendererExtractMixin"
   ],
   "injectors": {
     "defaultRequire": 0

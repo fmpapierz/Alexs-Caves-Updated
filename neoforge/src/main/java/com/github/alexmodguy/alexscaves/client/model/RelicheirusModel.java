@@ -678,6 +678,13 @@ public class RelicheirusModel extends AdvancedEntityModel<LivingEntityRenderStat
     }
 
     // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    @Override
+    public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof RelicheirusEntity acEntity) {
+            this.setupAnim(acEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
+        }
+    }
+
     public void setupAnim(RelicheirusEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);
