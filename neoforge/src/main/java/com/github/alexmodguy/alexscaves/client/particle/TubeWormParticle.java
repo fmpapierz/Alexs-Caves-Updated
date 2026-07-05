@@ -81,10 +81,16 @@ public class TubeWormParticle extends Particle {
         ((ClientProxy) AlexsCaves.PROXY).removeParticleAt(this.blockPos);
     }
 
-    // TODO(26.2-render): model-based draw (TubeWormModel.renderToBuffer) used MultiBufferSource,
-    // RenderType.entityCutoutNoCull and the removed Particle.render(VertexConsumer, Camera, float) hook.
-    // Rendering now goes through ParticleGroup/ParticleGroupRenderState. Tuck animation/scare logic
-    // preserved in tick(); re-implement the model draw against the new particle render API.
+    // TODO(26.2-render): CUSTOM GEOMETRY — cannot be a SingleQuadParticle. The original drew a
+    // full 3D box model (TubeWormModel: a 6x18x6 multi-box tube) via PoseStack + MODEL.renderToBuffer
+    // into RenderType.entityCutoutNoCull, animated each frame (animateParticle: tuck/bob/walk/flap).
+    // 26.2 removed Particle.render(VertexConsumer, Camera, float); quad particles now feed a
+    // QuadParticleRenderState via SingleQuadParticle.extract(...), which only supports a single
+    // camera-facing textured quad — it cannot express this animated 3D model. Re-enabling the visual
+    // needs a bespoke particle render path (e.g. a dedicated ParticleRenderType / render-state that
+    // runs an EntityModel draw, or migrating the worm to a real entity/block-entity renderer).
+    // Until then this is a deferred NO_RENDER stub; the tuck/scare animation + lifecycle logic in
+    // tick() is preserved so the port is drop-in once the draw is reinstated.
 
     @Override
     public ParticleRenderType getGroup() {

@@ -14,6 +14,43 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
+// TODO(26.2-render): DEFERRED — cannot be ported to a single quad within this file alone.
+// The original StunStarParticle drew TWO things through the removed
+// Particle.render(VertexConsumer, Camera, float) hook (+ MultiBufferSource):
+//   (1) a camera-facing "stun star" BILLBOARD quad (RenderType.entityTranslucent(stun_star.png))
+//       with a Z-axis spin (roll = PI * sin(age*0.6) * 0.3), and
+//   (2) the inherited multi-segment TRAIL tendril (AbstractTrailParticle geometry — not a quad;
+//       teletor_trail.png).
+//
+// In 26.2 the per-particle render hook and MultiBufferSource are gone. The center star (1) IS a
+// pure rotated, camera-facing single quad, so it maps cleanly onto SingleQuadParticle
+// (getLayer() -> SingleQuadParticle.Layer.TRANSLUCENT or .bySprite(sprite); the engine draws it
+// from pos/quadSize/roll/rCol-gCol-bCol/alpha via QuadParticleRenderState). BUT SingleQuadParticle
+// requires a TextureAtlasSprite, and this particle is registered with RegisterParticleProvidersEvent
+// .registerSpecial (ClientProxy#setupParticles, ACParticleRegistry.STUN_STAR) which supplies NO
+// SpriteSet. ParticleResources keeps its spriteSets map private with no by-id accessor, so a
+// registerSpecial factory has no compile-safe way to obtain the stun_star sprite. (Same structural
+// blocker deferred ProtonParticle.)
+//
+// TO RE-ENABLE (needs an edit OUTSIDE this file):
+//   (a) In ClientProxy#setupParticles change
+//         registry.registerSpecial(ACParticleRegistry.STUN_STAR.get(), new StunStarParticle.Factory());
+//       to
+//         registry.registerSpriteSet(ACParticleRegistry.STUN_STAR.get(), StunStarParticle.Factory::new);
+//       (stun_star.json already exists under assets/alexscaves/particles/, so the sprite is baked
+//       into the particle atlas; empty "{}" defaults the sprite to alexscaves:stun_star.)
+//   (b) Convert this class to `extends SingleQuadParticle`, take a SpriteSet in the ctor
+//       (super(world, x, y, z, 0, 0, 0, spriteSet.first())), implement
+//       `protected SingleQuadParticle.Layer getLayer() { return SingleQuadParticle.Layer.TRANSLUCENT; }`,
+//       and move the spin into tick() via `this.oRoll = this.roll; this.roll = (float)(Math.PI *
+//       Math.sin(age * 0.6F) * 0.3F);` (the base already lerps oRoll->roll about the camera Z axis).
+//       Keep the orbit/lifetime/remove-on-unstunned logic below verbatim.
+//   (c) The (2) trail tendril still cannot be a single quad; drop it or restore it via a dedicated
+//       ParticleGroup/ParticleGroupRenderState (see AbstractTrailParticle#getGroup note). The center
+//       star is the primary visible effect, so (a)+(b) alone restore the particle.
+//
+// Until then this stays extends AbstractTrailParticle (getGroup() == NO_RENDER) so it ticks/orbits
+// without crashing. Orbit / lifetime / trail-alpha logic below is fully preserved.
 public class StunStarParticle extends AbstractTrailParticle {
 
     private static final Identifier CENTER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/stun_star.png");
@@ -47,17 +84,12 @@ public class StunStarParticle extends AbstractTrailParticle {
         return 240;
     }
 
-    // TODO(26.2-render): custom center-quad + trail draw used MultiBufferSource, RenderType.entityTranslucent
-    // and the removed Particle.render(VertexConsumer, Camera, float) hook (plus the old roll/rCol/alpha fields).
-    // Rendering now goes through ParticleGroup/ParticleGroupRenderState. Orbit/lifetime logic preserved below;
-    // re-implement the star + trail quads against the new particle render API.
-
     public void tick() {
         this.xd *= 0.9;
         this.yd *= 0.9;
         this.zd *= 0.9;
-        // TODO(26.2-render): roll/oRoll fields removed from Particle base (render hook gone);
-        // re-apply the spin (Math.PI * sin(age*0.6) * 0.3) via the new particle render state.
+        // TODO(26.2-render): roll/oRoll spin (Math.PI * sin(age*0.6) * 0.3) belongs on the
+        // SingleQuadParticle render state once this is re-enabled (see header note).
         super.tick();
         this.trailA = 0.2F * Mth.clamp(age / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
         if (entityId != -1) {

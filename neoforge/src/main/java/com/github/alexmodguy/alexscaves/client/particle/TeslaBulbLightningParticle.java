@@ -12,7 +12,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.api.distmarker.Dist;
 import org.joml.Vector4f;
 
 public class TeslaBulbLightningParticle extends Particle {

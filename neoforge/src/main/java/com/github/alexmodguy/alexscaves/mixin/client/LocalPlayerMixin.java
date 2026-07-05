@@ -70,7 +70,7 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
      */
     @Inject(method = "aiStep",
             at = @At(value = "INVOKE",
-                    target = "Lnet/neoforged/neoforge/client/ClientHooks;onMovementInputUpdate(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/player/Input;)V",
+                    target = "Lnet/neoforged/neoforge/client/ClientHooks;onMovementInputUpdate(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/client/player/ClientInput;)V",
                     shift = At.Shift.AFTER))
     private void ac_saveMovementInputBeforeSlowdown(CallbackInfo ci) {
         // TODO(26.2-render): ClientInput#forwardImpulse / #leftImpulse were REMOVED in 26.2.
@@ -80,6 +80,8 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
         // accessor/invoker (cross-cutting). Original logic preserved:
         //   ac_savedForwardImpulse = this.input.forwardImpulse;
         //   ac_savedLeftImpulse = this.input.leftImpulse;
+        // Injection target descriptor retargeted to the 26.2 ClientHooks#onMovementInputUpdate(Player,ClientInput)
+        // signature (was ...Input) so this mixin loads without an InvalidInjectionException; body still deferred.
     }
 
     /**

@@ -10,12 +10,17 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,9 +31,11 @@ import java.util.UUID;
 public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity, EntityRenderState> {
 
     private Map<UUID, LightningRender> lightningRenderMap = new HashMap<>();
+    private final ItemModelResolver itemModelResolver;
 
     public MagneticWeaponRenderer(EntityRendererProvider.Context context) {
         super(context);
+        this.itemModelResolver = context.getItemModelResolver();
         this.shadowRadius = 0.5F;
     }
 
@@ -77,15 +84,18 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
         poseStack.translate(0, strikeProgress * 0.1F, strikeProgress * 0.2F);
         poseStack.mulPose(Axis.XN.rotationDegrees(strikeProgress * 90F));
 
-        // TODO(26.2-render, DEFERRED): submit the weapon's held ItemStack (entity.getItemStack()) at the
-        // transform above. The 1.21.1 original resolved the stack's BakedModel and drew it via
-        // ItemRenderer.render(stack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, poseStack,
-        // MultiBufferSource, light, OverlayTexture.NO_OVERLAY, bakedModel). That ItemRenderer.render /
-        // BakedModel / MultiBufferSource path was replaced in 26.2 by the ItemModelResolver ->
-        // ItemStackRenderState submit pipeline, which is not reachable through ACEntityRenderHelper.submit
-        // (that helper only re-renders Citadel BasicEntityModel geometry, not an item model). The codebase's
-        // other item-in-entity draws (e.g. DesolateDaggerRenderer) are likewise still stubbed pending that
-        // pipeline. The transform above is complete; only the item-model submission remains.
+        // Submit the weapon's held ItemStack at the transform above. The 1.21.1 original resolved the
+        // stack's BakedModel and drew it via ItemRenderer.render(stack, THIRD_PERSON_RIGHT_HAND, ...). In
+        // 26.2 that path is replaced by ItemModelResolver -> ItemStackRenderState: resolve the top item
+        // into a per-frame render state, then submit it into the SubmitNodeCollector (mirrors vanilla
+        // ItemEntityRenderer). MagneticWeaponEntity is a non-living Entity and implements ItemOwner, so it
+        // can be passed straight to updateForTopItem with the entity id as the model seed.
+        ItemStack itemStack = entity.getItemStack();
+        if (!itemStack.isEmpty()) {
+            ItemStackRenderState renderState = new ItemStackRenderState();
+            this.itemModelResolver.updateForTopItem(renderState, itemStack, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, entity.level(), entity, entity.getId());
+            renderState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        }
 
         poseStack.popPose();
 

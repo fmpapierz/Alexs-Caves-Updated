@@ -8,7 +8,6 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
 
 public class VoidBeingEyeParticle extends Particle {
 
@@ -57,10 +56,15 @@ public class VoidBeingEyeParticle extends Particle {
     }
 
 
-    // TODO(26.2-render): camera-facing eye quad used MultiBufferSource, RenderType.entityTranslucent and
-    // the removed Particle.render(VertexConsumer, Camera, float) hook (plus roll/rCol/alpha fields).
-    // Camera-offset/shake/lifetime logic preserved in tick(); re-implement the quad draw against the
-    // new ParticleGroup/ParticleGroupRenderState API.
+    // TODO(26.2-render): NOT convertible to SingleQuadParticle/TextureSheetParticle. This particle is
+    // registered via registry.registerSpecial (no SpriteSet), and its TEXTURES are standalone .png files
+    // drawn through RenderType.entityTranslucent(location) -- they are NOT stitched into the particle atlas,
+    // so there is no TextureAtlasSprite for the base SingleQuadParticle draw. The original also displaced the
+    // camera-facing quad by a per-quad screen-space cameraOffsetX/Y plus a sinusoidal shake/bob, which the
+    // base quad pipeline (centered on the particle's own position) cannot reproduce. It used the removed
+    // Particle.render(VertexConsumer, Camera, float) hook + MultiBufferSource. Camera-offset/shake/lifetime
+    // logic is preserved in tick(); re-implement the quad draw as a custom particle render pass (own
+    // RenderType for the raw textures) against the new ParticleGroup/ParticleGroupRenderState API.
 
     @Override
     public ParticleRenderType getGroup() {

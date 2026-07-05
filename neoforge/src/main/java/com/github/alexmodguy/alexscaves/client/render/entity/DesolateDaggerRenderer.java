@@ -8,16 +8,23 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
 
 public class DesolateDaggerRenderer extends EntityRenderer<DesolateDaggerEntity, EntityRenderState> {
+
+    private final ItemModelResolver itemModelResolver;
 
     public DesolateDaggerRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.0F;
+        this.itemModelResolver = context.getItemModelResolver();
     }
 
     @Override
@@ -47,18 +54,24 @@ public class DesolateDaggerRenderer extends EntityRenderer<DesolateDaggerEntity,
         poseStack.translate(-0.5D, -0.5D, -0.5D);
         poseStack.translate(stab, stab + Math.cos(ageInTicks * 0.1F) * 0.2F, 0);
 
-        // TODO(26.2-render, DEFERRED): submit the dagger's ItemStack baked-model quads.
-        // The 1.21.1 original resolved entity.daggerRenderStack's BakedModel and drew its getQuads(...)
-        // into Sheets.translucentItemSheet() via VertexConsumer.putBulkData at light 240, applying:
+        // 26.2 item-model submit pipeline (replaces the 1.21.1 BakedModel.getQuads / VertexConsumer.putBulkData
+        // path). Resolve entity.daggerRenderStack into an ItemStackRenderState via ItemModelResolver, then submit.
+        // The dagger entity extends Entity (not an ItemOwner), so the owner argument is null; the entity id is a
+        // stable per-entity seed. Rendered at GROUND display context (matching the thrown/dropped item look).
+        //
+        // NOTE (cosmetic-only loss): the 1.21.1 original applied a per-vertex alpha fade-in
         //   float startAlpha = ageInTicks < 3 ? 0 : (ageInTicks - 3) / 6F;
-        //   float alpha      = (float) Math.min(0.6F + stab, Math.min(1F, startAlpha));   // fade-in + stab boost
-        //   int   redOverlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(true)); // full red hurt overlay
-        // That BakedModel.getQuads / putBulkData path was replaced in 26.2 by the ItemModelResolver /
-        // ItemStackRenderState submit pipeline, which is not reachable through ACEntityRenderHelper.submit
-        // (that helper only re-renders Citadel BasicEntityModel geometry, not an item model). The codebase's
-        // other item-in-entity draws (e.g. SeaPigRenderer's swallowed item) are likewise still stubbed
-        // pending that pipeline. The transform above is complete; only the quad submission remains once an
-        // item-model submit path exists.
+        //   float alpha      = (float) Math.min(0.6F + stab, Math.min(1F, startAlpha));
+        // plus a full-red hurt OverlayTexture, both fed straight into putBulkData. The 26.2 submit API
+        // (ItemStackRenderState#submit) exposes only lightCoords / overlayCoords / outlineColor and no
+        // per-vertex RGBA tint, so the appear-fade and red-flash tint are not reproducible through this path.
+        // Geometry, orientation and stab animation are exact; only that translucent tint is dropped.
+        ItemStackRenderState renderState = new ItemStackRenderState();
+        this.itemModelResolver.updateForTopItem(renderState, entity.daggerRenderStack, ItemDisplayContext.GROUND,
+                entity.level(), null, entity.getId());
+        if (!renderState.isEmpty()) {
+            renderState.submit(poseStack, submitNodeCollector, 240, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        }
 
         poseStack.popPose();
     }

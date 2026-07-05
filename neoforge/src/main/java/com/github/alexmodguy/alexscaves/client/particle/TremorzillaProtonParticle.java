@@ -14,6 +14,20 @@ import net.minecraft.world.phys.Vec3;
 
 public class TremorzillaProtonParticle extends ProtonParticle {
 
+    // TODO(26.2-render, DEFERRED): this particle draws CUSTOM GEOMETRY that a single quad cannot
+    // represent, so it cannot be ported to SingleQuadParticle/TextureSheetParticle. It inherits two
+    // things from its chain (TremorzillaProtonParticle -> ProtonParticle -> MagneticOrbitParticle ->
+    // AbstractTrailParticle -> Particle):
+    //   (1) a multi-segment TRAIL RIBBON (strip of sampleCount() quads following trailPositions[],
+    //       tinted by trailR/G/B/A, sized by getTrailHeight(), textured by getTrailTexture()), and
+    //   (2) a camera-facing proton-core BILLBOARD quad drawn on top of the trail.
+    // Both were emitted through the old render(VertexConsumer, Camera, float) hook + MultiBufferSource,
+    // all removed in 26.2. AbstractTrailParticle already defers by returning ParticleRenderType.NO_RENDER,
+    // so nothing renders yet. Reattaching requires a dedicated custom particle-group render pipeline
+    // (ParticleGroup / ParticleGroupRenderState registered with the ParticleEngine) that does not yet
+    // exist in this port. Tick / orbit / mouth-tracking / fade logic below is fully preserved and compiles;
+    // the trailR/G/B color set by the factories is retained so the trail renders correctly once reattached.
+
     private static final Identifier CENTER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/tremorzilla_proton.png");
     private final int tremorzillaId;
     private final float initialXRot;
@@ -93,8 +107,8 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy (was on
-            // the old SingleQuadParticle base). Core color must be reapplied via the new particle render state.
+            // setColor(float,float,float) removed from the Particle hierarchy in 26.2; only the trail tint
+            // survives (read by the deferred trail renderer). See the DEFERRED note on the class.
             particle.trailR = 0F;
             particle.trailG = 1.0F;
             particle.trailB = 0F;
@@ -106,7 +120,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy.
+            // setColor removed in 26.2; only the trail tint survives. See the DEFERRED note on the class.
             particle.trailR = 0.5F;
             particle.trailG = 0.2F;
             particle.trailB = 1.0F;
@@ -118,7 +132,7 @@ public class TremorzillaProtonParticle extends ProtonParticle {
 
         public Particle createParticle(SimpleParticleType typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             TremorzillaProtonParticle particle = new TremorzillaProtonParticle(worldIn, x, y, z, (int)xSpeed);
-            // TODO(26.2-render): setColor(float,float,float) removed from the Particle hierarchy.
+            // setColor removed in 26.2; only the trail tint survives. See the DEFERRED note on the class.
             particle.trailR = 1.0F;
             particle.trailG = 0.85F;
             particle.trailB = 0.15F;

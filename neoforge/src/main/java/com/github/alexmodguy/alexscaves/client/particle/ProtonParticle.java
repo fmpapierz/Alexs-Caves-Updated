@@ -32,12 +32,22 @@ public class ProtonParticle extends MagneticOrbitParticle {
         return 240;
     }
 
-    // TODO(26.2-render): original drew the proton core billboard quad (camera-facing, ACRenderTypes
-    // itemEntityTranslucentCull) on top of the inherited trail via a custom
-    // render(VertexConsumer, Camera, float) override using MultiBufferSource. That hook, MultiBufferSource,
-    // and the SingleQuadParticle roll/rCol/alpha fields are gone in 26.2 (the parent AbstractTrailParticle
-    // now extends plain Particle and renders NO_RENDER). Tick/orbit/trail logic is preserved; reattach the
-    // core quad + trail through the new particle submit pipeline when revisited.
+    // TODO(26.2-render): DEFERRED — needs the new custom particle render pipeline; a single quad
+    // cannot represent this particle. The original drew TWO things:
+    //   (1) the inherited multi-segment TRAIL tendril (AbstractTrailParticle geometry — not a quad), and
+    //   (2) a camera-facing "proton core" BILLBOARD quad (ACRenderTypes.itemEntityTranslucentCull),
+    // both via a custom render(VertexConsumer, Camera, float) override feeding a MultiBufferSource.
+    // In 26.2 that per-particle render hook and MultiBufferSource are gone: quad particles now must
+    // extend SingleQuadParticle and only implement getLayer() (the engine draws the quad via
+    // QuadParticleRenderState / ParticleRenderType.SINGLE_QUADS). This class cannot take that route:
+    // it is welded to the AbstractTrailParticle -> MagneticOrbitParticle chain (which returns
+    // NO_RENDER) for its orbit tick + trail fields, and TremorzillaProtonParticle extends it and
+    // depends on those fields, so its superclass cannot be swapped to SingleQuadParticle.
+    // To re-enable: (a) restore the trail through a dedicated ParticleGroup/ParticleGroupRenderState
+    // registered with the ParticleEngine (see AbstractTrailParticle#getGroup note), and (b) draw the
+    // core as its own SingleQuadParticle-style quad on SingleQuadParticle.Layer.TRANSLUCENT
+    // (or .bySprite(core sprite)) using rCol/gCol/bCol + getAlpha() over lifetime.
+    // Tick / orbit / trail-alpha logic below is fully preserved.
 
     public float getAlpha() {
         return Mth.clamp( 1F - age / (float) this.lifetime, 0.0F, 1.0F);

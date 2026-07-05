@@ -10,7 +10,6 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
 
 public class JellyBeanEatParticle extends BreakingItemParticle {
 

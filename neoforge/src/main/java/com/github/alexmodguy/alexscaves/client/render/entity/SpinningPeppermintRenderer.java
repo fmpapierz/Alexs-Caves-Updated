@@ -10,16 +10,23 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
 
 public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermintEntity, EntityRenderState> {
+
+    private final ItemModelResolver itemModelResolver;
 
     public SpinningPeppermintRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 0.0F;
+        this.itemModelResolver = context.getItemModelResolver();
     }
 
     @Override
@@ -61,19 +68,20 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         }
         poseStack.translate(-0.5D, -0.5D, -0.5D);
 
-        // TODO(26.2-render, DEFERRED): submit entity.peppermintRenderStack's ItemStack baked-model quads.
-        // The 1.21.1 original resolved the stack's BakedModel (Minecraft.getItemRenderer().getModel(...)) and,
-        // for every render type it reported, drew getQuads(...) into Sheets.translucentItemSheet() via
-        // VertexConsumer.putBulkData at the block light, then re-drew the same model once more into
-        // ACRenderTypes.getPurpleWitch(TextureAtlas.LOCATION_BLOCKS) as a full-red-hurt-overlay pass:
-        //   int redOverlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(true));
-        // That BakedModel.getQuads / putBulkData path was removed in 26.2 in favour of the ItemModelResolver /
-        // ItemStackRenderState submit pipeline, which is not reachable through ACEntityRenderHelper.submit
-        // (that helper only re-renders Citadel BasicEntityModel geometry, not an item model). This mirrors the
-        // DesolateDaggerRenderer item-in-entity draw, which is likewise stubbed pending that pipeline. The
-        // transform above is complete; only the two quad-submission passes (translucent item sheet + purple
-        // witch overlay) remain once an item-model submit path exists. ACRenderTypes.getPurpleWitch is also
-        // still a stub in 26.2, so the overlay pass depends on that being wired up too.
+        // 26.2 item-model submit path (replaces the removed BakedModel.getQuads / putBulkData draw). Resolve the
+        // peppermint stack's model into an ItemStackRenderState and submit it as a GROUND-context item, matching
+        // vanilla ItemEntityRenderer. The entity is a non-living Entity (an ItemOwner), so it is passed as the
+        // owner and its id seeds the model resolve, mirroring ItemModelResolver.updateForNonLiving.
+        ItemStackRenderState renderState = new ItemStackRenderState();
+        this.itemModelResolver.updateForTopItem(renderState, entity.peppermintRenderStack, ItemDisplayContext.GROUND,
+                entity.level(), entity, entity.getId());
+        renderState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+
+        // NOTE(26.2-render): the 1.21.1 original also drew a second full-red hurt-overlay pass of the same model
+        // through ACRenderTypes.getPurpleWitch(TextureAtlas.LOCATION_BLOCKS). That custom render type is still a
+        // stub in 26.2 and the ItemStackRenderState submit pipeline has no hook for an extra per-item render-type
+        // pass, so the red overlay tint is intentionally omitted until getPurpleWitch is wired up. The primary
+        // item model (above) now renders correctly.
 
         poseStack.popPose();
     }
