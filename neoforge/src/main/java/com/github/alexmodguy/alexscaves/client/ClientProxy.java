@@ -169,6 +169,10 @@ public class ClientProxy extends CommonProxy {
         modEventBus.addListener(this::onBlockColors);
         modEventBus.addListener(this::onRegisterTooltips);
         modEventBus.addListener(this::onRegisterMenuScreens);
+        // Must be registered during mod construction (commonInit runs synchronously in the mod ctor);
+        // RegisterSpecialModelRendererEvent fires before FMLClientSetupEvent, so registering it in clientInit
+        // (which runs inside clientSetup.enqueueWork) would be too late and item models would fail to parse.
+        modEventBus.addListener(this::registerSpecialItemRenderers);
     }
 
     public void onRegisterMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
@@ -187,7 +191,6 @@ public class ClientProxy extends CommonProxy {
         NeoForge.EVENT_BUS.register(new ClientEvents());
         modEventBus.addListener(ClientLayerRegistry::addLayers);
         modEventBus.addListener(this::bakeModels);
-        modEventBus.addListener(this::registerSpecialItemRenderers);
         // TODO(26.2-render): RegisterShadersEvent removed in 26.2 (ShaderInstance gone, replaced by
         // RenderPipeline/ShaderManager). Custom rendertype shader registration listener dropped.
         EntityRenderers.register(ACEntityRegistry.BOAT.get(), (context) -> {
