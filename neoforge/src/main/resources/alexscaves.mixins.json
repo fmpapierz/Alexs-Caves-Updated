@@ -41,6 +41,8 @@
     "client.LivingEntityRendererModelMixin",
     "client.LivingEntityRenderStateMixin",
     "client.LivingEntityRendererExtractMixin",
+    "client.EntityRenderStateMixin",
+    "client.EntityRendererExtractMixin",
     "client.SoundManagerAccessor",
     "client.SoundEngineAccessor"
   ],

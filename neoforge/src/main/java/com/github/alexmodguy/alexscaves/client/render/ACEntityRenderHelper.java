@@ -1,0 +1,42 @@
+package com.github.alexmodguy.alexscaves.client.render;
+
+import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * Shared helpers for the non-living AC entity renderers (which each have a custom {@code submit} that must
+ * re-render its Citadel model into the 26.2 submit pipeline). Citadel models draw via their own
+ * {@code render(PoseStack, VertexConsumer, …)} (empty vanilla root), so geometry is submitted through
+ * {@code submitCustomGeometry} rather than {@code submitModel}.
+ */
+public final class ACEntityRenderHelper {
+    private ACEntityRenderHelper() {
+    }
+
+    /** The source entity stored on the render state by EntityRendererExtractMixin, cast to {@code type}, or null. */
+    public static <T extends Entity> T source(EntityRenderState state, Class<T> type) {
+        if (state instanceof ACRenderStateSourceEntity src && type.isInstance(src.ac_getSourceEntityRaw())) {
+            return type.cast(src.ac_getSourceEntityRaw());
+        }
+        return null;
+    }
+
+    public static float partialTick() {
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    /** Submits one custom-geometry draw of {@code model} at the current {@code poseStack}. */
+    public static void submit(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color) {
+        col.submitCustomGeometry(poseStack, renderType, (p, vertexConsumer) -> {
+            PoseStack ps = new PoseStack();
+            ps.last().pose().set(p.pose());
+            ps.last().normal().set(p.normal());
+            model.render(ps, vertexConsumer, light, overlay, color);
+        });
+    }
+}
