@@ -1,24 +1,32 @@
 package com.github.alexmodguy.alexscaves.client.render.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.github.alexmodguy.alexscaves.client.model.*;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.server.item.DreadbowItem;
+import com.github.alexmodguy.alexscaves.server.item.GalenaGauntletItem;
+import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
+import com.github.alexmodguy.alexscaves.server.item.ResistorShieldItem;
+import com.github.alexmodguy.alexscaves.server.item.ShotGumItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 
-// TODO(26.2-render): BlockEntityWithoutLevelRenderer (ISTER) was removed in 26.2. Custom in-hand/GUI item rendering now
-// goes through the SpecialModelRenderer pipeline (net.minecraft.client.renderer.special.SpecialModelRenderer /
-// NoDataSpecialModelRenderer, registered via SpecialModelRenderers and referenced from the item model JSON). The
-// per-item render logic that lived here in 1.21.1 (CAVE_MAP, GALENA_GAUNTLET, RESISTOR_SHIELD, PRIMITIVE_CLUB,
-// LIMESTONE_SPEAR, EXTINCTION_SPEAR, SIREN_LIGHT, RAYGUN, SEA_STAFF, ORTHOLANCE, COPPER_VALVE, BEHOLDER, DREADBOW,
-// GOBTHUMPER, SHOT_GUM, SUGAR_STAFF, FROSTMINT_SPEAR) drove the layered models below via Model#renderToBuffer into a
-// MultiBufferSource, used ItemRenderer foil/static-render helpers and the EntityRenderDispatcher for the nested dreadbow
-// arrow. MultiBufferSource, ItemRenderer, BlockEntityWithoutLevelRenderer and the dispatcher's render(entity,...) entry
-// were all removed/changed. The texture/model constants are preserved below so the behaviour can be re-expressed as one
-// or more SpecialModelRenderers in a later runtime pass.
+/**
+ * 26.2 replacement for the old {@code ACItemstackRenderer} (a {@code BlockEntityWithoutLevelRenderer}/ISTER).
+ * The per-item 3D render logic is re-expressed against the {@link SubmitNodeCollector} submit pipeline and driven
+ * from {@link ACSpecialItemRenderer} (a {@code minecraft:special} model renderer). Each item applies its base
+ * (context-independent) transform, animates its Citadel model, and submits one custom-geometry draw per texture
+ * layer. Per-display-context tweaks now live in the item model JSON {@code display} block; the flat inventory
+ * sprites that some items used in GUI are handled purely in JSON (see the {@code items/} defs).
+ */
 public class ACItemstackRenderer {
     private static final Identifier GALENA_GAUNTLET_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet.png");
     private static final Identifier GALENA_GAUNTLET_RED_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_red.png");
@@ -67,17 +75,203 @@ public class ACItemstackRenderer {
     private static final Identifier FROSTMINT_SPEAR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/frostmint_spear.png");
     private static final FrostmintSpearModel FROSTMINT_SPEAR_MODEL = new FrostmintSpearModel();
 
-    public static boolean sepiaFlag = false;
+    private static final int WHITE = -1;
 
-    private Entity renderedDreadbowArrow = null;
-
-    public ACItemstackRenderer() {
+    private ACItemstackRenderer() {
     }
 
-    // TODO(26.2-render): former BlockEntityWithoutLevelRenderer#renderByItem entry point. Re-express as a
-    // SpecialModelRenderer#submit (PoseStack + SubmitNodeCollector + transform context). See class-level note for the
-    // full list of per-item behaviours that need porting.
-    public void renderByItem(ItemStack itemStackIn, ItemDisplayContext transformType, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int combinedLightIn, int combinedOverlayIn) {
-        // intentionally stubbed for compile-first; see class-level TODO(26.2-render).
+    private static float partialTick() {
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    private static float ageInTicks(float partialTick) {
+        return Minecraft.getInstance().player == null ? 0F : Minecraft.getInstance().player.tickCount + partialTick;
+    }
+
+    /** Submits one custom-geometry draw of {@code model} (a Citadel model that renders via its own render(), not root()). */
+    private static void layer(SubmitNodeCollector col, PoseStack pose, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color) {
+        col.submitCustomGeometry(pose, renderType, (p, vertexConsumer) -> {
+            PoseStack ps = new PoseStack();
+            ps.last().pose().set(p.pose());
+            ps.last().normal().set(p.normal());
+            model.render(ps, vertexConsumer, light, overlay, color);
+        });
+    }
+
+    /**
+     * Renders a single custom AC item into the submit pipeline. {@code id} is the item registry path passed from the
+     * {@code minecraft:special} model JSON. The canonical (context-independent) base transform from the 1.21.1 ISTER is
+     * applied here; the model JSON {@code display} block handles per-context placement.
+     */
+    public static void submit(String id, ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, int light, int overlay, boolean foil) {
+        float partialTick = partialTick();
+        float age = ageInTicks(partialTick);
+        switch (id) {
+            case "raygun" -> {
+                float useAmount = RaygunItem.getLerpedUseTime(stack, partialTick) / 5F;
+                float pulseAlpha = useAmount * (0.25F + 0.25F * (float) (1F + Math.sin(age * 0.8F)));
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                poseStack.scale(0.9F, 0.9F, 0.9F);
+                RAYGUN_MODEL.setupAnim(null, useAmount, age, 0, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(RAYGUN_TEXTURE), RAYGUN_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), RAYGUN_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, ACRenderTypes.getEyesAlphaEnabled(RAYGUN_ACTIVE_TEXTURE), RAYGUN_MODEL, light, overlay, ARGB.colorFromFloat(pulseAlpha, 1F, 1F, 1F));
+                poseStack.popPose();
+            }
+            case "galena_gauntlet" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+                poseStack.mulPose(Axis.YP.rotationDegrees(-180));
+                float openAmount = GalenaGauntletItem.getLerpedUseTime(stack, partialTick) / 5F;
+                float closeAmount = 1F - openAmount;
+                GALENA_GAUNTLET_RIGHT_MODEL.setupAnim(null, openAmount, 0, age, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(GALENA_GAUNTLET_TEXTURE), GALENA_GAUNTLET_RIGHT_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), GALENA_GAUNTLET_RIGHT_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, ACRenderTypes.getEyesAlphaEnabled(GALENA_GAUNTLET_BLUE_TEXTURE), GALENA_GAUNTLET_RIGHT_MODEL, light, overlay, ARGB.colorFromFloat(openAmount, 1F, 1F, 1F));
+                layer(col, poseStack, ACRenderTypes.getEyesAlphaEnabled(GALENA_GAUNTLET_RED_TEXTURE), GALENA_GAUNTLET_RIGHT_MODEL, light, overlay, ARGB.colorFromFloat(closeAmount, 1F, 1F, 1F));
+                poseStack.popPose();
+            }
+            case "resistor_shield" -> {
+                poseStack.pushPose();
+                poseStack.translate(0, 0.25F, 0.125F);
+                float useProgress = Math.min(10F, ResistorShieldItem.getLerpedUseTime(stack, partialTick)) / 10F;
+                float switchProgress = ResistorShieldItem.getLerpedSwitchTime(stack, partialTick) / 5F;
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                RESISTOR_SHIELD_MODEL.setupAnim(null, useProgress, switchProgress, 0, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(RESISTOR_SHIELD_TEXTURE), RESISTOR_SHIELD_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), RESISTOR_SHIELD_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, ACRenderTypes.getEyesAlphaEnabled(RESISTOR_SHIELD_RED_TEXTURE), RESISTOR_SHIELD_MODEL, light, overlay, ARGB.colorFromFloat(switchProgress, 1F, 1F, 1F));
+                layer(col, poseStack, ACRenderTypes.getEyesAlphaEnabled(RESISTOR_SHIELD_BLUE_TEXTURE), RESISTOR_SHIELD_MODEL, light, overlay, ARGB.colorFromFloat(1F - switchProgress, 1F, 1F, 1F));
+                poseStack.popPose();
+            }
+            case "siren_light" -> {
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                SIREN_LIGHT_MODEL.resetToDefaultPose();
+                layer(col, poseStack, RenderTypes.entityCutout(SIREN_LIGHT_TEXTURE), SIREN_LIGHT_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, RenderTypes.entityTranslucent(SIREN_LIGHT_COLOR_TEXTURE), SIREN_LIGHT_MODEL, light, overlay, ARGB.colorFromFloat(0F, 1F, 0F, 1F));
+                poseStack.popPose();
+            }
+            case "copper_valve" -> {
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                COPPER_VALVE_MODEL.resetToDefaultPose();
+                layer(col, poseStack, RenderTypes.entityCutout(COPPER_VALVE_TEXTURE), COPPER_VALVE_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "beholder" -> {
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                BEHOLDER_MODEL.setupAnim(null, 0.0F, 45F, age, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(BEHOLDER_TEXTURE), BEHOLDER_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, RenderTypes.eyes(BEHOLDER_TEXTURE_EYE), BEHOLDER_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "gobthumper" -> {
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                GOBTHUMPER_MODEL.setupAnim(null, 0.0F, 0.0F, 0.0F, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(GOBTHUMPER_TEXTURE), GOBTHUMPER_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, RenderTypes.entityTranslucent(GOBTHUMPER_JELLY_TEXTURE), GOBTHUMPER_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "shot_gum" -> {
+                float shootProgress = ShotGumItem.getLerpedShootTime(stack, partialTick) / 5F;
+                poseStack.pushPose();
+                poseStack.translate(0.5F, 1.5F, 0.5F);
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.mulPose(Axis.YP.rotationDegrees(180));
+                poseStack.scale(0.8F, 0.8F, 0.8F);
+                SHOT_GUM_MODEL.setupAnim(null, shootProgress, ShotGumItem.getGumballsLeft(stack), ShotGumItem.getLerpedCrankAngle(stack, partialTick), 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(SHOT_GUM_TEXTURE), SHOT_GUM_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), SHOT_GUM_MODEL, light, overlay, WHITE);
+                layer(col, poseStack, RenderTypes.entityTranslucent(SHOT_GUM_GLASS_TEXTURE), SHOT_GUM_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "primitive_club" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -1.15F, -0.1F);
+                layer(col, poseStack, RenderTypes.entityCutout(PRIMITIVE_CLUB_TEXTURE), PRIMITIVE_CLUB_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), PRIMITIVE_CLUB_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "limestone_spear" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -0.85F, -0.1F);
+                layer(col, poseStack, RenderTypes.entityCutout(LIMESTONE_SPEAR_TEXTURE), LIMESTONE_SPEAR_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), LIMESTONE_SPEAR_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "extinction_spear" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -0.85F, -0.1F);
+                EXTINCTION_SPEAR_MODEL.resetToDefaultPose();
+                layer(col, poseStack, RenderTypes.entityCutout(EXTINCTION_SPEAR_TEXTURE), EXTINCTION_SPEAR_MODEL, 240, overlay, WHITE);
+                layer(col, poseStack, RenderTypes.entityTranslucent(EXTINCTION_SPEAR_TEXTURE), EXTINCTION_SPEAR_MODEL, 240, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "frostmint_spear" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -0.85F, -0.1F);
+                FROSTMINT_SPEAR_MODEL.resetToDefaultPose();
+                layer(col, poseStack, RenderTypes.entityCutout(FROSTMINT_SPEAR_TEXTURE), FROSTMINT_SPEAR_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "sea_staff" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -0.5F, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(SEA_STAFF_TEXTURE), SEA_STAFF_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), SEA_STAFF_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "ortholance" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -1.1F, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(ORTHOLANCE_TEXTURE), ORTHOLANCE_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), ORTHOLANCE_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "sugar_staff" -> {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.XP.rotationDegrees(-180));
+                poseStack.translate(0, -1.0F, 0);
+                SUGAR_STAFF_MODEL.setupAnim(null, 0.0F, 0.0F, age, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(SUGAR_STAFF_TEXTURE), SUGAR_STAFF_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), SUGAR_STAFF_MODEL, light, overlay, WHITE);
+                poseStack.popPose();
+            }
+            case "dreadbow" -> {
+                float pullAmount = DreadbowItem.getPullingAmount(Minecraft.getInstance().level, stack, partialTick);
+                boolean using = Minecraft.getInstance().player != null && Minecraft.getInstance().player.isUsingItem()
+                        && Minecraft.getInstance().player.getUseItem() == stack;
+                if (!using) pullAmount = 0;
+                poseStack.pushPose();
+                poseStack.translate(-0.1F, -0.45F, 0.35F - pullAmount * 0.3F);
+                poseStack.mulPose(Axis.YP.rotationDegrees(-7));
+                DREADBOW_MODEL.setupAnim(null, pullAmount, age, 0, 0, 0);
+                layer(col, poseStack, RenderTypes.entityCutout(DREADBOW_TEXTURE), DREADBOW_MODEL, light, overlay, WHITE);
+                if (foil) layer(col, poseStack, RenderTypes.entityGlint(), DREADBOW_MODEL, light, overlay, WHITE);
+                Identifier eyeTexture = DreadbowItem.getPerfectShotTicks(stack) > 0 ? DREADBOW_TEXTURE_EYE_PERFECT : DREADBOW_TEXTURE_EYE;
+                layer(col, poseStack, RenderTypes.eyes(eyeTexture), DREADBOW_MODEL, light, overlay, WHITE);
+                // TODO(26.2-render): nocked-arrow render (EntityRenderDispatcher.render) omitted; re-add via submit pipeline.
+                poseStack.popPose();
+            }
+            default -> {
+                // unknown id: nothing to draw (avoids missing-texture placeholder)
+            }
+        }
     }
 }

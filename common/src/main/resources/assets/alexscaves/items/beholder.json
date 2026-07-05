@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/beholder"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/beholder",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "beholder"
+    }
   }
 }

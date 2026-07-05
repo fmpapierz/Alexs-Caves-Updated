@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/primitive_club"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/primitive_club",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "primitive_club"
+    }
   }
 }

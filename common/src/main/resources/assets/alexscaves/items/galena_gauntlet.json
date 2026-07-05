@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/galena_gauntlet"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/galena_gauntlet",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "galena_gauntlet"
+    }
   }
 }

@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/ortholance"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/ortholance",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "ortholance"
+    }
   }
 }

@@ -176,12 +176,18 @@ public class ClientProxy extends CommonProxy {
         event.register(ACMenuRegistry.NUCLEAR_FURNACE_MENU.get(), NuclearFurnaceScreen::new);
     }
 
+    public void registerSpecialItemRenderers(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {
+        event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "istack"),
+                com.github.alexmodguy.alexscaves.client.render.item.ACSpecialItemRenderer.Unbaked.MAP_CODEC);
+    }
+
     @SuppressWarnings("removal")
     @Override
     public void clientInit(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.register(new ClientEvents());
         modEventBus.addListener(ClientLayerRegistry::addLayers);
         modEventBus.addListener(this::bakeModels);
+        modEventBus.addListener(this::registerSpecialItemRenderers);
         // TODO(26.2-render): RegisterShadersEvent removed in 26.2 (ShaderInstance gone, replaced by
         // RenderPipeline/ShaderManager). Custom rendertype shader registration listener dropped.
         EntityRenderers.register(ACEntityRegistry.BOAT.get(), (context) -> {

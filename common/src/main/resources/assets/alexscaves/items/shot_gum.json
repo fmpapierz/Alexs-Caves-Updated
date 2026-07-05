@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/shot_gum"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/shot_gum",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "shot_gum"
+    }
   }
 }

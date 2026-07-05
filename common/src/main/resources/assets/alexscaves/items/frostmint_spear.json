@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/frostmint_spear"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/frostmint_spear",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "frostmint_spear"
+    }
   }
 }

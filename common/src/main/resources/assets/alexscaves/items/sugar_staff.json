@@ -1,6 +1,10 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/sugar_staff"
+    "type": "minecraft:special",
+    "base": "alexscaves:item/sugar_staff",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "sugar_staff"
+    }
   }
 }
