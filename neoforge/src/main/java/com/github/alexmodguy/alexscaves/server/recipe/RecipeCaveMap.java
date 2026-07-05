@@ -21,7 +21,11 @@ import net.minecraft.world.level.biome.Biome;
 public class RecipeCaveMap extends CustomRecipe implements SpecialRecipeInGuideBook {
 
     public static final MapCodec<RecipeCaveMap> MAP_CODEC = MapCodec.unit(RecipeCaveMap::new);
-    public static final StreamCodec<RegistryFriendlyByteBuf, RecipeCaveMap> STREAM_CODEC = StreamCodec.unit(new RecipeCaveMap());
+    // Stateless special recipe: encode writes nothing, decode builds a fresh instance. (StreamCodec.unit
+    // identity-checks the value on encode, which fails because MAP_CODEC.unit(supplier) yields a different
+    // instance per datapack load — that broke recipe sync on world join.)
+    public static final StreamCodec<RegistryFriendlyByteBuf, RecipeCaveMap> STREAM_CODEC =
+            StreamCodec.of((buf, recipe) -> {}, buf -> new RecipeCaveMap());
     public static final RecipeSerializer<RecipeCaveMap> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
 
     private static final NonNullList<Ingredient> DISPLAY_INGREDIENTS = NonNullList.of(Ingredient.of(Items.PAPER),

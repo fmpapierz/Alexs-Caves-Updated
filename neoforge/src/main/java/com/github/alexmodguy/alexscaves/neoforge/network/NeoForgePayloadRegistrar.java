@@ -42,7 +42,12 @@ public class NeoForgePayloadRegistrar implements IPayloadRegistrar {
     public <T extends CustomPacketPayload> void bidirectional(CustomPacketPayload.Type<T> type,
                                                               StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
                                                               BiConsumer<T, NetworkContext> handler) {
-        registrar.playBidirectional(type, codec, (payload, ctx) -> handler.accept(payload, wrap(ctx)));
+        // 26.2: use the explicit (clientHandler, serverHandler) overload — the single-handler
+        // playBidirectional does not register a client-side handler, which fails the client-init
+        // "clientbound payloads missing client handlers" validation.
+        net.neoforged.neoforge.network.handling.IPayloadHandler<T> wrapped =
+                (payload, ctx) -> handler.accept(payload, wrap(ctx));
+        registrar.playBidirectional(type, codec, wrapped, wrapped);
     }
 
     private static NetworkContext wrap(IPayloadContext ctx) {

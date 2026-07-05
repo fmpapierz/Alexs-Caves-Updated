@@ -37,7 +37,12 @@
     "ShipwreckStructureMixin",
     "SwampHutPieceMixin"
   ],
-  "client": [
+  "client": [],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "minVersion": "0.8",
+  "_clientDisabledForRenderBringup": [
     "client.AdvancementTabAccessor",
     "client.AdvancementTabMixin",
     "client.AdvancementsScreenAccessor",
@@ -68,9 +73,5 @@
     "client.SoundManagerAccessor",
     "client.UnderwaterAmbientSoundHandlerMixin",
     "client.UnderwaterAmbientSoundInstancesMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  },
-  "minVersion": "0.8"
+  ]
 }

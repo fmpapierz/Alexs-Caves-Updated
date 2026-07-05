@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 public class GobthumperParticle extends SingleQuadParticle {
 
@@ -80,7 +79,6 @@ public class GobthumperParticle extends SingleQuadParticle {
     // billboard quad provided by SingleQuadParticle#extract. Restore the dual-quad look by overriding
     // extract(QuadParticleRenderState, Camera, float) once the render pass is revisited.
 
-    @OnlyIn(Dist.CLIENT)
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet spriteSet;
 

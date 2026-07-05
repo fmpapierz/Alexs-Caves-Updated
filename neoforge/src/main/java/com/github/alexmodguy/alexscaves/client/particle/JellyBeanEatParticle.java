@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 public class JellyBeanEatParticle extends BreakingItemParticle {
 
@@ -39,7 +38,6 @@ public class JellyBeanEatParticle extends BreakingItemParticle {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class Factory extends BreakingItemParticle.ItemParticleProvider<ItemParticleOption> {
         public Particle createParticle(ItemParticleOption itemParticleOption, ClientLevel clientLevel, double x, double y, double z, double xd, double yd, double zd, RandomSource random) {
             ItemStack stack = itemParticleOption.getItem().create();

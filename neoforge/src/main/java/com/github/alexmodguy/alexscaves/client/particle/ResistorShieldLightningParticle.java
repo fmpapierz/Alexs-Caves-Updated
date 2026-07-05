@@ -10,7 +10,6 @@ import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Vector4f;
 
 public class ResistorShieldLightningParticle extends Particle {
@@ -64,7 +63,6 @@ public class ResistorShieldLightningParticle extends Particle {
         return ParticleRenderType.NO_RENDER;
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class ScarletFactory implements ParticleProvider<SimpleParticleType> {
 
         public ScarletFactory() {
@@ -76,7 +74,6 @@ public class ResistorShieldLightningParticle extends Particle {
         }
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static class AzureFactory implements ParticleProvider<SimpleParticleType> {
 
         public AzureFactory() {

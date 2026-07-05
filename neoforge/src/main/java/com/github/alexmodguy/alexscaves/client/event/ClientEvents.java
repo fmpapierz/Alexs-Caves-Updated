@@ -74,7 +74,6 @@ import net.minecraft.world.level.saveddata.maps.MapDecoration;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.*;
 import net.minecraft.client.gui.Gui;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
@@ -177,19 +176,12 @@ public class ClientEvents {
         // PostChain / ShaderManager pipeline.
     }
 
-    @SubscribeEvent
-    public void postRenderStage(RenderLevelStageEvent event) {
-        // TODO(26.2-render): RenderLevelStageEvent in 26.2 dropped the Stage enum (now fired as
-        // distinct subclasses: AfterSky, AfterEntities-equivalent, AfterTranslucentBlocks, ...),
-        // and no longer exposes getCamera(), getPartialTick(), getRenderTick(), or a
-        // MultiBufferSource. The original logic:
-        //   - AFTER_SKY: apply submarine/watcher/sugar-rush post-effects and first-person raygun rays
-        //   - AFTER_ENTITIES: first-person raygun rays + HologramProjector/Corrodent/Licowitch
-        //     renderEntireBatch() (those helpers took LevelRenderer, PoseStack, renderTick, Camera, partialTick)
-        //   - AFTER_TRANSLUCENT_BLOCKS: AmbersolBlockRenderer.renderEntireBatch()
-        // Re-port each as a separate @SubscribeEvent on the matching subclass once the batch
-        // renderers are migrated to SubmitNodeCollector.
-    }
+    // TODO(26.2-render): the old postRenderStage(RenderLevelStageEvent) handler was removed — in 26.2
+    // RenderLevelStageEvent is abstract and fires as distinct subclasses (AfterSky, AfterTranslucentBlocks,
+    // ...), so you cannot @SubscribeEvent the base class (it throws at registration). Re-port the batch
+    // post-effect renders (submarine/watcher/sugar-rush post FX, raygun rays, Ambersol/Hologram/Corrodent/
+    // Licowitch batches) as separate handlers on the matching subclasses once those batch renderers are
+    // migrated to the SubmitNodeCollector pipeline.
 
     @SubscribeEvent
     public void computeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
@@ -289,7 +281,6 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
-    @OnlyIn(Dist.CLIENT)
     public void onPoseHand(EventPosePlayerHand event) {
         LivingEntity player = (LivingEntity) event.getEntityIn();
         float f = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
