@@ -40,7 +40,9 @@
   "client": [
     "client.LivingEntityRendererModelMixin",
     "client.LivingEntityRenderStateMixin",
-    "client.LivingEntityRendererExtractMixin"
+    "client.LivingEntityRendererExtractMixin",
+    "client.SoundManagerAccessor",
+    "client.SoundEngineAccessor"
   ],
   "injectors": {
     "defaultRequire": 0
@@ -72,9 +74,7 @@
     "client.MinecraftMixin",
     "client.OptionsMixin",
     "client.RidingMinecartSoundInstanceMixin",
-    "client.SoundEngineAccessor",
     "client.SoundEngineMixin",
-    "client.SoundManagerAccessor",
     "client.UnderwaterAmbientSoundHandlerMixin",
     "client.UnderwaterAmbientSoundInstancesMixin"
   ]
