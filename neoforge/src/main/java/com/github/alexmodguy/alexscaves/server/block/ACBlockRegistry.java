@@ -435,32 +435,32 @@ public class ACBlockRegistry {
 
     private static RegistryObject<Block, Block> registerBlockAndItemEdible(String name, Function<BlockBehaviour.Properties, Block> block, Supplier<BlockBehaviour.Properties> props, FoodProperties foodProperties) {
         RegistryObject<Block, Block> blockObj = DEF_REG.register(name, () -> block.apply(props.get().setId(blockKey(name))));
-        ACItemRegistry.DEF_REG.register(name, () -> new BlockItemWithSupplier(blockObj, new Item.Properties().food(foodProperties).setId(itemKey(name))));
+        ACItemRegistry.DEF_REG.register(name, () -> new BlockItemWithSupplier(blockObj, new Item.Properties().food(foodProperties).useBlockDescriptionPrefix().setId(itemKey(name))));
         return blockObj;
     }
 
     private static Supplier<? extends BlockItemWithSupplier> getBlockSupplier(String name, int itemType, RegistryObject<Block, Block> blockObj) {
         switch (itemType) {
             default:
-                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().setId(itemKey(name)));
+                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)));
             case 1:
-                return () -> new BlockItemWithSupplierLore(blockObj, new Item.Properties().setId(itemKey(name)));
+                return () -> new BlockItemWithSupplierLore(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)));
             case 2:
-                return () -> new BlockItemWithScaffolding(blockObj, new Item.Properties().setId(itemKey(name)));
+                return () -> new BlockItemWithScaffolding(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)));
             case 3:
-                return () -> new BlockItemWithISTER(blockObj, new Item.Properties().setId(itemKey(name)));
+                return () -> new BlockItemWithISTER(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)));
             case 4:
-                return () -> new RadioactiveBlockItem(blockObj, new Item.Properties().setId(itemKey(name)), 0.001F);
+                return () -> new RadioactiveBlockItem(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)), 0.001F);
             case 5:
-                return () -> new RadioactiveOnDestroyedBlockItem(blockObj, new Item.Properties().setId(itemKey(name)), 0.01F);
+                return () -> new RadioactiveOnDestroyedBlockItem(blockObj, new Item.Properties().useBlockDescriptionPrefix().setId(itemKey(name)), 0.01F);
             case 6:
-                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).setId(itemKey(name)));
+                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).useBlockDescriptionPrefix().setId(itemKey(name)));
             case 7:
-                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant().setId(itemKey(name)));
+                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant().useBlockDescriptionPrefix().setId(itemKey(name)));
             case 8:
-                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant().rarity(ACItemRegistry.getRarityNuclear()).setId(itemKey(name)));
+                return () -> new BlockItemWithSupplier(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).fireResistant().rarity(ACItemRegistry.getRarityNuclear()).useBlockDescriptionPrefix().setId(itemKey(name)));
             case 9:
-                return () -> new BlockItemWithISTER(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).setId(itemKey(name)));
+                return () -> new BlockItemWithISTER(blockObj, new Item.Properties().rarity(Rarity.UNCOMMON).useBlockDescriptionPrefix().setId(itemKey(name)));
         }
     }
 

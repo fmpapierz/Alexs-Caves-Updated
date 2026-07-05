@@ -1,10 +1,6 @@
 {
   "model": {
-    "type": "minecraft:special",
-    "base": "alexscaves:item/sea_staff",
-    "model": {
-      "type": "alexscaves:istack",
-      "id": "sea_staff"
-    }
+    "type": "minecraft:model",
+    "model": "alexscaves:item/sea_staff"
   }
 }

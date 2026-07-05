@@ -1716,5 +1716,9 @@
   "enchantment.alexscaves.multiple_mint": "Multiple Mint",
   "enchantment.alexscaves.multiple_mint.desc": "An additional peppermint is summoned for each level",
   "enchantment.alexscaves.seekcandy": "Seekcandy",
-  "enchantment.alexscaves.seekcandy.desc": "Peppermints created by the staff seek out any entity the attacker looks at"
+  "enchantment.alexscaves.seekcandy.desc": "Peppermints created by the staff seek out any entity the attacker looks at",
+  "item.alexscaves.limestone_spear_throwing": "Limestone Spear",
+  "item.alexscaves.extinction_spear_throwing": "Extinction Spear",
+  "item.alexscaves.frostmint_spear_throwing": "Frostmint Spear",
+  "item.alexscaves.ortholance_charging": "Ortholance"
 }
