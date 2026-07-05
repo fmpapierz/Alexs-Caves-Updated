@@ -2,7 +2,9 @@ package com.github.alexmodguy.alexscaves.mixin.client;
 
 import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
@@ -32,6 +34,8 @@ public class LivingEntityRendererModelMixin {
                                        TextureAtlasSprite sprite, int outlineColor,
                                        ModelFeatureRenderer.CrumblingOverlay crumbling) {
         if (model instanceof BasicEntityModel<?> citadelModel) {
+            // Pose the model for this entity before capturing its geometry.
+            ((EntityModel<EntityRenderState>) model).setupAnim((EntityRenderState) state);
             collector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
                 PoseStack legacy = new PoseStack();
                 legacy.last().pose().set(pose.pose());

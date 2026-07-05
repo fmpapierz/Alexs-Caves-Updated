@@ -46,7 +46,16 @@ public class TeletorRenderer extends MobRenderer<TeletorEntity, LivingEntityRend
 
     @Override
     public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+        return new com.github.alexmodguy.alexscaves.client.render.ACEntityRenderState();
+    }
+
+    @Override
+    public void extractRenderState(TeletorEntity entity, LivingEntityRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACEntityRenderState acs) {
+            acs.acEntity = entity;
+            acs.acPartialTick = partialTick;
+        }
     }
 
     @Override

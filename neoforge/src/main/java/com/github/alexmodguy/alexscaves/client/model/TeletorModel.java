@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.model;
 
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderState;
 import com.github.alexmodguy.alexscaves.server.entity.living.TeletorEntity;
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedEntityModel;
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedModelBox;
@@ -92,7 +93,13 @@ public class TeletorModel extends AdvancedEntityModel<LivingEntityRenderState> {
         return ImmutableList.of(body, head, larm, lleg, llegcrossed, rarm, rleg, rlegcrossed, rarmPivot, larmPivot);
     }
 
-    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    @Override
+    public void setupAnim(LivingEntityRenderState state) {
+        if (state instanceof ACEntityRenderState acs && acs.acEntity instanceof TeletorEntity entity) {
+            this.setupAnim(entity, acs.walkAnimationPos, acs.walkAnimationSpeed, acs.ageInTicks, acs.yRot, acs.xRot);
+        }
+    }
+
     public void setupAnim(TeletorEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         if (entity.areLegsCrossed(limbSwingAmount)) {
