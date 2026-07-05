@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_boundroid"
+    "model": "alexscaves:item/spawn_egg_boundroid",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -4515559
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -1
+      }
+    ]
   }
 }

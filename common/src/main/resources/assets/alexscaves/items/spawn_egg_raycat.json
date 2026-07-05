@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_raycat"
+    "model": "alexscaves:item/spawn_egg_raycat",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -9961728
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -16578048
+      }
+    ]
   }
 }

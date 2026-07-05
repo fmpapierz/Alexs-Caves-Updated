@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_gossamer_worm"
+    "model": "alexscaves:item/spawn_egg_gossamer_worm",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -3608065
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -6889738
+      }
+    ]
   }
 }

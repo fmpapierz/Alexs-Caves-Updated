@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_nucleeper"
+    "model": "alexscaves:item/spawn_egg_nucleeper",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -6970971
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -16711936
+      }
+    ]
   }
 }

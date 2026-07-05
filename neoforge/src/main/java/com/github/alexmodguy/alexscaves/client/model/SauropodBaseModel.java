@@ -347,7 +347,15 @@ public abstract class SauropodBaseModel<T extends EntityRenderState> extends Adv
 
     }
 
-    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    @Override
+    public void setupAnim(T state) {
+        if (state instanceof net.minecraft.client.renderer.entity.state.LivingEntityRenderState living
+                && living instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src
+                && src.ac_getSourceEntity() instanceof SauropodBaseEntity acEntity) {
+            this.setupAnim(acEntity, living.walkAnimationPos, living.walkAnimationSpeed, living.ageInTicks, living.yRot, living.xRot);
+        }
+    }
+
     public void setupAnim(SauropodBaseEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         animate(entity);

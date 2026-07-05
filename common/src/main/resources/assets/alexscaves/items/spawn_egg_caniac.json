@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_caniac"
+    "model": "alexscaves:item/spawn_egg_caniac",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -397057
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -49322
+      }
+    ]
   }
 }

@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_sweetish_fish"
+    "model": "alexscaves:item/spawn_egg_sweetish_fish",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -1502420
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -51635
+      }
+    ]
   }
 }

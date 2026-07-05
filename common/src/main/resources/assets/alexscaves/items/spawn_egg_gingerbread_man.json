@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_gingerbread_man"
+    "model": "alexscaves:item/spawn_egg_gingerbread_man",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -4499427
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -1
+      }
+    ]
   }
 }

@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_tripodfish"
+    "model": "alexscaves:item/spawn_egg_tripodfish",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -13348195
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -8281649
+      }
+    ]
   }
 }

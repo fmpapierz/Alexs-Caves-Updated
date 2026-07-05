@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_atlatitan"
+    "model": "alexscaves:item/spawn_egg_atlatitan",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -4820992
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -4212060
+      }
+    ]
   }
 }

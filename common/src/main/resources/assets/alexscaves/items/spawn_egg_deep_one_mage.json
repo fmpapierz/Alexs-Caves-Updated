@@ -1,6 +1,16 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/spawn_egg_deep_one_mage"
+    "model": "alexscaves:item/spawn_egg_deep_one_mage",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -6889738
+      },
+      {
+        "type": "minecraft:constant",
+        "value": -3014912
+      }
+    ]
   }
 }

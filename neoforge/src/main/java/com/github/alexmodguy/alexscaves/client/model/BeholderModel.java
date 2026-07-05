@@ -44,7 +44,13 @@ public class BeholderModel extends AdvancedEntityModel<LivingEntityRenderState> 
 		return ImmutableList.of(main);
 	}
 
-	// TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+	@Override
+	public void setupAnim(LivingEntityRenderState state) {
+		if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() != null) {
+			this.setupAnim(src.ac_getSourceEntity(), state.xRot, state.yRot, state.ageInTicks, 0, 0);
+		}
+	}
+
 	public void setupAnim(Entity entity, float eyeXRot, float eyeYRot, float ageInTicks, float unused0, float unused1) {
 		this.resetToDefaultPose();
 		this.eye.rotationPointY += Math.sin(ageInTicks * 0.2F) * 0.5F;
