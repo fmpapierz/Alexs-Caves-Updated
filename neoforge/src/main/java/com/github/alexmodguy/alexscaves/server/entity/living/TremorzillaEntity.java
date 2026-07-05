@@ -16,7 +16,7 @@ import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
 import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
-import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.ITallWalker;
+import com.github.alexmodguy.alexscaves.citadel.server.entity.pathfinding.raycoms.ITallWalker;
 import com.google.common.base.Predicates;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;

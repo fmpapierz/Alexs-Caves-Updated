@@ -4,8 +4,8 @@ import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEnti
 import com.github.alexmodguy.alexscaves.server.entity.living.SauropodBaseEntity;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
-import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.AdvancedPathNavigate;
-import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.PathResult;
+import com.github.alexmodguy.alexscaves.citadel.server.entity.pathfinding.raycoms.AdvancedPathNavigate;
+import com.github.alexmodguy.alexscaves.citadel.server.entity.pathfinding.raycoms.PathResult;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;

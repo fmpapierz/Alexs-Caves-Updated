@@ -22,4 +22,9 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
         // 26.2: FMLLoader is instance-based; the running loader is FMLLoader.getCurrent().
         return !FMLLoader.getCurrent().isProduction();
     }
+
+    @Override
+    public net.minecraft.server.MinecraftServer getCurrentServer() {
+        return net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+    }
 }

@@ -20,6 +20,13 @@ public interface IPlatformHelper {
     /** Whether we are in a development (deobfuscated) environment. */
     boolean isDevelopmentEnvironment();
 
+    /**
+     * The currently-running integrated/dedicated {@link net.minecraft.server.MinecraftServer}, or {@code null}
+     * if none is running. Used by the vendored Citadel pathfinding thread for a work-queue/classloader fix;
+     * callers must handle {@code null}.
+     */
+    net.minecraft.server.MinecraftServer getCurrentServer();
+
     /** Convenience label derived from {@link #isDevelopmentEnvironment()}. */
     default String getEnvironmentName() {
         return isDevelopmentEnvironment() ? "development" : "production";
