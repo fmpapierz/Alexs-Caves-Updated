@@ -37,7 +37,9 @@
     "ShipwreckStructureMixin",
     "SwampHutPieceMixin"
   ],
-  "client": [],
+  "client": [
+    "client.LivingEntityRendererModelMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   },
