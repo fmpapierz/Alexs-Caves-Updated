@@ -59,7 +59,21 @@ public final class ACEntityRenderHelper {
 
     /** Submits one custom-geometry draw of {@code model} at the current {@code poseStack}. */
     public static void submit(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color) {
+        submit(col, poseStack, renderType, model, light, overlay, color, null);
+    }
+
+    /**
+     * Submits a model draw, running {@code beforeRender} INSIDE the deferred geometry lambda (i.e. immediately
+     * before {@code model.render}). This is required whenever the model is a shared static instance that must be
+     * posed per-particle: {@code submitCustomGeometry} defers the render, so posing the shared model up-front
+     * (before this call) would let every particle's deferred draw see only the LAST particle's pose. Passing the
+     * pose/animate step here re-applies it right before each draw, so concurrent particles render correctly.
+     */
+    public static void submit(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color, Runnable beforeRender) {
         col.submitCustomGeometry(poseStack, renderType, (p, vertexConsumer) -> {
+            if (beforeRender != null) {
+                beforeRender.run();
+            }
             PoseStack ps = new PoseStack();
             ps.last().pose().set(p.pose());
             ps.last().normal().set(p.normal());

@@ -98,8 +98,10 @@ public class TubeWormParticle extends Particle implements ACCustomRenderParticle
         PoseStack posestack = new PoseStack();
         posestack.translate(f, f1 + 1, f2);
         posestack.scale(-scale, -scale, scale);
-        MODEL.animateParticle(age, lerpedTuck, this.animationOffset, this.yRot, partialTick);
-        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityCutout(TEXTURE), MODEL, getLightCoords(partialTick), OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
+        // animateParticle must run INSIDE the deferred draw: MODEL is a shared static instance, so posing it here
+        // would let every worm's deferred geometry render the last worm's pose (the multi-worm "reset" glitch).
+        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityCutout(TEXTURE), MODEL, getLightCoords(partialTick), OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F),
+                () -> MODEL.animateParticle(this.age, lerpedTuck, this.animationOffset, this.yRot, partialTick));
     }
 
     @Override

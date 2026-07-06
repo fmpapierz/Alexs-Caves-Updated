@@ -107,16 +107,21 @@ public class MushroomCloudParticle extends Particle implements ACCustomRenderPar
         PoseStack posestack = new PoseStack();
         posestack.translate(f, f1 - 0.5F, f2);
         posestack.scale(-scale, -scale, scale);
-        MODEL.hideFireball(age >= BALL_FOR);
         float life = (float) (Math.log(1 + (age - BALL_FOR + partialTick) / (lifetime - BALL_FOR))) * 2F;
         float glowLife = life < 1F ? 1F - life : 0;
         int left = lifetime - age;
         float alpha = left <= FADE_SPEED ? left / (float) FADE_SPEED : 1.0F;
-        MODEL.animateParticle(age, ACMath.smin(life, 1.0F, 0.5F), partialTick);
         int light = getLightCoords(partialTick);
-        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityTranslucent(pink ? TEXTURE_PINK : TEXTURE), MODEL, light, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
-        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK : TEXTURE), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
-        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK_GLOW : TEXTURE_GLOW), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(glowLife * alpha, 1.0F, 1.0F, 1.0F));
+        final float animLife = ACMath.smin(life, 1.0F, 0.5F);
+        // pose the shared static MODEL inside each deferred draw (see ACEntityRenderHelper.submit) so concurrent
+        // mushroom clouds don't all render the last one's animation state.
+        Runnable pose = () -> {
+            MODEL.hideFireball(this.age >= BALL_FOR);
+            MODEL.animateParticle(this.age, animLife, partialTick);
+        };
+        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityTranslucent(pink ? TEXTURE_PINK : TEXTURE), MODEL, light, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F), pose);
+        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK : TEXTURE), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F), pose);
+        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK_GLOW : TEXTURE_GLOW), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(glowLife * alpha, 1.0F, 1.0F, 1.0F), pose);
     }
 
     @Override
