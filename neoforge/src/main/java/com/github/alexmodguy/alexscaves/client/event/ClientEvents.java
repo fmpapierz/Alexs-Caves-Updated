@@ -233,6 +233,16 @@ public class ClientEvents {
         if (!entity.level().isClientSide()) {
             return;
         }
+        if (entity.hasEffect(ACEffectRegistry.STUNNED)) {
+            // 26.2: StunnedEffect.applyEffectTick is now ServerLevel-only (Level.addParticle is a no-op on the
+            // server), so the original client-side stun-star spawn was silently dropped. Restore it on the
+            // client entity tick — the star orbits the entity by id, offset by a random angle.
+            if (entity.level().getRandom().nextFloat() < entity.getBbWidth() * 0.12F) {
+                entity.level().addParticle(com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry.STUN_STAR.get(),
+                        entity.getX(), entity.getEyeY(), entity.getZ(),
+                        entity.getId(), entity.level().getRandom().nextFloat() * 360, 0);
+            }
+        }
         if (entity.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && entity.isAlive()) {
             int trailPointer = ClientProxy.darknessTrailPointerMap.getOrDefault(entity, -1);
             Vec3 latest = entity.position();
