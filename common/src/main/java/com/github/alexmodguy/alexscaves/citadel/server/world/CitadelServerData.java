@@ -25,7 +25,7 @@ public class CitadelServerData extends SavedData {
     }
 
     public static SavedDataType<CitadelServerData> type(MinecraftServer server) {
-        return new SavedDataType<>(Identifier.fromNamespaceAndPath("citadel", IDENTIFIER), () -> new CitadelServerData(server), codec(server), null);
+        return new SavedDataType<>(Identifier.fromNamespaceAndPath("alexscaves", "vendored_" + IDENTIFIER), () -> new CitadelServerData(server), codec(server), null);
     }
 
     // The save data is just an opaque CompoundTag of the tick-rate tracker; wrap CompoundTag.CODEC so we keep the old NBT layout.

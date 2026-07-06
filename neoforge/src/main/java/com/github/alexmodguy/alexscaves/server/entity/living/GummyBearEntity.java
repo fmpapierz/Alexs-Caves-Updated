@@ -17,7 +17,7 @@ import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
 import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
-import com.github.alexthe666.citadel.server.entity.IDancesToJukebox;
+import com.github.alexmodguy.alexscaves.citadel.server.entity.IDancesToJukebox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
