@@ -11,7 +11,9 @@ import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -76,7 +78,29 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
 
     private BlockPos lastStepPos;
     private Vec3 lastBouncePos;
-    
+
+    /**
+     * 26.2 fix: {@link Entity#getId()} now throws {@code IllegalStateException} when {@code id == 0} (unassigned).
+     * Multipart entities (AC's Sauropod, Corrodent, Hullbreaker, Magnetron, GossamerWorm, Tremorzilla, QuarrySmasher)
+     * never assigned IDs to their {@link PartEntity} sub-entities on the client — in 1.21.1 the parts' {@code getId()}
+     * returned 0 harmlessly, but under 26.2 right-clicking a part crashes in {@code MultiPlayerGameMode.interact}
+     * (which sends a {@code ServerboundInteractPacket} with {@code part.getId()}). Mirror vanilla {@code EnderDragon}:
+     * assign each part {@code parent.getId() + i + 1} when the entity is recreated from its spawn packet.
+     */
+    @Inject(method = "recreateFromPacket", at = @At("TAIL"))
+    private void ac_assignPartIds(ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (self.isMultipartEntity()) {
+            PartEntity<?>[] parts = self.getParts();
+            if (parts != null) {
+                for (int i = 0; i < parts.length; i++) {
+                    parts[i].setId(i + packet.getId() + 1);
+                }
+            }
+        }
+    }
+
+
     /**
      * Check if this entity type supports magnetic data (LivingEntity, ItemEntity, or FallingBlockEntity)
      */
