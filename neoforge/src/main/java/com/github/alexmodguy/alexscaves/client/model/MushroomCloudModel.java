@@ -199,9 +199,12 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         this.lowerCloud.scaleChildren = true;
         this.plume.setScale(1, life * 1.5F, 1);
         this.upperCloud.setScale(upperExpand, 1, upperExpand);
-        this.plumeRing.setScale(plumeRingExpand, 1, plumeRingExpand);
-        this.lowerRing.setScale(lowerRingExpand, 1, lowerRingExpand);
-        this.upperRing.setScale(upperRingExpand, 1, upperRingExpand);
+        // The whole cloud is rendered at 5x (see MushroomCloudParticle), which would blow the shockwave rings up
+        // to 5x too. Counter-scale them by 0.3 so they cap at ~1.5x of the original size instead of 5x.
+        final float ringCounter = 0.3F;
+        this.plumeRing.setScale(plumeRingExpand * ringCounter, 1, plumeRingExpand * ringCounter);
+        this.lowerRing.setScale(lowerRingExpand * ringCounter, 1, lowerRingExpand * ringCounter);
+        this.upperRing.setScale(upperRingExpand * ringCounter, 1, upperRingExpand * ringCounter);
         this.lowerCloud.setScale(baseExpand1, baseExpand1, baseExpand1);
         this.plumeRing.rotateAngleY += lerpedAge * 0.1;
         this.lowerRing.rotateAngleY -= lerpedAge * 0.2;
