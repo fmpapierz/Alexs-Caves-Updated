@@ -27,7 +27,10 @@ import net.minecraft.world.phys.AABB;
 public class PrimitiveClubItem extends Item {
 
     public PrimitiveClubItem(Item.Properties properties) {
-        super(properties.enchantable(1).repairable(ACItemRegistry.HEAVY_BONE.get()));
+        // The 8-damage / -3.75-speed attributes were defined but never applied to the item (see note below),
+        // so the club dealt no bonus damage and had default-fast speed — which broke the charged-swing gating
+        // in onLeftClickEntity (attack strength never behaved as a slow heavy weapon) and made hits do nothing.
+        super(properties.enchantable(1).repairable(ACItemRegistry.HEAVY_BONE.get()).attributes(createDefaultAttributes()));
     }
 
     private static ItemAttributeModifiers createDefaultAttributes() {

@@ -562,6 +562,31 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
+    public void onNukeFlashOverlay(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+        // 26.2 re-port of the nuclear-blast white-out. The intensity ramp/fade (ClientProxy.nukeFlashAmount) was
+        // preserved but its immediate-mode draw was stubbed; draw it here through the GUI pipeline as a full-screen
+        // white fill so the world flashes blindingly bright at detonation, then fades to reveal the mushroom cloud.
+        if (!AlexsCaves.CLIENT_CONFIG.nuclearBombFlash.get()) {
+            return;
+        }
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float flash = ((ClientProxy) AlexsCaves.PROXY).getNukeFlashAmount(partial);
+        if (flash <= 0.001F) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float intensity = mc.options.screenEffectScale().get().floatValue();
+        float alpha = Math.min(1.0F, flash * intensity);
+        if (alpha <= 0.001F) {
+            return;
+        }
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+        int color = (Math.round(alpha * 255.0F) << 24) | 0x00FFFFFF;
+        event.getGuiGraphics().fill(0, 0, screenWidth, screenHeight, color);
+    }
+
+    @SubscribeEvent
     public void onPostRenderGuiOverlay(RenderGuiLayerEvent.Post event) {
         Player player = AlexsCaves.PROXY.getClientSidePlayer();
         int hudY = 0;

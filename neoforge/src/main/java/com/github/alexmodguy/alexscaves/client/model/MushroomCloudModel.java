@@ -97,18 +97,36 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         setRotateAngle(cube_r6, 0.0F, 0.7854F, 0.0F);
         cube_r6.setTextureOffset(256, 220).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
 
+        // 5x-taller neck: stack 4 more crossed-plane segments (each 122 tall) directly above the base pair,
+        // tiling the same smoke texture. This gives a ~5x neck WITHOUT stretching the texture (the plume's
+        // life-driven Y scale then stretches each 122-tall segment only ~1.5x, exactly as the original single
+        // segment did) and without widening it. The cap/blast/ring below are moved up 4*122 to sit on top.
+        for (int seg = 1; seg <= 4; seg++) {
+            float segY = -44.8333F - 122.0F * seg;
+            AdvancedModelBox neckA = new AdvancedModelBox(this);
+            neckA.setRotationPoint(0.0F, segY, 0.0F);
+            plume.addChild(neckA);
+            setRotateAngle(neckA, 0.0F, -0.7854F, 0.0F);
+            neckA.setTextureOffset(256, 220).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
+            AdvancedModelBox neckB = new AdvancedModelBox(this);
+            neckB.setRotationPoint(0.0F, segY, 0.0F);
+            plume.addChild(neckB);
+            setRotateAngle(neckB, 0.0F, 0.7854F, 0.0F);
+            neckB.setTextureOffset(256, 220).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
+        }
+
         plumeBlast = new AdvancedModelBox(this);
-        plumeBlast.setRotationPoint(0.0F, -80.8333F, 0.0F);
+        plumeBlast.setRotationPoint(0.0F, -568.8333F, 0.0F);
         plume.addChild(plumeBlast);
         plumeBlast.setTextureOffset(240, 116).addBox(-18.0F, 0.0F, -18.0F, 36.0F, 29.0F, 36.0F, 0.0F, false);
 
         plumeRing = new AdvancedModelBox(this);
-        plumeRing.setRotationPoint(0.0F, -35.8333F, 0.0F);
+        plumeRing.setRotationPoint(0.0F, -523.8333F, 0.0F);
         plume.addChild(plumeRing);
         plumeRing.setTextureOffset(296, 440).addBox(-36.0F, 0.0F, -36.0F, 72.0F, 0.0F, 72.0F, 0.0F, false);
 
         upperCloud = new AdvancedModelBox(this);
-        upperCloud.setRotationPoint(0.0F, -80.8333F, 0.0F);
+        upperCloud.setRotationPoint(0.0F, -568.8333F, 0.0F);
         plume.addChild(upperCloud);
         upperCloud.setTextureOffset(0, 116).addBox(-40.0F, -24.0F, -40.0F, 80.0F, 24.0F, 80.0F, 0.0F, false);
 
@@ -197,10 +215,9 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         this.plume.scaleChildren = true;
         this.upperCloud.scaleChildren = true;
         this.lowerCloud.scaleChildren = true;
-        // 5x taller mushroom-cloud stem: the plume is the neck and the cap (upperCloud) is its child with
-        // scaleChildren, so a 5x plume Y-scale both stretches the stem and lifts the cap ~5x higher. Because it
-        // covers 5x the distance over the same life ramp, it also visibly shoots upward ~5x faster.
-        this.plume.setScale(1, life * 1.5F * 5.0F, 1);
+        // Natural life-driven rise. The 5x height now comes from the stacked neck geometry (see constructor),
+        // not from an exaggerated scale, so the smoke texture is tiled (not stretched) as the neck extends.
+        this.plume.setScale(1, life * 1.5F, 1);
         this.upperCloud.setScale(upperExpand, 1, upperExpand);
         this.plumeRing.setScale(plumeRingExpand, 1, plumeRingExpand);
         this.lowerRing.setScale(lowerRingExpand, 1, lowerRingExpand);
