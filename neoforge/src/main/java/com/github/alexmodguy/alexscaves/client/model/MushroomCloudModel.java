@@ -197,7 +197,10 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         this.plume.scaleChildren = true;
         this.upperCloud.scaleChildren = true;
         this.lowerCloud.scaleChildren = true;
-        this.plume.setScale(1, life * 1.5F, 1);
+        // 5x taller mushroom-cloud stem: the plume is the neck and the cap (upperCloud) is its child with
+        // scaleChildren, so a 5x plume Y-scale both stretches the stem and lifts the cap ~5x higher. Because it
+        // covers 5x the distance over the same life ramp, it also visibly shoots upward ~5x faster.
+        this.plume.setScale(1, life * 1.5F * 5.0F, 1);
         this.upperCloud.setScale(upperExpand, 1, upperExpand);
         this.plumeRing.setScale(plumeRingExpand, 1, plumeRingExpand);
         this.lowerRing.setScale(lowerRingExpand, 1, lowerRingExpand);

@@ -66,9 +66,11 @@ public class NuclearExplosionEntity extends Entity {
         int radius = chunksAffected * 15;
         if (!spawnedParticle) {
             spawnedParticle = true;
-            // AC-port change (was: walk down to the crater floor and anchor at particleY + 2): anchor the
-            // mushroom cloud at the nuke's detonation Y so it rises from the blast origin, not the pit bottom.
-            level().addAlwaysVisibleParticle(ACParticleRegistry.MUSHROOM_CLOUD.get(), true, this.getX(), this.getY(), this.getZ(), this.getSize(), isIntentionalGameDesign() ? 1.0F : 0.0F, 0);
+            int particleY = (int) Math.ceil(this.getY());
+            while (particleY > level().getMinY() && particleY > this.getY() - radius / 2F && isDestroyable(level().getBlockState(BlockPos.containing(this.getX(), particleY, this.getZ())))) {
+                particleY--;
+            }
+            level().addAlwaysVisibleParticle(ACParticleRegistry.MUSHROOM_CLOUD.get(), true, this.getX(), particleY + 2, this.getZ(), this.getSize(), isIntentionalGameDesign() ? 1.0F : 0.0F, 0);
         }
         if (tickCount > 40 && destroyingChunks.isEmpty()) {
             this.remove(RemovalReason.DISCARDED);
