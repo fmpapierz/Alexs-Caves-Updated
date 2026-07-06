@@ -4,19 +4,29 @@ import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.MushroomCloudModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.sound.NuclearExplosionSound;
+import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
 
-public class MushroomCloudParticle extends Particle {
+public class MushroomCloudParticle extends Particle implements ACCustomRenderParticle {
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/mushroom_cloud.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/mushroom_cloud_glow.png");
@@ -89,16 +99,29 @@ public class MushroomCloudParticle extends Particle {
         Minecraft.getInstance().getSoundManager().queueTickingSound(new NuclearExplosionSound(soundEvent, this.x, this.y, this.z, duration, fadesAt, fadeInBy, looping));
     }
 
-    // TODO(26.2-render): original rendered the MushroomCloudModel (base + two additive glow passes) via
-    // a custom render(VertexConsumer, Camera, float) override using MultiBufferSource + PoseStack +
-    // ACRenderTypes/ColorUtil. The particle render hook and MultiBufferSource were removed in 26.2.
-    // Tick/animation/sound side-effects are preserved; reattach the model draw through the new particle
-    // submit pipeline when the render pass is revisited. (Referenced: MushroomCloudModel#animateParticle
-    // with ACMath.smin life curve, alpha fade over FADE_SPEED, glowLife additive layer.)
+    @Override
+    public void ac_submitCustomGeometry(SubmitNodeCollector collector, Vec3 cameraPos, float partialTick) {
+        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - cameraPos.x());
+        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - cameraPos.y());
+        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
+        PoseStack posestack = new PoseStack();
+        posestack.translate(f, f1 - 0.5F, f2);
+        posestack.scale(-scale, -scale, scale);
+        MODEL.hideFireball(age >= BALL_FOR);
+        float life = (float) (Math.log(1 + (age - BALL_FOR + partialTick) / (lifetime - BALL_FOR))) * 2F;
+        float glowLife = life < 1F ? 1F - life : 0;
+        int left = lifetime - age;
+        float alpha = left <= FADE_SPEED ? left / (float) FADE_SPEED : 1.0F;
+        MODEL.animateParticle(age, ACMath.smin(life, 1.0F, 0.5F), partialTick);
+        int light = getLightCoords(partialTick);
+        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityTranslucent(pink ? TEXTURE_PINK : TEXTURE), MODEL, light, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
+        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK : TEXTURE), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, 1.0F, 1.0F, 1.0F));
+        ACEntityRenderHelper.submit(collector, posestack, ACRenderTypes.getEyesAlphaEnabled(pink ? TEXTURE_PINK_GLOW : TEXTURE_GLOW), MODEL, 240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(glowLife * alpha, 1.0F, 1.0F, 1.0F));
+    }
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return ACCustomParticleGroup.AC_CUSTOM;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

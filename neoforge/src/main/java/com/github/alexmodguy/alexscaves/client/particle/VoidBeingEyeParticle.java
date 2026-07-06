@@ -2,14 +2,24 @@ package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-public class VoidBeingEyeParticle extends Particle {
+public class VoidBeingEyeParticle extends Particle implements ACCustomRenderParticle {
 
     private static final Identifier[] TEXTURES = new Identifier[]{
             Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/void_eye_0.png"),
@@ -55,20 +65,57 @@ public class VoidBeingEyeParticle extends Particle {
 
     }
 
+    @Override
+    public void ac_submitCustomGeometry(SubmitNodeCollector collector, Vec3 cameraPos, float partialTick) {
+        // 26.2: Particle no longer carries rCol/gCol/bCol/alpha/roll fields (they moved to SingleQuadParticle),
+        // so alpha is a local and the color is the original's default white (1,1,1). This particle never sets
+        // roll, so the original's roll!=0 billboard-rotation branch was dead and is dropped.
+        final float alphaFinal = VoidBeingCloudParticle.getAlphaFromAge(age, lifetime);
+        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - cameraPos.x());
+        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - cameraPos.y());
+        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
+        final Quaternionf rotation = new Quaternionf(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
 
-    // TODO(26.2-render): NOT convertible to SingleQuadParticle/TextureSheetParticle. This particle is
-    // registered via registry.registerSpecial (no SpriteSet), and its TEXTURES are standalone .png files
-    // drawn through RenderType.entityTranslucent(location) -- they are NOT stitched into the particle atlas,
-    // so there is no TextureAtlasSprite for the base SingleQuadParticle draw. The original also displaced the
-    // camera-facing quad by a per-quad screen-space cameraOffsetX/Y plus a sinusoidal shake/bob, which the
-    // base quad pipeline (centered on the particle's own position) cannot reproduce. It used the removed
-    // Particle.render(VertexConsumer, Camera, float) hook + MultiBufferSource. Camera-offset/shake/lifetime
-    // logic is preserved in tick(); re-implement the quad draw as a custom particle render pass (own
-    // RenderType for the raw textures) against the new ParticleGroup/ParticleGroupRenderState API.
+        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, -0.05F), new Vector3f(-1.0F, 1.0F, -0.05F), new Vector3f(1.0F, 1.0F, -0.05F), new Vector3f(1.0F, -1.0F, -0.05F)};
+        float f4 = 0.5F;
+        float offsetX = prevCameraOffsetX + (cameraOffsetX - prevCameraOffsetX) * partialTick;
+        float offsetY = prevCameraOffsetY + (cameraOffsetY - prevCameraOffsetY) * partialTick;
+        float shakeX = 0.0F;
+        float shakeY = 0.0F;
+        if (age > 200) {
+            shakeX = 0.3F * (float) Math.sin((age + partialTick + 3 * animationOffset) * 0.54F);
+            shakeY = 0.3F * (float) -Math.sin((age + partialTick + 3 * animationOffset) * 0.54F + 2);
+        }
+        for (int i = 0; i < 4; ++i) {
+            Vector3f vector3f = avector3f[i].add(offsetX + shakeX, offsetY + shakeY + 0.2F * (float) Math.sin((age + partialTick + animationOffset) * 0.1F), 0);
+            vector3f.rotate(rotation);
+            vector3f.mul(f4);
+            vector3f.add(f, f1, f2);
+        }
+        final float f7 = 0;
+        final float f8 = 1;
+        final float f5 = 0;
+        final float f6 = 1;
+        final int j = 240;
+        final float rColFinal = 1.0F;
+        final float gColFinal = 1.0F;
+        final float bColFinal = 1.0F;
+        PoseStack posestack = new PoseStack();
+        // 26.2: original used ForgeRenderTypes.getUnlitTranslucent(...); the port's house substitute for that
+        // Forge helper is RenderTypes.entityTranslucent(...) (see BigSplashParticle / VoidBeingTendrilParticle),
+        // not the emissive variant. Light is already forced to 240 via setLight below.
+        collector.submitCustomGeometry(posestack, RenderTypes.entityTranslucent(TEXTURES[textureIndex]), (pose, vertexConsumer) -> {
+            Matrix4f matrix4f = pose.pose();
+            vertexConsumer.addVertex(matrix4f, avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f8, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f8, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f7, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+        });
+    }
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return ACCustomParticleGroup.AC_CUSTOM;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

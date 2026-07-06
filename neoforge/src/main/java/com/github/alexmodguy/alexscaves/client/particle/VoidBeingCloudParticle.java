@@ -1,29 +1,38 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.util.UnderzealotSacrifice;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-public class VoidBeingCloudParticle extends Particle {
+public class VoidBeingCloudParticle extends Particle implements ACCustomRenderParticle {
 
     private final int textureSize;
     private static int currentlyUsedTextures = 0;
     private final DynamicTexture dynamicTexture;
+    private final RenderType renderType;
     private boolean requiresUpload = true;
     private float size;
     private int id = 0;
@@ -53,7 +62,7 @@ public class VoidBeingCloudParticle extends Particle {
         Identifier resourcelocation = Identifier.fromNamespaceAndPath(com.github.alexmodguy.alexscaves.AlexsCaves.MODID, "void_particle/void_cloud_" + id);
         Minecraft.getInstance().getTextureManager().register(resourcelocation, dynamicTexture);
         currentlyUsedTextures++;
-        // TODO(26.2-render): renderType used the removed ACRenderTypes.getVoidBeingCloud + MultiBufferSource path.
+        this.renderType = ACRenderTypes.getVoidBeingCloud(resourcelocation);
         this.targetId = target;
         this.totalTendrils = totalTendrils;
     }
@@ -131,15 +140,53 @@ public class VoidBeingCloudParticle extends Particle {
         currentlyUsedTextures--;
     }
 
-    // TODO(26.2-render): camera-facing quad textured by the DynamicTexture used MultiBufferSource +
-    // the removed ACRenderTypes.getVoidBeingCloud render type and the removed
-    // Particle.render(VertexConsumer, Camera, float) hook (plus roll/rCol/alpha fields). The dynamic
-    // texture is still generated each tick (updateTexture); re-implement the quad draw + custom
-    // RenderType against the new ParticleGroup/ParticleGroupRenderState API.
+    @Override
+    public void ac_submitCustomGeometry(SubmitNodeCollector collector, Vec3 cameraPos, float partialTick) {
+        if (this.requiresUpload) {
+            this.updateTexture();
+            this.requiresUpload = false;
+        }
+        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - cameraPos.x());
+        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - cameraPos.y());
+        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
+        // 26.2: Particle no longer carries the roll/oRoll fields (they moved to SingleQuadParticle, and this
+        // particle extends Particle directly). The original never assigned roll, so it was always 0 and the
+        // roll!=0 billboard-rotation branch was dead — it collapses to the plain camera rotation.
+        final Quaternionf rotation = new Quaternionf(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
+        float zFightFix = 0;
+        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, zFightFix), new Vector3f(-1.0F, 1.0F, zFightFix), new Vector3f(1.0F, 1.0F, zFightFix), new Vector3f(1.0F, -1.0F, zFightFix)};
+        float f4 = size;
+        for (int i = 0; i < 4; ++i) {
+            Vector3f vector3f = avector3f[i].add(0, 0.2F * (float) Math.sin((age + partialTick) * 0.1F), 0);
+            vector3f.rotate(rotation);
+            vector3f.mul(f4);
+            vector3f.add(f, f1, f2);
+        }
+        final float f7 = 0;
+        final float f8 = 1;
+        final float f5 = 0;
+        final float f6 = 1;
+        final int j = 240;
+        // 26.2: rCol/gCol/bCol/alpha moved from Particle to SingleQuadParticle. The original extended Particle
+        // directly and never assigned these, so they were the default white (1,1,1) at full alpha (the cloud's
+        // fade is baked into the dynamic texture's per-pixel alpha via updateTexture, not the vertex alpha).
+        final float alphaFinal = 1.0F;
+        final float rColFinal = 1.0F;
+        final float gColFinal = 1.0F;
+        final float bColFinal = 1.0F;
+        PoseStack posestack = new PoseStack();
+        collector.submitCustomGeometry(posestack, renderType, (pose, vertexConsumer) -> {
+            Matrix4f matrix4f = pose.pose();
+            vertexConsumer.addVertex(matrix4f, avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f8, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f8, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(rColFinal, gColFinal, bColFinal, alphaFinal).setUv(f7, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, -1.0F, 0.0F);
+        });
+    }
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return ACCustomParticleGroup.AC_CUSTOM;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

@@ -179,6 +179,8 @@ public class ClientProxy extends CommonProxy {
     public void registerParticleGroups(net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent event) {
         event.register(com.github.alexmodguy.alexscaves.client.particle.LightningParticleGroup.LIGHTNING,
                 com.github.alexmodguy.alexscaves.client.particle.LightningParticleGroup::new);
+        event.register(com.github.alexmodguy.alexscaves.client.particle.ACCustomParticleGroup.AC_CUSTOM,
+                com.github.alexmodguy.alexscaves.client.particle.ACCustomParticleGroup::new);
     }
 
     public void onRegisterMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {

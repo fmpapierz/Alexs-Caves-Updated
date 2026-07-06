@@ -4,23 +4,30 @@ import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.TubeWormModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.block.TubeWormBlock;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class TubeWormParticle extends Particle {
+public class TubeWormParticle extends Particle implements ACCustomRenderParticle {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/tube_worm.png");
     private static final TubeWormModel MODEL = new TubeWormModel();
     private BlockPos blockPos;
@@ -81,20 +88,23 @@ public class TubeWormParticle extends Particle {
         ((ClientProxy) AlexsCaves.PROXY).removeParticleAt(this.blockPos);
     }
 
-    // TODO(26.2-render): CUSTOM GEOMETRY — cannot be a SingleQuadParticle. The original drew a
-    // full 3D box model (TubeWormModel: a 6x18x6 multi-box tube) via PoseStack + MODEL.renderToBuffer
-    // into RenderType.entityCutoutNoCull, animated each frame (animateParticle: tuck/bob/walk/flap).
-    // 26.2 removed Particle.render(VertexConsumer, Camera, float); quad particles now feed a
-    // QuadParticleRenderState via SingleQuadParticle.extract(...), which only supports a single
-    // camera-facing textured quad — it cannot express this animated 3D model. Re-enabling the visual
-    // needs a bespoke particle render path (e.g. a dedicated ParticleRenderType / render-state that
-    // runs an EntityModel draw, or migrating the worm to a real entity/block-entity renderer).
-    // Until then this is a deferred NO_RENDER stub; the tuck/scare animation + lifecycle logic in
-    // tick() is preserved so the port is drop-in once the draw is reinstated.
+    @Override
+    public void ac_submitCustomGeometry(SubmitNodeCollector collector, Vec3 cameraPos, float partialTick) {
+        float scale = 1;
+        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - cameraPos.x());
+        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - cameraPos.y());
+        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
+        float lerpedTuck = prevTuckAmount + (tuckAmount - prevTuckAmount) * partialTick;
+        PoseStack posestack = new PoseStack();
+        posestack.translate(f, f1 + 1, f2);
+        posestack.scale(-scale, -scale, scale);
+        MODEL.animateParticle(age, lerpedTuck, this.animationOffset, this.yRot, partialTick);
+        ACEntityRenderHelper.submit(collector, posestack, RenderTypes.entityCutout(TEXTURE), MODEL, getLightCoords(partialTick), OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, 1.0F, 1.0F, 1.0F));
+    }
 
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return ACCustomParticleGroup.AC_CUSTOM;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {

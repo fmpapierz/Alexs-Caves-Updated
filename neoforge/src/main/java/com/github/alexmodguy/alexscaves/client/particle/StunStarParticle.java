@@ -4,54 +4,37 @@ import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.entity.living.SauropodBaseEntity;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-// TODO(26.2-render): DEFERRED — cannot be ported to a single quad within this file alone.
-// The original StunStarParticle drew TWO things through the removed
-// Particle.render(VertexConsumer, Camera, float) hook (+ MultiBufferSource):
-//   (1) a camera-facing "stun star" BILLBOARD quad (RenderType.entityTranslucent(stun_star.png))
-//       with a Z-axis spin (roll = PI * sin(age*0.6) * 0.3), and
-//   (2) the inherited multi-segment TRAIL tendril (AbstractTrailParticle geometry — not a quad;
-//       teletor_trail.png).
-//
-// In 26.2 the per-particle render hook and MultiBufferSource are gone. The center star (1) IS a
-// pure rotated, camera-facing single quad, so it maps cleanly onto SingleQuadParticle
-// (getLayer() -> SingleQuadParticle.Layer.TRANSLUCENT or .bySprite(sprite); the engine draws it
-// from pos/quadSize/roll/rCol-gCol-bCol/alpha via QuadParticleRenderState). BUT SingleQuadParticle
-// requires a TextureAtlasSprite, and this particle is registered with RegisterParticleProvidersEvent
-// .registerSpecial (ClientProxy#setupParticles, ACParticleRegistry.STUN_STAR) which supplies NO
-// SpriteSet. ParticleResources keeps its spriteSets map private with no by-id accessor, so a
-// registerSpecial factory has no compile-safe way to obtain the stun_star sprite. (Same structural
-// blocker deferred ProtonParticle.)
-//
-// TO RE-ENABLE (needs an edit OUTSIDE this file):
-//   (a) In ClientProxy#setupParticles change
-//         registry.registerSpecial(ACParticleRegistry.STUN_STAR.get(), new StunStarParticle.Factory());
-//       to
-//         registry.registerSpriteSet(ACParticleRegistry.STUN_STAR.get(), StunStarParticle.Factory::new);
-//       (stun_star.json already exists under assets/alexscaves/particles/, so the sprite is baked
-//       into the particle atlas; empty "{}" defaults the sprite to alexscaves:stun_star.)
-//   (b) Convert this class to `extends SingleQuadParticle`, take a SpriteSet in the ctor
-//       (super(world, x, y, z, 0, 0, 0, spriteSet.first())), implement
-//       `protected SingleQuadParticle.Layer getLayer() { return SingleQuadParticle.Layer.TRANSLUCENT; }`,
-//       and move the spin into tick() via `this.oRoll = this.roll; this.roll = (float)(Math.PI *
-//       Math.sin(age * 0.6F) * 0.3F);` (the base already lerps oRoll->roll about the camera Z axis).
-//       Keep the orbit/lifetime/remove-on-unstunned logic below verbatim.
-//   (c) The (2) trail tendril still cannot be a single quad; drop it or restore it via a dedicated
-//       ParticleGroup/ParticleGroupRenderState (see AbstractTrailParticle#getGroup note). The center
-//       star is the primary visible effect, so (a)+(b) alone restore the particle.
-//
-// Until then this stays extends AbstractTrailParticle (getGroup() == NO_RENDER) so it ticks/orbits
-// without crashing. Orbit / lifetime / trail-alpha logic below is fully preserved.
-public class StunStarParticle extends AbstractTrailParticle {
+// 26.2 port: the original drew the center "stun star" billboard quad through the removed
+// Particle.render(VertexConsumer, Camera, float) hook (+ MultiBufferSource). That billboard is now
+// re-submitted as custom geometry via ACCustomRenderParticle#ac_submitCustomGeometry (group
+// AC_CUSTOM). The inherited AbstractTrailParticle tendril is not yet renderable in 26.2 (the base's
+// getGroup() note tracks that), so only the primary center star is restored here.
+public class StunStarParticle extends AbstractTrailParticle implements ACCustomRenderParticle {
+// 26.2: rCol/gCol/bCol (billboard tint) moved Particle -> SingleQuadParticle; this class extends Particle, re-declare (white default as in 1.21.1).
+    protected float rCol = 1.0F, gCol = 1.0F, bCol = 1.0F;
+    protected float roll, oRoll;
 
     private static final Identifier CENTER_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/stun_star.png");
     private static final Identifier TRAIL_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/particle/teletor_trail.png");
@@ -67,7 +50,6 @@ public class StunStarParticle extends AbstractTrailParticle {
         this.yd = 0;
         this.offset = offset;
         this.zd = 0;
-        // TODO(26.2-render): alpha field removed from Particle base (was SingleQuadParticle); reapply via render state.
         this.entityId = entityId;
         this.hasPhysics = false;
         this.reverseOrbit = random.nextBoolean();
@@ -84,12 +66,17 @@ public class StunStarParticle extends AbstractTrailParticle {
         return 240;
     }
 
+    @Override
+    public ParticleRenderType getGroup() {
+        return ACCustomParticleGroup.AC_CUSTOM;
+    }
+
     public void tick() {
         this.xd *= 0.9;
         this.yd *= 0.9;
         this.zd *= 0.9;
-        // TODO(26.2-render): roll/oRoll spin (Math.PI * sin(age*0.6) * 0.3) belongs on the
-        // SingleQuadParticle render state once this is re-enabled (see header note).
+        this.oRoll = this.roll;
+        this.roll = (float) (Math.PI * Math.sin(age * 0.6F) * 0.3F);
         super.tick();
         this.trailA = 0.2F * Mth.clamp(age / (float) this.lifetime * 32.0F, 0.0F, 1.0F);
         if (entityId != -1) {
@@ -118,6 +105,47 @@ public class StunStarParticle extends AbstractTrailParticle {
             return eyes.add(orbitOffset);
         }
         return Vec3.ZERO;
+    }
+
+    @Override
+    public void ac_submitCustomGeometry(SubmitNodeCollector collector, Vec3 cameraPos, float partialTick) {
+        if (age < 2) {
+            return;
+        }
+        float f = (float) (Mth.lerp((double) partialTick, this.xo, this.x) - cameraPos.x());
+        float f1 = (float) (Mth.lerp((double) partialTick, this.yo, this.y) - cameraPos.y());
+        float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
+        Quaternionf quaternion;
+        if (this.roll == 0.0F) {
+            quaternion = camera.rotation();
+        } else {
+            quaternion = new Quaternionf(camera.rotation());
+            float f3 = Mth.lerp(partialTick, this.oRoll, this.roll);
+            quaternion.mul(Axis.ZP.rotation(f3));
+        }
+        Vector3f[] avector3f = new Vector3f[]{new Vector3f(-1.0F, -1.0F, 0.0F), new Vector3f(-1.0F, 1.0F, 0.0F), new Vector3f(1.0F, 1.0F, 0.0F), new Vector3f(1.0F, -1.0F, 0.0F)};
+        float f4 = 0.3F;
+        for (int i = 0; i < 4; ++i) {
+            Vector3f vector3f = avector3f[i];
+            vector3f.rotate(quaternion);
+            vector3f.mul(f4);
+            vector3f.add(f, f1, f2);
+        }
+        float f7 = 0;
+        float f8 = 1;
+        float f5 = 0;
+        float f6 = 1;
+        float alpha = 1;
+        int j = 240;
+        PoseStack posestack = new PoseStack();
+        collector.submitCustomGeometry(posestack, RenderTypes.entityTranslucent(CENTER_TEXTURE), (poseEntry, vertexConsumer) -> {
+            Matrix4f matrix4f = poseEntry.pose();
+            vertexConsumer.addVertex(matrix4f, avector3f[0].x(), avector3f[0].y(), avector3f[0].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f8, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[1].x(), avector3f[1].y(), avector3f[1].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f8, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f7, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
+        });
     }
 
     @Override

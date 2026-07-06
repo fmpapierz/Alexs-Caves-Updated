@@ -1,12 +1,15 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
+import org.joml.Quaternionf;
 
 public class GobthumperParticle extends SingleQuadParticle {
 
@@ -73,11 +76,20 @@ public class GobthumperParticle extends SingleQuadParticle {
         return this.quadSize * Mth.clamp(((float) this.age + scaleFactor) / (float) this.lifetime, 0.0F, 1.0F) * 6.0F;
     }
 
-    // TODO(26.2-render): original drew two cross-oriented (X +/- 90deg) signal quads via a custom
-    // render(VertexConsumer, Camera, float) override. That hook was removed in 26.2 (particles now
-    // extract into QuadParticleRenderState). For compile-first this falls back to the default single
-    // billboard quad provided by SingleQuadParticle#extract. Restore the dual-quad look by overriding
-    // extract(QuadParticleRenderState, Camera, float) once the render pass is revisited.
+    // 26.2 render port: the original drew two cross-oriented (X +/- 90deg) world-fixed signal quads
+    // via a custom render(VertexConsumer, Camera, float) override that ignored camera facing. That hook
+    // was removed in 26.2 (particles extract into QuadParticleRenderState). We reproduce the dual-quad
+    // look by overriding extract and adding two quads through the base extractRotatedQuad(state,
+    // rotation, x, y, z, partialTick) overload with the two fixed X rotations.
+    @Override
+    public void extract(QuadParticleRenderState particleTypeRenderState, Camera camera, float partialTickTime) {
+        net.minecraft.world.phys.Vec3 pos = camera.position();
+        float x = (float) (Mth.lerp(partialTickTime, this.xo, this.x) - pos.x());
+        float y = (float) (Mth.lerp(partialTickTime, this.yo, this.y) - pos.y());
+        float z = (float) (Mth.lerp(partialTickTime, this.zo, this.z) - pos.z());
+        this.extractRotatedQuad(particleTypeRenderState, new Quaternionf().rotateX((float) (-Math.PI * 0.5F)), x, y, z, partialTickTime);
+        this.extractRotatedQuad(particleTypeRenderState, new Quaternionf().rotateX((float) (Math.PI * 0.5F)), x, y, z, partialTickTime);
+    }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
         private final SpriteSet spriteSet;
