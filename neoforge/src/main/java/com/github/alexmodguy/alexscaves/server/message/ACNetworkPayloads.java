@@ -30,6 +30,7 @@ public final class ACNetworkPayloads {
 
         // Bidirectional
         registrar.bidirectional(UpdateItemTagMessage.TYPE, UpdateItemTagMessage.CODEC, UpdateItemTagMessage::handle);
+        registrar.bidirectional(ACCitadelTagMessage.TYPE, ACCitadelTagMessage.CODEC, ACCitadelTagMessage::handle);
 
         // Client -> server
         registrar.serverbound(MultipartEntityMessage.TYPE, MultipartEntityMessage.CODEC, MultipartEntityMessage::handle);
