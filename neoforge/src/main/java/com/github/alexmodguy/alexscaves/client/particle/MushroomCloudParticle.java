@@ -106,7 +106,8 @@ public class MushroomCloudParticle extends Particle implements ACCustomRenderPar
         float f2 = (float) (Mth.lerp((double) partialTick, this.zo, this.z) - cameraPos.z());
         PoseStack posestack = new PoseStack();
         posestack.translate(f, f1 - 0.5F, f2);
-        posestack.scale(-scale, -scale, scale);
+        // whole cloud scaled up 5x (original model geometry, just bigger overall).
+        posestack.scale(-scale * 5.0F, -scale * 5.0F, scale * 5.0F);
         float life = (float) (Math.log(1 + (age - BALL_FOR + partialTick) / (lifetime - BALL_FOR))) * 2F;
         float glowLife = life < 1F ? 1F - life : 0;
         int left = lifetime - age;

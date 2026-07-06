@@ -20,8 +20,6 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
     private final AdvancedModelBox plume;
     private final AdvancedModelBox cube_r5;
     private final AdvancedModelBox cube_r6;
-    /** All crossed-plane neck segments (base pair + stacked pairs), scaled 3x thick each frame in animateParticle. */
-    private final AdvancedModelBox[] neckSegments;
     private final AdvancedModelBox plumeBlast;
     private final AdvancedModelBox plumeRing;
     private final AdvancedModelBox upperCloud;
@@ -91,52 +89,26 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         cube_r5.setRotationPoint(0.0F, -44.8333F, 0.0F);
         plume.addChild(cube_r5);
         setRotateAngle(cube_r5, 0.0F, -0.7854F, 0.0F);
-        cube_r5.setTextureOffset(160, 384).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
+        cube_r5.setTextureOffset(256, 220).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
 
         cube_r6 = new AdvancedModelBox(this);
         cube_r6.setRotationPoint(0.0F, -44.8333F, 0.0F);
         plume.addChild(cube_r6);
         setRotateAngle(cube_r6, 0.0F, 0.7854F, 0.0F);
-        cube_r6.setTextureOffset(160, 384).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
+        cube_r6.setTextureOffset(256, 220).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
 
-        // Tall tiled neck: stack more crossed-plane segments above the base pair, all mapping to the dedicated
-        // tileable smoke-column strip at atlas (160,384) (Y-uniform, so the seams between the stacked 122-tall
-        // segments are invisible). N segments -> a tall smoke stem that climbs skyward instead of the old
-        // single short plume. The neck is JUST the stem now (no fireball bulb/roots), per request.
-        int neckSegs = 6;
-        java.util.List<AdvancedModelBox> segs = new java.util.ArrayList<>();
-        segs.add(cube_r5);
-        segs.add(cube_r6);
-        for (int i = 1; i < neckSegs; i++) {
-            float segY = -44.8333F - 122.0F * i;
-            AdvancedModelBox segA = new AdvancedModelBox(this);
-            segA.setRotationPoint(0.0F, segY, 0.0F);
-            plume.addChild(segA);
-            setRotateAngle(segA, 0.0F, -0.7854F, 0.0F);
-            segA.setTextureOffset(160, 384).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
-            segs.add(segA);
-            AdvancedModelBox segB = new AdvancedModelBox(this);
-            segB.setRotationPoint(0.0F, segY, 0.0F);
-            plume.addChild(segB);
-            setRotateAngle(segB, 0.0F, 0.7854F, 0.0F);
-            segB.setTextureOffset(160, 384).addBox(-32.0F, -61.0F, 0.0F, 64.0F, 122.0F, 0.0F, 0.0F, false);
-            segs.add(segB);
-        }
-        this.neckSegments = segs.toArray(new AdvancedModelBox[0]);
-
-        float capY = -80.8333F - 122.0F * (neckSegs - 1); // sit the cap/blast/ring on top of the tall stem
         plumeBlast = new AdvancedModelBox(this);
-        plumeBlast.setRotationPoint(0.0F, capY, 0.0F);
+        plumeBlast.setRotationPoint(0.0F, -80.8333F, 0.0F);
         plume.addChild(plumeBlast);
         plumeBlast.setTextureOffset(240, 116).addBox(-18.0F, 0.0F, -18.0F, 36.0F, 29.0F, 36.0F, 0.0F, false);
 
         plumeRing = new AdvancedModelBox(this);
-        plumeRing.setRotationPoint(0.0F, capY + 45.0F, 0.0F);
+        plumeRing.setRotationPoint(0.0F, -35.8333F, 0.0F);
         plume.addChild(plumeRing);
         plumeRing.setTextureOffset(296, 440).addBox(-36.0F, 0.0F, -36.0F, 72.0F, 0.0F, 72.0F, 0.0F, false);
 
         upperCloud = new AdvancedModelBox(this);
-        upperCloud.setRotationPoint(0.0F, capY, 0.0F);
+        upperCloud.setRotationPoint(0.0F, -80.8333F, 0.0F);
         plume.addChild(upperCloud);
         upperCloud.setTextureOffset(0, 116).addBox(-40.0F, -24.0F, -40.0F, 80.0F, 24.0F, 80.0F, 0.0F, false);
 
@@ -226,14 +198,7 @@ public class MushroomCloudModel extends AdvancedEntityModel<EntityRenderState> {
         this.upperCloud.scaleChildren = true;
         this.lowerCloud.scaleChildren = true;
         this.plume.setScale(1, life * 1.5F, 1);
-        // neck 3x thicker: widen every stacked stem segment on its local X (the tileable smoke strip) so the
-        // whole column is thicker without stretching it taller.
-        for (AdvancedModelBox seg : this.neckSegments) {
-            seg.setScale(3.0F, 1, 1);
-        }
-        // top cloud 3x bigger, evenly. upperCloud's scale multiplies on top of the plume's, so this yields ~3x
-        // the original cap in every axis (taller + wider together).
-        this.upperCloud.setScale(upperExpand * 3.0F, 3.0F, upperExpand * 3.0F);
+        this.upperCloud.setScale(upperExpand, 1, upperExpand);
         this.plumeRing.setScale(plumeRingExpand, 1, plumeRingExpand);
         this.lowerRing.setScale(lowerRingExpand, 1, lowerRingExpand);
         this.upperRing.setScale(upperRingExpand, 1, upperRingExpand);
