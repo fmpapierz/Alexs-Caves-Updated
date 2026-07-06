@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.client.model.MagnetronModel;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.MagnetronEntity;
-import com.github.alexthe666.citadel.client.render.LightningRender;
+import com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;

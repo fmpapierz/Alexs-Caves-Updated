@@ -1,8 +1,8 @@
 package com.github.alexmodguy.alexscaves.client.particle;
 
 import net.minecraft.util.RandomSource;
-import com.github.alexthe666.citadel.client.render.LightningBoltData;
-import com.github.alexthe666.citadel.client.render.LightningRender;
+import com.github.alexmodguy.alexscaves.citadel.client.render.LightningBoltData;
+import com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;

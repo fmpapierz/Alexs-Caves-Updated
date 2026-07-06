@@ -34,7 +34,7 @@ import com.github.alexmodguy.alexscaves.server.item.*;
 import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
-import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
+import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
 import com.google.common.collect.ImmutableList;
