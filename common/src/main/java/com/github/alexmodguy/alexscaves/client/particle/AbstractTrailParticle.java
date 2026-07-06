@@ -79,7 +79,14 @@ public abstract class AbstractTrailParticle extends Particle {
         int i = this.trailPointer - pointer & 63;
         int j = this.trailPointer - pointer - 1 & 63;
         Vec3 d0 = this.trailPositions[j];
-        Vec3 d1 = this.trailPositions[i].subtract(d0);
+        Vec3 di = this.trailPositions[i];
+        // 26.2: a freshly-spawned particle is rendered once BEFORE its first tick (the engine adds it to
+        // the group after tickParticles() has already run), so trailPositions[] can still hold nulls. Fall
+        // back to the current position so the trail collapses to a point for that first frame instead of NPEing.
+        if (d0 == null || di == null) {
+            return new Vec3(this.x, this.y, this.z);
+        }
+        Vec3 d1 = di.subtract(d0);
         return d0.add(d1.scale(partialTick));
     }
 
