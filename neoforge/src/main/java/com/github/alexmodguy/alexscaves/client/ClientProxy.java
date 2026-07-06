@@ -173,6 +173,12 @@ public class ClientProxy extends CommonProxy {
         // RegisterSpecialModelRendererEvent fires before FMLClientSetupEvent, so registering it in clientInit
         // (which runs inside clientSetup.enqueueWork) would be too late and item models would fail to parse.
         modEventBus.addListener(this::registerSpecialItemRenderers);
+        modEventBus.addListener(this::registerParticleGroups);
+    }
+
+    public void registerParticleGroups(net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent event) {
+        event.register(com.github.alexmodguy.alexscaves.client.particle.LightningParticleGroup.LIGHTNING,
+                com.github.alexmodguy.alexscaves.client.particle.LightningParticleGroup::new);
     }
 
     public void onRegisterMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {

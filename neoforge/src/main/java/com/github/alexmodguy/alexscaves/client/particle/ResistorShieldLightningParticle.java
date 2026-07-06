@@ -11,7 +11,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
-public class ResistorShieldLightningParticle extends Particle {
+public class ResistorShieldLightningParticle extends Particle implements ILightningParticle {
 
     private LightningRender lightningRender = new LightningRender();
 
@@ -59,7 +59,17 @@ public class ResistorShieldLightningParticle extends Particle {
     // physics/lifetime preserved; re-implement the bolt draw against the new particle render API.
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return LightningParticleGroup.LIGHTNING;
+    }
+
+    @Override
+    public com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender ac_getLightningRender() {
+        return this.lightningRender;
+    }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 ac_getRenderPos(float partialTick) {
+        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partialTick, this.xo, this.x), net.minecraft.util.Mth.lerp(partialTick, this.yo, this.y), net.minecraft.util.Mth.lerp(partialTick, this.zo, this.z));
     }
 
     public static class ScarletFactory implements ParticleProvider<SimpleParticleType> {

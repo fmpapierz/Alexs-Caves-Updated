@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
@@ -46,6 +48,37 @@ public class LightningRender {
             }
             // TODO(26.2-render): re-enable bolt.render(matrix, buffer, timestamp) once a VertexConsumer is available.
 
+            if (data.bolts.isEmpty() && timestamp.isPassed(data.lastUpdateTimestamp, MAX_OWNER_TRACK_TIME)) {
+                iter.remove();
+            }
+        }
+    }
+
+    /**
+     * 26.2 submit-pipeline render: ticks the tracked bolts and submits each as custom geometry with the
+     * vanilla lightning render type. Callers provide a {@code poseStack} already positioned at the bolt origin.
+     */
+    public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
+        if (minecraft.level == null) {
+            return;
+        }
+        Timestamp timestamp = new Timestamp(minecraft.level.getGameTime(), partialTicks);
+        boolean refresh = timestamp.isPassed(refreshTimestamp, (1 / REFRESH_TIME));
+        if (refresh) {
+            refreshTimestamp = timestamp;
+        }
+        for (Iterator<Map.Entry<Object, BoltOwnerData>> iter = boltOwners.entrySet().iterator(); iter.hasNext(); ) {
+            BoltOwnerData data = iter.next().getValue();
+            if (refresh) {
+                data.bolts.removeIf(bolt -> bolt.tick(timestamp));
+            }
+            if (data.bolts.isEmpty() && data.lastBolt != null && data.lastBolt.getSpawnFunction().isConsecutive()) {
+                data.addBolt(new BoltInstance(data.lastBolt, timestamp), timestamp);
+            }
+            for (BoltInstance bolt : data.bolts) {
+                collector.submitCustomGeometry(poseStack, RenderTypes.lightning(),
+                        (pose, vertexConsumer) -> bolt.render(pose.pose(), vertexConsumer, timestamp));
+            }
             if (data.bolts.isEmpty() && timestamp.isPassed(data.lastUpdateTimestamp, MAX_OWNER_TRACK_TIME)) {
                 iter.remove();
             }

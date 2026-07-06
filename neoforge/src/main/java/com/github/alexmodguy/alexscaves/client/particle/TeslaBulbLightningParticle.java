@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector4f;
 
-public class TeslaBulbLightningParticle extends Particle {
+public class TeslaBulbLightningParticle extends Particle implements ILightningParticle {
 
     private LightningRender lightningRender = new LightningRender();
     private static final Vector4f LIGHTNING_COLOR = new Vector4f(0.71F, 0.76F, 0.95F, 0.3F);
@@ -69,7 +69,17 @@ public class TeslaBulbLightningParticle extends Particle {
     // physics/lifetime preserved; re-implement the draw against the new particle render API.
     @Override
     public ParticleRenderType getGroup() {
-        return ParticleRenderType.NO_RENDER;
+        return LightningParticleGroup.LIGHTNING;
+    }
+
+    @Override
+    public com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender ac_getLightningRender() {
+        return this.lightningRender;
+    }
+
+    @Override
+    public net.minecraft.world.phys.Vec3 ac_getRenderPos(float partialTick) {
+        return new net.minecraft.world.phys.Vec3(net.minecraft.util.Mth.lerp(partialTick, this.xo, this.x), net.minecraft.util.Mth.lerp(partialTick, this.yo, this.y), net.minecraft.util.Mth.lerp(partialTick, this.zo, this.z));
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
