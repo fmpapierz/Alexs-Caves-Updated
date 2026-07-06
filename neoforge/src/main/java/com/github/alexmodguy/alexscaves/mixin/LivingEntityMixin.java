@@ -89,6 +89,28 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
         this.alexscaves$citadelEntityData = input.read("AlexsCavesCitadelData", net.minecraft.nbt.CompoundTag.CODEC).orElseGet(net.minecraft.nbt.CompoundTag::new);
     }
 
+    /**
+     * 26.2 multipart-mob crash fix (living variant). {@code LivingEntity.recreateFromPacket} overrides
+     * {@code Entity}'s and does NOT call super, so the {@code Entity}-level part-ID assignment never fires for
+     * mobs — AC's living multipart entities (Sauropod, Corrodent, Hullbreaker, Magnetron, GossamerWorm,
+     * Tremorzilla) left their {@link net.neoforged.neoforge.entity.PartEntity} sub-entities with id 0. In 26.2
+     * {@code Entity.getId()} throws when id==0, so attacking OR right-clicking a body part crashed
+     * ({@code MultiPlayerGameMode.attack}/{@code interact} both call {@code part.getId()}). Mirror vanilla
+     * {@code EnderDragon}: assign each part {@code parent.getId()+i+1} once the mob is recreated from its packet.
+     */
+    @Inject(method = "recreateFromPacket", at = @At("TAIL"))
+    private void ac_assignPartIds(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, CallbackInfo ci) {
+        Entity self = (Entity) (Object) this;
+        if (self.isMultipartEntity()) {
+            net.neoforged.neoforge.entity.PartEntity<?>[] parts = self.getParts();
+            if (parts != null) {
+                for (int i = 0; i < parts.length; i++) {
+                    parts[i].setId(i + packet.getId() + 1);
+                }
+            }
+        }
+    }
+
     @Inject(
             method = {"Lnet/minecraft/world/entity/LivingEntity;calculateEntityAnimation(Z)V"},
             remap = true,
