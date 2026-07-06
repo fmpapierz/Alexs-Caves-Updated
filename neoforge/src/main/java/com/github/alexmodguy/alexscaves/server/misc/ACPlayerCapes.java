@@ -1,7 +1,6 @@
 package com.github.alexmodguy.alexscaves.server.misc;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexthe666.citadel.client.rewards.CitadelCapes;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -35,11 +34,11 @@ public class ACPlayerCapes {
     );
 
     public static void setup() {
-        CitadelCapes.addCapeFor(DEVS, "alexscaves_developer", DEVELOPER_CAPE_TEXTURE);
+        // TODO(F): Citadel capes integration dropped for multiloader decoupling. // CitadelCapes.addCapeFor(DEVS, "alexscaves_developer", DEVELOPER_CAPE_TEXTURE);
         List<UUID> contributorCapes = new ArrayList<>();
         contributorCapes.addAll(DEVS);
         contributorCapes.addAll(CONTRIBUTORS);
-        CitadelCapes.addCapeFor(contributorCapes, "alexscaves_contributor", CONTRIBUTOR_CAPE_TEXTURE);
+        // TODO(F): Citadel capes integration dropped for multiloader decoupling. // CitadelCapes.addCapeFor(contributorCapes, "alexscaves_contributor", CONTRIBUTOR_CAPE_TEXTURE);
     }
 
     public static List<UUID> getAll(){
