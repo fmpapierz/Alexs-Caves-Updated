@@ -35,8 +35,8 @@ import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexthe666.citadel.client.shader.PostEffectRegistry;
-import com.github.alexthe666.citadel.client.tick.ClientTickRateTracker;
-import com.github.alexthe666.citadel.server.tick.ServerTickRateTracker;
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
+import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.systems.RenderSystem;
 // TODO(26.2-render): BufferUploader, Tesselator, DefaultVertexFormat-based immediate-mode drawing
