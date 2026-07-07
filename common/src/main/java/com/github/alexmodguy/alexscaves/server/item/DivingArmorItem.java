@@ -8,7 +8,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorType;
-import net.neoforged.neoforge.common.NeoForgeMod;
 
 public class DivingArmorItem extends Item {
     private final ACArmorMaterial acMaterial;
@@ -29,7 +28,10 @@ public class DivingArmorItem extends Item {
         ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
         builder.add(Attributes.ARMOR, new AttributeModifier(id, armorMaterial.getDefenseForType(slot), AttributeModifier.Operation.ADD_VALUE), slotGroup);
         if (slot == ArmorType.LEGGINGS) {
-            builder.add(NeoForgeMod.SWIM_SPEED, new AttributeModifier(id, 0.5D, AttributeModifier.Operation.ADD_VALUE), slotGroup);
+            // TODO(fabric): NeoForge's NeoForgeMod.SWIM_SPEED attribute (id "neoforge.swim_speed") has no
+            // vanilla analogue in 26.2 (WATER_MOVEMENT_EFFICIENCY governs floor-walking, not swim velocity),
+            // and there is no common platform abstraction for it yet. Dropping the leggings swim-speed modifier
+            // to compile loader-agnostically. Re-add via a platform attribute service to restore this boost.
         } else if (slot == ArmorType.CHESTPLATE) {
             builder.add(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(id, armorMaterial.getToughness(), AttributeModifier.Operation.ADD_VALUE), slotGroup);
         }

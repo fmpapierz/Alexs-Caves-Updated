@@ -87,6 +87,8 @@ public class AlexsCavesNeoForge {
         modEventBus.addListener(this::registerLayerDefinitions);
         modEventBus.addListener(this::registerPayloads);
         modEventBus.addListener(this::registerTicketControllers);
+        modEventBus.addListener(com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeEntityEvents::onAttributes);
+        modEventBus.addListener(com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeEntityEvents::onSpawnPlacements);
         NeoForge.EVENT_BUS.register(new CommonEvents());
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(ACEffectRegistry::registerBrewingRecipes);
@@ -94,8 +96,7 @@ public class AlexsCavesNeoForge {
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_TYPE_DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_DEF_REG.register(modEventBus);
-        ACLootTableRegistry.GLOBAL_LOOT_MODIFIER_DEF_REG.register(modEventBus);
-        ACLootTableRegistry.LOOT_FUNCTION_DEF_REG.register(modEventBus);
+        com.github.alexmodguy.alexscaves.neoforge.loot.NeoForgeLootModifiers.register(modEventBus);
         // All vanilla-registry-backed registries were converted to the loader-agnostic RegistrationProvider.
         // NeoForgeRegistration registers their DeferredRegisters to the mod bus; passing each provider here forces
         // its registry class to initialise before we flush.
@@ -108,7 +109,7 @@ public class AlexsCavesNeoForge {
                 ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
                 ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
-                ACDataComponentRegistry.DEF_REG);
+                ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG);
         ACDataComponentRegistry.init();
         ACPotPatternRegistry.init();
         this.modEventBus = modEventBus;

@@ -9,7 +9,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
 
 import java.lang.reflect.Field;
@@ -59,11 +58,23 @@ public class PlayerJumpFromMagnetMessage implements CustomPacketPayload {
     private static void setJumping(LivingEntity living, boolean jumping) {
         try {
             if (jumpingField == null) {
-                jumpingField = ObfuscationReflectionHelper.findField(LivingEntity.class, "jumping");
+                jumpingField = findField("jumping");
             }
             jumpingField.setBoolean(living, jumping);
         } catch (Exception e) {
             AlexsCaves.LOGGER.error("Failed to set jumping field on LivingEntity", e);
+        }
+    }
+
+    // Plain reflection into LivingEntity internals (was NeoForge ObfuscationReflectionHelper; 26.2 runs mojmap
+    // names on both loaders, so the vanilla field name resolves directly). Wrapped to swallow the checked lookup.
+    private static Field findField(String name) {
+        try {
+            Field field = LivingEntity.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Alex's Caves LivingEntity field lookup failed: " + name, e);
         }
     }
 

@@ -8,12 +8,9 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -110,15 +107,31 @@ public class GingerbreadManStealGoal extends Goal {
         if(!canStealFromEntityType(entity)){
             return false;
         }
-        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.Item.ENTITY);
-        if (handler != null) {
-            for (int i = 0; i < handler.size(); i++) {
-                if (handler.getResource(i).toStack(handler.getAmountAsInt(i)).is(ACTagRegistry.GINGERBREAD_MAN_STEALS)) {
+        Container container = getStealableContainer(entity);
+        if (container != null) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                if (container.getItem(i).is(ACTagRegistry.GINGERBREAD_MAN_STEALS)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    // Loader-agnostic replacement for NeoForge's Capabilities.Item.ENTITY: resolve a vanilla Container from
+    // the entity. Players expose their inventory; any other entity that itself implements Container (block-like
+    // container mobs) is used directly. This covers the vanilla-provided default (player inventory) that the
+    // capability wrapped on NeoForge. TODO(fabric): NeoForge could also expose item handlers for non-player,
+    // non-Container entities via capability providers; the mod registers none, so nothing is lost here.
+    @Nullable
+    private static Container getStealableContainer(Entity entity) {
+        if (entity instanceof Player player) {
+            return player.getInventory();
+        }
+        if (entity instanceof Container container) {
+            return container;
+        }
+        return null;
     }
 
     private static boolean canStealFromEntityType(Entity entity){
@@ -129,24 +142,20 @@ public class GingerbreadManStealGoal extends Goal {
     }
 
     public ItemStack stealOneFrom(Entity entity) {
-        ResourceHandler<ItemResource> handler = entity.getCapability(Capabilities.Item.ENTITY);
-        if (handler != null) {
+        Container container = getStealableContainer(entity);
+        if (container != null) {
             List<Integer> validSlots = new ArrayList<>();
-            for (int i = 0; i < handler.size(); i++) {
-                ItemResource resource = handler.getResource(i);
-                if (!resource.isEmpty() && resource.toStack().is(ACTagRegistry.GINGERBREAD_MAN_STEALS)) {
+            for (int i = 0; i < container.getContainerSize(); i++) {
+                ItemStack inSlot = container.getItem(i);
+                if (!inSlot.isEmpty() && inSlot.is(ACTagRegistry.GINGERBREAD_MAN_STEALS)) {
                     validSlots.add(i);
                 }
             }
             if (!validSlots.isEmpty()) {
                 int slotId = Util.getRandom(validSlots, gingerbreadMan.getRandom());
-                ItemResource resource = handler.getResource(slotId);
-                ItemStack copy = resource.toStack(1);
-                try (Transaction transaction = Transaction.openRoot()) {
-                    handler.extract(slotId, resource, 1, transaction);
-                    transaction.commit();
-                }
-                return copy;
+                // removeItem returns the extracted stack (up to 1) and mutates the container in place,
+                // matching the previous transactional extract-of-1.
+                return container.removeItem(slotId, 1);
             }
         }
         return ItemStack.EMPTY;

@@ -11,11 +11,24 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 import java.lang.reflect.Field;
 
 public class FillBiomeAboveFeature extends Feature<FillBiomeAboveConfiguration> {
+
+    // Plain reflection into LevelChunkSection#biomes (was NeoForge ObfuscationReflectionHelper; 26.2 runs on mojmap
+    // names on both loaders, so the vanilla name resolves directly). Wrapped to swallow the checked lookup.
+    private static final Field BIOMES_FIELD = findField("biomes");
+
+    private static Field findField(String name) {
+        try {
+            Field field = LevelChunkSection.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Alex's Caves LevelChunkSection field lookup failed: " + name, e);
+        }
+    }
 
     public FillBiomeAboveFeature(Codec<FillBiomeAboveConfiguration> codec) {
         super(codec);
@@ -46,9 +59,7 @@ public class FillBiomeAboveFeature extends Feature<FillBiomeAboveConfiguration> 
                             }
                         }
                         try {
-                            Field biomesField = ObfuscationReflectionHelper.findField(LevelChunkSection.class, "biomes");
-                            biomesField.setAccessible(true);
-                            biomesField.set(section, container);
+                            BIOMES_FIELD.set(section, container);
                         } catch (Exception e) {
                             e.printStackTrace();
                         }

@@ -19,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.neoforged.neoforge.common.ItemAbilities;
 
 import javax.annotation.Nullable;
 import java.util.UUID;
@@ -154,8 +153,8 @@ public class CandyCaneHookItem extends Item {
         }
     }
 
-    @Override
-    public boolean canPerformAction(net.minecraft.world.item.ItemInstance stack, net.neoforged.neoforge.common.ItemAbility toolAction) {
-        return toolAction == ItemAbilities.FISHING_ROD_CAST || super.canPerformAction(stack, toolAction);
-    }
+    // TODO(fabric): the NeoForge extension-point override Item#canPerformAction(ItemInstance, ItemAbility)
+    // advertised FISHING_ROD_CAST for this item. That override is a loader-specific extension method with no
+    // vanilla supertype in :common (see IItemAbilityService javadoc: such overrides "stay loader-specific"),
+    // so it is re-added per-loader (NeoForge: subclass/mixin; Fabric: mixin) rather than living here.
 }

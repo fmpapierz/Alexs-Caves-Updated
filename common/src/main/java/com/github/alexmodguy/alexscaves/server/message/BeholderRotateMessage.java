@@ -10,7 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import com.github.alexmodguy.alexscaves.platform.services.NetworkContext;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import com.github.alexmodguy.alexscaves.platform.Services;
 
 public class BeholderRotateMessage implements CustomPacketPayload {
 
@@ -52,7 +52,7 @@ public class BeholderRotateMessage implements CustomPacketPayload {
         context.enqueueWork(() -> {
             Player playerSided = context.player();
             if (playerSided != null) {
-                Level serverLevel = ServerLifecycleHooks.getCurrentServer().getLevel(playerSided.level().dimension());
+                Level serverLevel = Services.PLATFORM.getCurrentServer().getLevel(playerSided.level().dimension());
                 Entity watcher = serverLevel.getEntity(message.beholderId);
                 if (watcher instanceof BeholderEyeEntity beholderEye) {
                 }

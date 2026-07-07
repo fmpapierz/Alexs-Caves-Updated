@@ -8,7 +8,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
-import net.neoforged.fml.loading.FMLPaths;
 import org.apache.commons.io.FileUtils;
 
 import javax.annotation.Nullable;
@@ -87,7 +86,8 @@ public class BiomeGenerationConfig {
     }
 
     private static File getConfigDirectory() {
-        Path configPath = FMLPaths.CONFIGDIR.get();
+        // Loader-agnostic config dir: "config" relative to the game's working (run) directory.
+        Path configPath = Path.of("config");
         Path jsonPath = Paths.get(configPath.toAbsolutePath().toString(), "alexscaves_biome_generation");
         return jsonPath.toFile();
     }

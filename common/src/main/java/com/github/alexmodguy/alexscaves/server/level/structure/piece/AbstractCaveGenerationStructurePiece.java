@@ -21,7 +21,6 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructurePieceAccessor;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 import java.lang.reflect.Field;
 
@@ -31,6 +30,21 @@ public abstract class AbstractCaveGenerationStructurePiece extends StructurePiec
     protected final int height;
     protected final int radius;
     private static boolean replaceBiomesError;
+
+    // Plain reflection into LevelChunkSection's biomes container (was NeoForge ObfuscationReflectionHelper; 26.2
+    // runs on mojmap names on both loaders, so the vanilla name resolves directly). Wrapped to swallow the checked
+    // lookup so it can be used in a static context.
+    private static final Field BIOMES_FIELD = findField(LevelChunkSection.class, "biomes");
+
+    private static Field findField(Class<?> clazz, String name) {
+        try {
+            Field field = clazz.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Alex's Caves field lookup failed: " + name, e);
+        }
+    }
 
     public AbstractCaveGenerationStructurePiece(StructurePieceType pieceType, BlockPos chunkCorner, BlockPos holeCenter, int height, int radius) {
         this(pieceType, chunkCorner, holeCenter, height, radius, chunkCorner.getY() - 2, chunkCorner.getY() + 16);
@@ -94,9 +108,7 @@ public abstract class AbstractCaveGenerationStructurePiece extends StructurePiec
                                 }
                             }
                             try {
-                                Field biomesField = ObfuscationReflectionHelper.findField(LevelChunkSection.class, "biomes");
-                                biomesField.setAccessible(true);
-                                biomesField.set(section, container);
+                                BIOMES_FIELD.set(section, container);
                             } catch (Exception e) {
                                 throw new RuntimeException(e);
                             }
