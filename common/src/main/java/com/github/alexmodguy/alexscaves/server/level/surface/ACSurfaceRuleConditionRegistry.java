@@ -15,7 +15,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.SurfaceRules;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -37,19 +36,31 @@ public class ACSurfaceRuleConditionRegistry {
         return new BiomeKeyConditionSource(List.of(biomes));
     }
 
-    private static final Field CONTEXT_BLOCK_X = makeAccessible(ObfuscationReflectionHelper.findField(SurfaceRules.Context.class, "blockX"));
-    private static final Field CONTEXT_BLOCK_Y = makeAccessible(ObfuscationReflectionHelper.findField(SurfaceRules.Context.class, "blockY"));
-    private static final Field CONTEXT_BLOCK_Z = makeAccessible(ObfuscationReflectionHelper.findField(SurfaceRules.Context.class, "blockZ"));
-    private static final Method CONTEXT_GET_BIOME = makeAccessible(ObfuscationReflectionHelper.findMethod(SurfaceRules.Context.class, "getBiome"));
+    private static final Field CONTEXT_BLOCK_X = findField("blockX");
+    private static final Field CONTEXT_BLOCK_Y = findField("blockY");
+    private static final Field CONTEXT_BLOCK_Z = findField("blockZ");
+    private static final Method CONTEXT_GET_BIOME = findMethod("getBiome");
 
-    private static Field makeAccessible(Field field) {
-        field.setAccessible(true);
-        return field;
+    // Plain reflection into SurfaceRules.Context internals (was NeoForge ObfuscationReflectionHelper; 26.2 runs on
+    // mojmap names on both loaders, so the vanilla names resolve directly). Wrapped to swallow the checked lookups.
+    private static Field findField(String name) {
+        try {
+            Field field = SurfaceRules.Context.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Alex's Caves surface-rule field lookup failed: " + name, e);
+        }
     }
 
-    private static Method makeAccessible(Method method) {
-        method.setAccessible(true);
-        return method;
+    private static Method findMethod(String name) {
+        try {
+            Method method = SurfaceRules.Context.class.getDeclaredMethod(name);
+            method.setAccessible(true);
+            return method;
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException("Alex's Caves surface-rule method lookup failed: " + name, e);
+        }
     }
 
     @SuppressWarnings("unchecked")

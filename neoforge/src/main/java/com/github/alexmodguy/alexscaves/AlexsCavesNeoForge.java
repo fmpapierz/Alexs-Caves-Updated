@@ -107,8 +107,9 @@ public class AlexsCavesNeoForge {
                 ACSoundRegistry.DEF_REG, ACStructureRegistry.DEF_REG, ACStructurePieceRegistry.DEF_REG,
                 ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
-                ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG);
-        ACDataComponentRegistry.init(modEventBus);
+                ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
+                ACDataComponentRegistry.DEF_REG);
+        ACDataComponentRegistry.init();
         ACPotPatternRegistry.init();
         this.modEventBus = modEventBus;
         AlexsCaves.PROXY.commonInit(modEventBus);
