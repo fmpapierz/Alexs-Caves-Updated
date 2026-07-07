@@ -45,21 +45,6 @@ public class ACEffectRegistry {
     public static final RegistryObject<Potion, Potion> LONG_SUGAR_RUSH_POTION = POTION_DEF_REG.register("long_sugar_rush", () -> new Potion("sugar_rush", new MobEffectInstance(SUGAR_RUSH, 3600)));
 
 
-    public static void registerBrewingRecipes(net.neoforged.neoforge.event.brewing.RegisterBrewingRecipesEvent event) {
-        var builder = event.getBuilder();
-        builder.addMix(Potions.AWKWARD, ACItemRegistry.FERROUSLIME_BALL.get(), MAGNETIZING_POTION.asHolder());
-        builder.addMix(MAGNETIZING_POTION.asHolder(), Items.REDSTONE, LONG_MAGNETIZING_POTION.asHolder());
-        builder.addMix(Potions.AWKWARD, ACItemRegistry.LANTERNFISH.get(), DEEPSIGHT_POTION.asHolder());
-        builder.addMix(DEEPSIGHT_POTION.asHolder(), Items.REDSTONE, LONG_DEEPSIGHT_POTION.asHolder());
-        builder.addMix(Potions.AWKWARD, ACItemRegistry.BIOLUMINESSCENCE.get(), GLOWING_POTION.asHolder());
-        builder.addMix(GLOWING_POTION.asHolder(), Items.REDSTONE, LONG_GLOWING_POTION.asHolder());
-        builder.addMix(Potions.AWKWARD, ACItemRegistry.CORRODENT_TEETH.get(), HASTE_POTION.asHolder());
-        builder.addMix(HASTE_POTION.asHolder(), Items.REDSTONE, LONG_HASTE_POTION.asHolder());
-        builder.addMix(HASTE_POTION.asHolder(), Items.GLOWSTONE_DUST, STRONG_HASTE_POTION.asHolder());
-        builder.addMix(Potions.STRONG_SWIFTNESS, ACItemRegistry.SWEET_TOOTH.get(), SUGAR_RUSH_POTION.asHolder());
-        builder.addMix(SUGAR_RUSH_POTION.asHolder(), Items.REDSTONE, LONG_SUGAR_RUSH_POTION.asHolder());
-    }
-
     public static void setup() {
         // Brewing recipes are now registered via RegisterBrewingRecipesEvent
     }
