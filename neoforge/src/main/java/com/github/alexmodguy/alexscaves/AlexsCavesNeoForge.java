@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.config.ACClientConfig;
 import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
+import com.github.alexmodguy.alexscaves.neoforge.config.NeoForgeConfigBuilder;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRegistry;
@@ -11,31 +12,24 @@ import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.block.poi.ACPOIRegistry;
 import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
-import com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACFrogRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.util.ACAttachmentRegistry;
 import com.github.alexmodguy.alexscaves.server.event.CommonEvents;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
-import com.github.alexmodguy.alexscaves.server.item.ACArmorMaterial;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.carver.ACCarverRegistry;
 import com.github.alexmodguy.alexscaves.server.level.feature.ACFeatureRegistry;
-import com.github.alexmodguy.alexscaves.server.level.storage.ACWorldData;
 import com.github.alexmodguy.alexscaves.server.level.structure.ACStructureRegistry;
 import com.github.alexmodguy.alexscaves.server.level.structure.piece.ACStructurePieceRegistry;
 import com.github.alexmodguy.alexscaves.server.level.structure.processor.ACStructureProcessorRegistry;
 import com.github.alexmodguy.alexscaves.server.level.surface.ACSurfaceRuleConditionRegistry;
 import com.github.alexmodguy.alexscaves.server.level.surface.ACSurfaceRules;
-import com.github.alexmodguy.alexscaves.server.message.*;
 import com.github.alexmodguy.alexscaves.server.misc.*;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.server.recipe.ACRecipeRegistry;
-import com.github.alexmodguy.alexscaves.server.message.UpdateMagneticDataMessage;
-import com.mojang.logging.LogUtils;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -45,7 +39,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -54,48 +47,34 @@ import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
-import org.apache.commons.lang3.tuple.Pair;
-import org.slf4j.Logger;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
+/**
+ * NeoForge entrypoint. Populates the loader-agnostic {@link AlexsCaves} statics (proxy, config) and performs all
+ * NeoForge-specific wiring: config-spec registration, mod-bus event listeners, deferred-registry flushing, network
+ * payloads, ticket controllers and layer definitions. Shared constants/helpers live on {@link AlexsCaves}.
+ */
 @Mod(AlexsCaves.MODID)
-public class AlexsCaves {
-    public static final String MODID = "alexscaves";
-    public static final Logger LOGGER = LogUtils.getLogger();
-    public static final String VERSION = "1.0.0";
-    public static CommonProxy PROXY;
-    private IEventBus modEventBus; // Store for client setup
+public class AlexsCavesNeoForge {
 
-    public static final com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController TICKET_CONTROLLER =
-            com.github.alexmodguy.alexscaves.platform.ChunkLoading.createController(
-                    Identifier.fromNamespaceAndPath(MODID, "default"), true);
-
-    public static final ACServerConfig COMMON_CONFIG;
     private static final ModConfigSpec COMMON_CONFIG_SPEC;
-    public static final ACClientConfig CLIENT_CONFIG;
     private static final ModConfigSpec CLIENT_CONFIG_SPEC;
-    public static final List<String> MOD_GENERATION_CONFLICTS = new ArrayList<>();
+    private IEventBus modEventBus;
 
     static {
-        final Pair<ACServerConfig, ModConfigSpec> serverPair = new ModConfigSpec.Builder()
-                .configure(ACServerConfig::new);
-        COMMON_CONFIG = serverPair.getLeft();
-        COMMON_CONFIG_SPEC = serverPair.getRight();
-        final Pair<ACClientConfig, ModConfigSpec> clientPair = new ModConfigSpec.Builder()
-                .configure(ACClientConfig::new);
-        CLIENT_CONFIG = clientPair.getLeft();
-        CLIENT_CONFIG_SPEC = clientPair.getRight();
-        // Initialize proxy based on dist
-        PROXY = FMLEnvironment.getDist().isClient() ? new ClientProxy() : new CommonProxy();
+        final ModConfigSpec.Builder serverBuilder = new ModConfigSpec.Builder();
+        AlexsCaves.COMMON_CONFIG = new ACServerConfig(new NeoForgeConfigBuilder(serverBuilder));
+        COMMON_CONFIG_SPEC = serverBuilder.build();
+        final ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
+        AlexsCaves.CLIENT_CONFIG = new ACClientConfig(new NeoForgeConfigBuilder(clientBuilder));
+        CLIENT_CONFIG_SPEC = clientBuilder.build();
+        AlexsCaves.PROXY = FMLEnvironment.getDist().isClient() ? new ClientProxy() : new CommonProxy();
     }
 
-    public AlexsCaves(IEventBus modEventBus, ModContainer modContainer) {
-        LOGGER.info("Alex's Caves booting on platform {} ({} environment)",
+    public AlexsCavesNeoForge(IEventBus modEventBus, ModContainer modContainer) {
+        AlexsCaves.LOGGER.info("Alex's Caves booting on platform {} ({} environment)",
                 com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.getPlatformName(),
                 com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.getEnvironmentName());
         modContainer.registerConfig(ModConfig.Type.COMMON, COMMON_CONFIG_SPEC, "alexscaves-general.toml");
@@ -111,20 +90,15 @@ public class AlexsCaves {
         NeoForge.EVENT_BUS.register(new CommonEvents());
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(ACEffectRegistry::registerBrewingRecipes);
-        // 26.2: ArmorMaterial is no longer a registered registry entry; ACArmorMaterial builds
-        // direct Holders in its constructor, so there is nothing to register on the mod bus.
-        //
-        // Registries still backed by NeoForge-only registries (FluidType, EntityDataSerializer, GLM
-        // serializers, AttachmentType) keep their explicit DeferredRegister wiring for now.
         ACEntityDataRegistry.DEF_REG.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_TYPE_DEF_REG.register(modEventBus);
         ACFluidRegistry.FLUID_DEF_REG.register(modEventBus);
         ACLootTableRegistry.GLOBAL_LOOT_MODIFIER_DEF_REG.register(modEventBus);
         ACLootTableRegistry.LOOT_FUNCTION_DEF_REG.register(modEventBus);
-        // All vanilla-registry-backed registries were converted to the loader-agnostic
-        // RegistrationProvider (Phase F). NeoForgeRegistration registers their DeferredRegisters to the
-        // mod bus; passing each provider here forces its registry class to initialise before we flush.
+        // All vanilla-registry-backed registries were converted to the loader-agnostic RegistrationProvider.
+        // NeoForgeRegistration registers their DeferredRegisters to the mod bus; passing each provider here forces
+        // its registry class to initialise before we flush.
         com.github.alexmodguy.alexscaves.neoforge.registration.NeoForgeRegistration.finishRegistration(
                 modEventBus,
                 ACBlockRegistry.DEF_REG, ACBlockEntityRegistry.DEF_REG, ACItemRegistry.DEF_REG,
@@ -135,9 +109,9 @@ public class AlexsCaves {
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
                 ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG);
         ACDataComponentRegistry.init(modEventBus);
-        ACPotPatternRegistry.init(); // Pot patterns are now data-driven in 1.21
-        this.modEventBus = modEventBus; // Store for later use
-        PROXY.commonInit(modEventBus);
+        ACPotPatternRegistry.init();
+        this.modEventBus = modEventBus;
+        AlexsCaves.PROXY.commonInit(modEventBus);
         ACBiomeRegistry.init();
     }
 
@@ -150,55 +124,27 @@ public class AlexsCaves {
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar(MODID).versioned(VERSION).optional();
-        // Loader-agnostic payload list (Phase F); NeoForge adapts its PayloadRegistrar via the platform abstraction.
+        final PayloadRegistrar registrar = event.registrar(AlexsCaves.MODID).versioned(AlexsCaves.VERSION).optional();
         com.github.alexmodguy.alexscaves.server.message.ACNetworkPayloads.register(
                 new com.github.alexmodguy.alexscaves.neoforge.network.NeoForgePayloadRegistrar(registrar));
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        PROXY.initPathfinding();
+        AlexsCaves.PROXY.initPathfinding();
         event.enqueueWork(() -> {
             ACSurfaceRules.setup();
             ACPlayerCapes.setup();
             ACEffectRegistry.setup();
             ACBlockRegistry.setup();
             ACItemRegistry.setup();
-            // ACPotPatternRegistry.expandVanillaDefinitions(); // Pot patterns are now data-driven in 1.21
             ACBlockEntityRegistry.expandVanillaDefinitions();
-            // Debug: verify POI registration
-            verifyPoiRegistration();
         });
         readModIncompatibilities();
     }
 
-    private void verifyPoiRegistration() {
-        try {
-            var attractingMagnets = com.github.alexmodguy.alexscaves.server.block.poi.ACPOIRegistry.ATTRACTING_MAGNETS.get();
-            var repellingMagnets = com.github.alexmodguy.alexscaves.server.block.poi.ACPOIRegistry.REPELLING_MAGNETS.get();
-            LOGGER.info("POI Verification - Attracting Magnets: {} states registered", attractingMagnets.matchingStates().size());
-            LOGGER.info("POI Verification - Repelling Magnets: {} states registered", repellingMagnets.matchingStates().size());
-            
-            // Verify that PoiTypes.hasPoi returns true for our blocks
-            var scarletNode = com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry.SCARLET_NEODYMIUM_NODE.get().defaultBlockState();
-            var azureNode = com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry.AZURE_NEODYMIUM_NODE.get().defaultBlockState();
-            boolean scarletHasPoi = net.minecraft.world.entity.ai.village.poi.PoiTypes.hasPoi(scarletNode);
-            boolean azureHasPoi = net.minecraft.world.entity.ai.village.poi.PoiTypes.hasPoi(azureNode);
-            LOGGER.info("POI Verification - Scarlet Node hasPoi: {}, Azure Node hasPoi: {}", scarletHasPoi, azureHasPoi);
-            
-            if (!scarletHasPoi || !azureHasPoi) {
-                LOGGER.error("POI registration failed! Neodymium blocks are not registered as POI types!");
-            }
-        } catch (Exception e) {
-            LOGGER.error("Failed to verify POI registration", e);
-        }
-    }
-
     private void registerTicketControllers(RegisterTicketControllersEvent event) {
-        // Loader-agnostic controllers (Phase F); NeoForge registers the collected TicketControllers.
-        // The varargs force class-init of the owning classes so their controllers exist before we flush.
         com.github.alexmodguy.alexscaves.neoforge.chunk.NeoForgeChunkLoadingService.registerAll(event,
-                TICKET_CONTROLLER,
+                AlexsCaves.TICKET_CONTROLLER,
                 com.github.alexmodguy.alexscaves.server.entity.item.NuclearExplosionEntity.TICKET_CONTROLLER,
                 com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity.TICKET_CONTROLLER,
                 com.github.alexmodguy.alexscaves.server.item.OccultGemItem.TICKET_CONTROLLER,
@@ -206,27 +152,12 @@ public class AlexsCaves {
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
-        event.enqueueWork(() -> PROXY.clientInit(this.modEventBus));
-    }
-
-    public static <MSG extends CustomPacketPayload> void sendMSGToServer(MSG message) {
-        // 26.2: serverbound payloads moved to ClientPacketDistributor (client-only call site).
-        com.github.alexmodguy.alexscaves.platform.Network.sendToServer(message);
-    }
-
-    public static <MSG extends CustomPacketPayload> void sendMSGToAll(MSG message) {
-        for (ServerPlayer player : ServerLifecycleHooks.getCurrentServer().getPlayerList().getPlayers()) {
-            sendNonLocal(message, player);
-        }
+        event.enqueueWork(() -> AlexsCaves.PROXY.clientInit(this.modEventBus));
     }
 
     private void loadComplete(FMLLoadCompleteEvent event) {
         event.enqueueWork(ACFluidRegistry::postInit);
         event.enqueueWork(ACLoadedMods::afterAllModsLoaded);
-    }
-
-    public static <MSG extends CustomPacketPayload> void sendNonLocal(MSG msg, ServerPlayer player) {
-        com.github.alexmodguy.alexscaves.platform.Network.sendToPlayer(player, msg);
     }
 
     private void registerLayerDefinitions(final EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -241,14 +172,13 @@ public class AlexsCaves {
             try {
                 String line;
                 while ((line = urlContents.readLine()) != null) {
-                    MOD_GENERATION_CONFLICTS.add(line);
+                    AlexsCaves.MOD_GENERATION_CONFLICTS.add(line);
                 }
             } catch (IOException e) {
-                LOGGER.warn("Failed to load mod conflicts");
+                AlexsCaves.LOGGER.warn("Failed to load mod conflicts");
             }
         } else {
-            LOGGER.warn("Failed to load mod conflicts");
+            AlexsCaves.LOGGER.warn("Failed to load mod conflicts");
         }
     }
-
 }

@@ -162,7 +162,8 @@ public class ClientProxy extends CommonProxy {
 
     @SuppressWarnings("removal")
     @Override
-    public void commonInit(IEventBus modEventBus) {
+    public void commonInit(Object modEventBus0) {
+        IEventBus modEventBus = (IEventBus) modEventBus0;
         modEventBus.addListener(this::setupParticles);
         modEventBus.addListener(this::registerKeybinds);
         modEventBus.addListener(this::onItemColors);
@@ -195,7 +196,8 @@ public class ClientProxy extends CommonProxy {
 
     @SuppressWarnings("removal")
     @Override
-    public void clientInit(IEventBus modEventBus) {
+    public void clientInit(Object modEventBus0) {
+        IEventBus modEventBus = (IEventBus) modEventBus0;
         NeoForge.EVENT_BUS.register(new ClientEvents());
         modEventBus.addListener(ClientLayerRegistry::addLayers);
         modEventBus.addListener(this::bakeModels);
