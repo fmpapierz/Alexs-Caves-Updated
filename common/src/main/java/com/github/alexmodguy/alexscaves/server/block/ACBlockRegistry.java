@@ -4,7 +4,6 @@ import com.github.alexmodguy.alexscaves.platform.services.RegistrationProvider;
 import com.github.alexmodguy.alexscaves.platform.services.RegistryObject;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.client.model.ConversionCrucibleModel;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.block.grower.AncientTreeGrower;
 import com.github.alexmodguy.alexscaves.server.block.grower.LicorootGrower;

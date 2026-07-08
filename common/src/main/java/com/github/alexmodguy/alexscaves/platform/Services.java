@@ -1,7 +1,9 @@
 package com.github.alexmodguy.alexscaves.platform;
 
 import com.github.alexmodguy.alexscaves.platform.services.IChunkLoadingService;
+import com.github.alexmodguy.alexscaves.platform.services.IEventHooks;
 import com.github.alexmodguy.alexscaves.platform.services.IItemAbilityService;
+import com.github.alexmodguy.alexscaves.platform.services.IMagneticDataService;
 import com.github.alexmodguy.alexscaves.platform.services.INetworkService;
 import com.github.alexmodguy.alexscaves.platform.services.IPlatformHelper;
 import com.github.alexmodguy.alexscaves.platform.services.IRegistrationFactory;
@@ -22,6 +24,8 @@ public final class Services {
     public static final INetworkService NETWORK = load(INetworkService.class);
     public static final IChunkLoadingService CHUNK_LOADING = load(IChunkLoadingService.class);
     public static final IItemAbilityService ITEM_ABILITY = load(IItemAbilityService.class);
+    public static final IMagneticDataService MAGNETIC_DATA = load(IMagneticDataService.class);
+    public static final IEventHooks EVENT_HOOKS = load(IEventHooks.class);
 
     private Services() {
     }

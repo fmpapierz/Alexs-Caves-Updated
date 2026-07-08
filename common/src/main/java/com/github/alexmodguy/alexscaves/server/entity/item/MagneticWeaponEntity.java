@@ -206,7 +206,7 @@ public class MagneticWeaponEntity extends Entity {
                             var enchRegistry = level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                             // In 1.21 NeoForge: getExpDrop(Level, BlockPos, BlockEntity, Entity breaker, ItemStack tool)
                             int exp = miningState.getExpDrop(level(), miningBlock, level().getBlockEntity(miningBlock), player, itemStack);
-                            net.neoforged.neoforge.event.EventHooks.onPlayerDestroyItem(player, itemStack, InteractionHand.MAIN_HAND);
+                            com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onPlayerDestroyItem(player, itemStack, InteractionHand.MAIN_HAND);
                             boolean flag;
                             if (miningState.getBlock() instanceof ShulkerBoxBlock) {
                                 flag = level().destroyBlock(miningBlock, true);
@@ -331,9 +331,8 @@ public class MagneticWeaponEntity extends Entity {
         }
 
         // Use NeoForge event to allow mods to modify break speed
-        var event = new net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed(player, state, f, pos);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event);
-        f = event.isCanceled() ? -1 : event.getNewSpeed();
+        var event = com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.getBreakSpeed(player, state, f, pos);
+        f = event.canceled() ? -1 : event.newSpeed();
         return f;
     }
 

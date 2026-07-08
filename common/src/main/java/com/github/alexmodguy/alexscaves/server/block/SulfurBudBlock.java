@@ -118,7 +118,7 @@ public class SulfurBudBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     public boolean canPlaceLiquid(@Nullable net.minecraft.world.entity.LivingEntity user, BlockGetter getter, BlockPos blockPos, BlockState blockState, Fluid fluid) {
-        return fluid == Fluids.WATER || fluid.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+        return fluid == Fluids.WATER || ACFluidRegistry.isAcid(fluid);
     }
 
     public boolean placeLiquid(LevelAccessor levelAccessor, BlockPos pos, BlockState blockState, FluidState fluidState) {
@@ -127,7 +127,7 @@ public class SulfurBudBlock extends Block implements SimpleWaterloggedBlock {
             if (!levelAccessor.isClientSide()) {
                 if (fluidState.getType() == Fluids.WATER) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 1), 3);
-                } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {
+                } else if (ACFluidRegistry.isAcid(fluidState)) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 2), 3);
                 }
                 levelAccessor.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(levelAccessor));
@@ -170,7 +170,7 @@ public class SulfurBudBlock extends Block implements SimpleWaterloggedBlock {
     public static int getLiquidType(FluidState fluidState) {
         if (fluidState.getType() == Fluids.WATER) {
             return 1;
-        } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get() && fluidState.isSource()) {
+        } else if (ACFluidRegistry.isAcid(fluidState) && fluidState.isSource()) {
             return 2;
         }
         return 0;

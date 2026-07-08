@@ -35,7 +35,9 @@
     "PotionUtilsMixin",
     "SeagrassFeatureMixin",
     "ShipwreckStructureMixin",
-    "SwampHutPieceMixin"
+    "SubmarineEntityMixin",
+    "SwampHutPieceMixin",
+    "TremorzillaEntityMixin"
   ],
   "client": [
     "client.LivingEntityRendererModelMixin",

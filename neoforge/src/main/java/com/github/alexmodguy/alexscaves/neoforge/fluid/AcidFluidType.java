@@ -1,4 +1,4 @@
-package com.github.alexmodguy.alexscaves.server.block.fluid;
+package com.github.alexmodguy.alexscaves.neoforge.fluid;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;

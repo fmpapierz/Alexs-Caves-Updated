@@ -162,7 +162,7 @@ public class TephraEntity extends Projectile {
     }
 
     private void explode() {
-        boolean canGrief = level() instanceof ServerLevel serverLevel && net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this);
+        boolean canGrief = level() instanceof ServerLevel serverLevel && com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.canEntityGrief(serverLevel, this);
         Explosion.BlockInteraction blockinteraction = canGrief ? (((ServerLevel) level()).getGameRules().get(GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY) : Explosion.BlockInteraction.KEEP;
         TephraExplosion explosion = new TephraExplosion(level(), this, this.getX(), this.getY(0.5), this.getZ(), 1.0F + getMaxScale(), blockinteraction);
         explosion.explode();

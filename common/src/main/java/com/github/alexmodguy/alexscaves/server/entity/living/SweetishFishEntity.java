@@ -122,7 +122,7 @@ public class SweetishFishEntity extends WaterAnimal implements Bucketable, HasGu
     }
 
     public static boolean checkSweetishFishSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
-        return spawnType == EntitySpawnReason.SPAWNER || !level.getFluidState(pos).isEmpty() && level.getFluidState(pos).getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get();
+        return spawnType == EntitySpawnReason.SPAWNER || !level.getFluidState(pos).isEmpty() && ACFluidRegistry.isPurpleSoda(level.getFluidState(pos));
     }
 
     @Override
@@ -152,7 +152,7 @@ public class SweetishFishEntity extends WaterAnimal implements Bucketable, HasGu
     }
 
     private boolean isInSoda() {
-        return this.level().getFluidState(this.blockPosition()).getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get();
+        return ACFluidRegistry.isPurpleSoda(this.level().getFluidState(this.blockPosition()));
     }
 
     protected void handleAirSupply(int prevAir) {
@@ -339,7 +339,7 @@ public class SweetishFishEntity extends WaterAnimal implements Bucketable, HasGu
 
         private boolean isLiquidAt(BlockPos pos) {
             FluidState state = SweetishFishEntity.this.level().getFluidState(pos);
-            return state.is(FluidTags.WATER) || state.getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get();
+            return state.is(FluidTags.WATER) || ACFluidRegistry.isPurpleSoda(state);
         }
 
         private BlockPos findMoveToPos() {

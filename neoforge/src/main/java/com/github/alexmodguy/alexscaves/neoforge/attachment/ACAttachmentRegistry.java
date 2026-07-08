@@ -1,6 +1,7 @@
-package com.github.alexmodguy.alexscaves.server.entity.util;
+package com.github.alexmodguy.alexscaves.neoforge.attachment;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityData;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;

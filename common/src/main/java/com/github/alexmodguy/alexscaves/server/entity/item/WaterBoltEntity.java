@@ -131,7 +131,7 @@ public class WaterBoltEntity extends Projectile {
         this.trailPositions[this.trailPointer] = trailAt;
 
         HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        if (hitresult.getType() != HitResult.Type.MISS && !net.neoforged.neoforge.event.EventHooks.onProjectileImpact(this, hitresult)) {
+        if (hitresult.getType() != HitResult.Type.MISS && !com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onProjectileImpact(this, hitresult)) {
             this.onHit(hitresult);
         }
         if (dieIn > 0) {

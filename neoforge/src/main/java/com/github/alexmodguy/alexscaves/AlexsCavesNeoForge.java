@@ -8,14 +8,13 @@ import com.github.alexmodguy.alexscaves.neoforge.config.NeoForgeConfigBuilder;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRegistry;
-import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.block.poi.ACPOIRegistry;
 import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACFrogRegistry;
-import com.github.alexmodguy.alexscaves.server.entity.util.ACAttachmentRegistry;
+import com.github.alexmodguy.alexscaves.neoforge.attachment.ACAttachmentRegistry;
 import com.github.alexmodguy.alexscaves.server.event.CommonEvents;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
@@ -94,8 +93,7 @@ public class AlexsCavesNeoForge {
         NeoForge.EVENT_BUS.addListener(com.github.alexmodguy.alexscaves.neoforge.brewing.NeoForgeBrewing::registerBrewingRecipes);
         ACEntityDataRegistry.init();
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
-        ACFluidRegistry.FLUID_TYPE_DEF_REG.register(modEventBus);
-        ACFluidRegistry.FLUID_DEF_REG.register(modEventBus);
+        com.github.alexmodguy.alexscaves.neoforge.fluid.NeoForgeFluids.register(modEventBus);
         com.github.alexmodguy.alexscaves.neoforge.loot.NeoForgeLootModifiers.register(modEventBus);
         // All vanilla-registry-backed registries were converted to the loader-agnostic RegistrationProvider.
         // NeoForgeRegistration registers their DeferredRegisters to the mod bus; passing each provider here forces
@@ -158,7 +156,7 @@ public class AlexsCavesNeoForge {
     }
 
     private void loadComplete(FMLLoadCompleteEvent event) {
-        event.enqueueWork(ACFluidRegistry::postInit);
+        event.enqueueWork(com.github.alexmodguy.alexscaves.neoforge.fluid.NeoForgeFluids::postInit);
         event.enqueueWork(ACLoadedMods::afterAllModsLoaded);
     }
 

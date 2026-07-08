@@ -221,7 +221,7 @@ public class VesperEntity extends Monster implements IAnimatedEntity, Underzealo
                 ForsakenEntity forsakenEntity = this.convertTo(ACEntityRegistry.FORSAKEN.get(), ConversionParams.single(this, true, false), forsaken -> {
                     this.playSound(ACSoundRegistry.FORSAKEN_SPAWN.get(), 8.0F, 1.0F);
                     forsaken.setAnimation(ForsakenEntity.ANIMATION_SUMMON);
-                    net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, forsaken);
+                    com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingConvert(this, forsaken);
                     forsaken.stopRiding();
                 });
             }

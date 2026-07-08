@@ -30,7 +30,7 @@ public class SulfurBlock extends Block {
     }
 
     private boolean isDrippingAcidAbove(Level level, BlockPos pos) {
-        if (level.getFluidState(pos).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {
+        if (ACFluidRegistry.isAcid(level.getFluidState(pos))) {
             return true;
         }
         while (level.getBlockState(pos).isAir() && pos.getY() < level.getMaxY()) {

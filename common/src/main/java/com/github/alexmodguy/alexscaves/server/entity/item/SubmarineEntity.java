@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.fluids.FluidType;
 
 import javax.annotation.Nullable;
 
@@ -343,12 +342,6 @@ public class SubmarineEntity extends Entity implements KeybindUsingMount {
     public void setDangerAlertTicks(int ticks) {
         this.entityData.set(DANGER_ALERT_TICKS, ticks);
     }
-
-    @Override
-    public boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
-        return type.supportsBoating(null);
-    }
-
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {

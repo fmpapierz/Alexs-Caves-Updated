@@ -66,7 +66,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
-import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -641,7 +640,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     public void aiStep() {
         super.aiStep();
         if (this.level() instanceof ServerLevel aiStepServerLevel) {
-            if (net.neoforged.neoforge.event.EventHooks.canEntityGrief(aiStepServerLevel, this) && blockBreakCounter <= 0) {
+            if (com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.canEntityGrief(aiStepServerLevel, this) && blockBreakCounter <= 0) {
                 this.breakBlocksInBoundingBox(0.1F);
                 blockBreakCounter = 10;
             }
@@ -873,11 +872,11 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public void knockbackTarget(Entity target, double strength, double x, double z, boolean ignoreResistance) {
-        net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingKnockBack(this, (float) strength, x, z);
-        if (event.isCanceled()) return;
-        strength = event.getStrength();
-        x = event.getRatioX();
-        z = event.getRatioZ();
+        com.github.alexmodguy.alexscaves.platform.services.IEventHooks.LivingKnockBack event = com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingKnockBack(this, (float) strength, x, z);
+        if (event.canceled()) return;
+        strength = event.strength();
+        x = event.ratioX();
+        z = event.ratioZ();
         if (!ignoreResistance) {
             strength *= 1.0D - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         }
@@ -890,7 +889,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksAround(Vec3 center, float radius, boolean square, boolean triggerExplosions, float dropChance) {
-        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this)) {
+        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.canEntityGrief(serverLevel, this)) {
             return false;
         }
         boolean flag = false;
@@ -918,7 +917,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     public boolean breakBlocksInBoundingBox(float dropChance) {
-        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !net.neoforged.neoforge.event.EventHooks.canEntityGrief(serverLevel, this)) {
+        if (this.isBaby() || !(this.level() instanceof ServerLevel serverLevel) || !com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.canEntityGrief(serverLevel, this)) {
             return false;
         }
         boolean flag = false;
@@ -1202,12 +1201,6 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     public int getTameAttempts() {
         return this.entityData.get(TAME_ATTEMPTS);
     }
-
-    @Override
-    public boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
-        return true;
-    }
-
     protected float getBlockSpeedFactor() {
         return this.isTremorzillaSwimming() ? 1.0F : super.getBlockSpeedFactor();
     }

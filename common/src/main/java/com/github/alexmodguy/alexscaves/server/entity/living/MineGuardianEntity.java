@@ -199,7 +199,7 @@ public class MineGuardianEntity extends Monster {
         if (this.isExploding()) {
             if (explodeProgress >= 10.0F) {
                 this.remove(RemovalReason.KILLED);
-                boolean canGrief = level() instanceof ServerLevel sl && net.neoforged.neoforge.event.EventHooks.canEntityGrief(sl, this);
+                boolean canGrief = level() instanceof ServerLevel sl && com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.canEntityGrief(sl, this);
                 Explosion.BlockInteraction blockinteraction = canGrief ? (level() instanceof ServerLevel sl2 && sl2.getGameRules().get(GameRules.MOB_EXPLOSION_DROP_DECAY) ? Explosion.BlockInteraction.DESTROY_WITH_DECAY : Explosion.BlockInteraction.DESTROY) : Explosion.BlockInteraction.KEEP;
                 MineExplosion explosion = new MineExplosion(level(), this, this.getX(), this.getY(0.5), this.getZ(), 5.0F, this.isInWater(), blockinteraction);
                 explosion.explode();

@@ -582,7 +582,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         this.dropExperience(serverLevel, damageSource.getEntity());
 
         Collection<ItemEntity> drops = captureDrops(null);
-        if (!net.neoforged.neoforge.common.CommonHooks.onLivingDrops(this, damageSource, drops, lastHurtByPlayerMemoryTime > 0)){
+        if (!com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingDrops(this, damageSource, drops, lastHurtByPlayerMemoryTime > 0)){
             drops.forEach(e -> dropItemAtSurface(e));
         }
     }

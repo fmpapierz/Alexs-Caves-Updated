@@ -164,7 +164,7 @@ public class GloomothEntity extends PathfinderMob implements UnderzealotSacrific
                 WatcherEntity watcherEntity = this.convertTo(ACEntityRegistry.WATCHER.get(), net.minecraft.world.entity.ConversionParams.single(this, true, true), mob -> {});
                 this.playSound(ACSoundRegistry.WATCHER_SPAWN.get(), 8.0F, 1.0F);
                 if (watcherEntity != null) {
-                    net.neoforged.neoforge.event.EventHooks.onLivingConvert(this, watcherEntity);
+                    com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingConvert(this, watcherEntity);
                     watcherEntity.stopRiding();
                 }
             }

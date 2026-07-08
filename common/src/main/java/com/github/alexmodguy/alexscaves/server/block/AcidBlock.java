@@ -31,7 +31,7 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import java.util.function.Supplier;
 
 import java.util.Map;
 
@@ -39,7 +39,7 @@ public class AcidBlock extends LiquidBlock {
 
     private static Map<Block, Block> CORRODES_INTERACTIONS;
 
-    public AcidBlock(DeferredHolder<Fluid, FlowingFluid> flowingFluid, BlockBehaviour.Properties properties) {
+    public AcidBlock(Supplier<FlowingFluid> flowingFluid, BlockBehaviour.Properties properties) {
         super(flowingFluid.get(), properties);
     }
 

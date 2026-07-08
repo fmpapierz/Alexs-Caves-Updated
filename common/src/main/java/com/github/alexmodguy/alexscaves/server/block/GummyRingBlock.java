@@ -119,7 +119,7 @@ public class GummyRingBlock extends DirectionalBlock implements BucketPickup, Li
     private int getLiquidType(FluidState fluidState) {
         if (fluidState.getType() == Fluids.WATER) {
             return 1;
-        } else if (fluidState.getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get() && fluidState.isSource()) {
+        } else if (ACFluidRegistry.isPurpleSoda(fluidState) && fluidState.isSource()) {
             return 2;
         }
         return 0;
@@ -141,7 +141,7 @@ public class GummyRingBlock extends DirectionalBlock implements BucketPickup, Li
 
     @Override
     public boolean canPlaceLiquid(LivingEntity player, BlockGetter getter, BlockPos blockPos, BlockState blockState, Fluid fluid) {
-        return fluid == Fluids.WATER || fluid.getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get();
+        return fluid == Fluids.WATER || ACFluidRegistry.isPurpleSoda(fluid);
     }
 
     public boolean placeLiquid(LevelAccessor levelAccessor, BlockPos pos, BlockState blockState, FluidState fluidState) {
@@ -150,7 +150,7 @@ public class GummyRingBlock extends DirectionalBlock implements BucketPickup, Li
             if (!levelAccessor.isClientSide()) {
                 if (fluidState.getType() == Fluids.WATER) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 1), 3);
-                } else if (fluidState.getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get()) {
+                } else if (ACFluidRegistry.isPurpleSoda(fluidState)) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 2), 3);
                 }
                 levelAccessor.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(levelAccessor));

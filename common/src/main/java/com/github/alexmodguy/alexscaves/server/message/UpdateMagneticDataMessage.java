@@ -1,7 +1,6 @@
 package com.github.alexmodguy.alexscaves.server.message;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.server.entity.util.ACAttachmentRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityData;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
@@ -71,7 +70,7 @@ public class UpdateMagneticDataMessage implements CustomPacketPayload {
         if (player != null) {
             Entity entity = player.level().getEntity(message.entityId);
             if (entity != null) {
-                MagneticEntityData data = entity.getData(ACAttachmentRegistry.MAGNETIC_DATA);
+                MagneticEntityData data = com.github.alexmodguy.alexscaves.platform.Services.MAGNETIC_DATA.get(entity);
                 data.setDeltaX(message.deltaX);
                 data.setDeltaY(message.deltaY);
                 data.setDeltaZ(message.deltaZ);

@@ -643,10 +643,10 @@ public class CandicornEntity extends TamableAnimal implements KeybindUsingMount,
 
     @Override
     public boolean causeFallDamage(double f1, float f2, DamageSource damageSource) {
-        net.neoforged.neoforge.event.entity.living.LivingFallEvent event = net.neoforged.neoforge.common.CommonHooks.onLivingFall(this, f1, f2);
-        if (event.isCanceled()) return false;
-        f1 = event.getDistance();
-        f2 = event.getDamageMultiplier();
+        com.github.alexmodguy.alexscaves.platform.services.IEventHooks.LivingFall event = com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingFall(this, f1, f2);
+        if (event.canceled()) return false;
+        f1 = event.distance();
+        f2 = event.damageMultiplier();
 
         boolean flag = causeInternalFallDamage(f1, f2, damageSource);
         int i = this.calculateFallDamage(f1, f2);

@@ -54,9 +54,9 @@ public class AncientSaplingBlock extends SaplingBlock {
             return false;
         }
 
-        var event = net.neoforged.neoforge.event.EventHooks.fireBlockGrowFeature(level, random, pos, holder);
-        holder = event.getFeature();
-        if (event.isCanceled()) {
+        var event = com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onBlockGrowFeature(level, random, pos, holder);
+        holder = event.feature();
+        if (event.canceled()) {
             return false;
         }
 

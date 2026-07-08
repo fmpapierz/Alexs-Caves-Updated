@@ -1,6 +1,6 @@
 package com.github.alexmodguy.alexscaves.mixin;
 
-import com.github.alexmodguy.alexscaves.server.entity.util.ACAttachmentRegistry;
+import com.github.alexmodguy.alexscaves.neoforge.attachment.ACAttachmentRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityData;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagnetUtil;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityAccessor;

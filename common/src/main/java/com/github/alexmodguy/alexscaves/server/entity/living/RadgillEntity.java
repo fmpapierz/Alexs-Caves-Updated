@@ -144,7 +144,7 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
     }
 
     public static boolean checkRadgillSpawnRules(EntityType<? extends LivingEntity> type, ServerLevelAccessor level, EntitySpawnReason spawnType, BlockPos pos, RandomSource randomSource) {
-        return spawnType == EntitySpawnReason.SPAWNER || !level.getFluidState(pos).isEmpty() && level.getFluidState(pos).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+        return spawnType == EntitySpawnReason.SPAWNER || !level.getFluidState(pos).isEmpty() && ACFluidRegistry.isAcid(level.getFluidState(pos));
     }
 
     @Override
@@ -197,8 +197,8 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
     }
 
     private boolean isInAcid() {
-        return this.level().getFluidState(this.blockPosition()).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()
-                || this.level().getFluidState(BlockPos.containing(this.getX(), this.getEyeY(), this.getZ())).getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+        return ACFluidRegistry.isAcid(this.level().getFluidState(this.blockPosition()))
+                || ACFluidRegistry.isAcid(this.level().getFluidState(BlockPos.containing(this.getX(), this.getEyeY(), this.getZ())));
     }
 
     public void calculateEntityAnimation(boolean flying) {
@@ -290,7 +290,7 @@ public class RadgillEntity extends WaterAnimal implements Bucketable {
 
         private boolean isLiquidAt(BlockPos pos) {
             FluidState state = RadgillEntity.this.level().getFluidState(pos);
-            return state.is(FluidTags.WATER) || state.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+            return state.is(FluidTags.WATER) || ACFluidRegistry.isAcid(state);
         }
 
         private BlockPos findMoveToPos(boolean jump) {

@@ -26,7 +26,7 @@ public class FloatingGummyRingFeature extends Feature<NoneFeatureConfiguration> 
         boolean aboveSoda = false;
         BlockPos.MutableBlockPos scanPos = new BlockPos.MutableBlockPos();
         for (scanPos.set(context.origin()); scanPos.getY() > worldgenlevel.getMinY(); scanPos.move(0, -1, 0)) {
-            if (worldgenlevel.getFluidState(scanPos).getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get()) {
+            if (ACFluidRegistry.isPurpleSoda(worldgenlevel.getFluidState(scanPos))) {
                 aboveSoda = true;
                 break;
             }
@@ -34,7 +34,7 @@ public class FloatingGummyRingFeature extends Feature<NoneFeatureConfiguration> 
         if (aboveSoda) {
             boolean sunk = randomsource.nextBoolean();
             if(sunk){
-                while(scanPos.getY() > worldgenlevel.getMinY() && worldgenlevel.getFluidState(scanPos).getFluidType() == ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get()){
+                while(scanPos.getY() > worldgenlevel.getMinY() && ACFluidRegistry.isPurpleSoda(worldgenlevel.getFluidState(scanPos))){
                     scanPos.move(0, -1, 0);
                 }
             }

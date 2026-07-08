@@ -23,11 +23,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import java.util.function.Supplier;
 
 public class PurpleSodaBlock extends LiquidBlock {
 
-    public PurpleSodaBlock(DeferredHolder<Fluid, FlowingFluid> flowingFluid, BlockBehaviour.Properties properties) {
+    public PurpleSodaBlock(Supplier<FlowingFluid> flowingFluid, BlockBehaviour.Properties properties) {
         super(flowingFluid.get(), properties);
     }
 

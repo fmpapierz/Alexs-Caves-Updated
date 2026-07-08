@@ -87,7 +87,7 @@ public class MetalScaffoldingBlock extends Block implements BucketPickup, Liquid
     private int getLiquidType(FluidState fluidState) {
         if (fluidState.getType() == Fluids.WATER) {
             return 1;
-        } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get() && fluidState.isSource()) {
+        } else if (ACFluidRegistry.isAcid(fluidState) && fluidState.isSource()) {
             return 2;
         }
         return 0;
@@ -185,7 +185,7 @@ public class MetalScaffoldingBlock extends Block implements BucketPickup, Liquid
 
     @Override
     public boolean canPlaceLiquid(LivingEntity player, BlockGetter getter, BlockPos blockPos, BlockState blockState, Fluid fluid) {
-        return fluid == Fluids.WATER || fluid.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get();
+        return fluid == Fluids.WATER || ACFluidRegistry.isAcid(fluid);
     }
 
     public boolean placeLiquid(LevelAccessor levelAccessor, BlockPos pos, BlockState blockState, FluidState fluidState) {
@@ -194,7 +194,7 @@ public class MetalScaffoldingBlock extends Block implements BucketPickup, Liquid
             if (!levelAccessor.isClientSide()) {
                 if (fluidState.getType() == Fluids.WATER) {
                     levelAccessor.setBlock(pos, blockState.setValue(LIQUID_LOGGED, 1), 3);
-                } else if (fluidState.getFluidType() == ACFluidRegistry.ACID_FLUID_TYPE.get()) {
+                } else if (ACFluidRegistry.isAcid(fluidState)) {
                     BlockState state = blockState;
                     if (blockState.getBlock() == ACBlockRegistry.METAL_SCAFFOLDING.get()) {
                         levelAccessor.levelEvent(1501, pos, 0);

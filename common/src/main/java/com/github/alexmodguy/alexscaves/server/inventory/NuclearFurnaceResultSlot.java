@@ -43,7 +43,7 @@ public class NuclearFurnaceResultSlot extends FurnaceResultSlot {
 
         int removed = this.removeCountNuclear;
         this.removeCountNuclear = 0;
-        net.neoforged.neoforge.event.EventHooks.firePlayerSmeltedEvent(this.player, itemStack, removed);
+        com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.firePlayerSmeltedEvent(this.player, itemStack, removed);
     }
 
 }
