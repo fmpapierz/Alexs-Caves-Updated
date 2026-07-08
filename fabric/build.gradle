@@ -15,8 +15,9 @@ dependencies {
 
 loom {
     mixin { useLegacyMixinAp = false }
-    // Access widener deferred: MC 26.2 is unobfuscated, so loom expects an 'official'-namespace AW
-    // (header: `accessWidener v2 official`). Re-enable here once Fabric-side code needs widened access.
+    // Access widener mirroring the NeoForge AT: widens the vanilla members the shared :common sources use
+    // (MC 26.2 is unobfuscated, so this is an 'official'-namespace AW).
+    accessWidenerPath = file("src/main/resources/alexscaves.accesswidener")
     runs {
         client { client(); setConfigName('Fabric Client'); ideConfigGenerated(true); runDir('runs/client') }
         server { server(); setConfigName('Fabric Server'); ideConfigGenerated(true); runDir('runs/server') }

@@ -13,6 +13,7 @@
   },
   "license": "${mod_license}",
   "environment": "*",
+  "accessWidener": "alexscaves.accesswidener",
   "mixins": [
     "alexscaves.fabric.mixins.json"
   ],
