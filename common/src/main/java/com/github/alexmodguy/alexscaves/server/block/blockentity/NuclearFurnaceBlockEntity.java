@@ -392,10 +392,6 @@ public class NuclearFurnaceBlockEntity extends BaseContainerBlockEntity implemen
         return this.saveWithoutMetadata(registries);
     }
 
-    public void handleUpdateTag(ValueInput input) {
-        this.loadAdditional(input);
-    }
-
     public int getContainerSize() {
         return this.items.size();
     }

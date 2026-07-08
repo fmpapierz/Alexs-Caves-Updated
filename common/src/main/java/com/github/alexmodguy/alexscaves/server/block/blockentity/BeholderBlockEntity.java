@@ -113,10 +113,6 @@ public class BeholderBlockEntity extends BlockEntity  {
         return this.saveWithoutMetadata(registries);
     }
 
-    public void handleUpdateTag(ValueInput input) {
-        this.currentlyUsingEntityId = input.getIntOr("UsingEntityID", -1);
-    }
-
     public boolean isFirstPersonView(Entity cameraEntity) {
         return cameraEntity != null && cameraEntity instanceof BeholderEyeEntity && cameraEntity.blockPosition().equals(this.getBlockPos());
     }

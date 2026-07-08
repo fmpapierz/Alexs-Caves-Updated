@@ -474,12 +474,6 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    public void handleUpdateTag(ValueInput input) {
-        displayStack = ItemStack.EMPTY;
-        wantStack = ItemStack.EMPTY;
-        loadAdditional(input);
-    }
-
     public void markUpdated() {
         this.setChanged();
         this.getLevel().sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 3);

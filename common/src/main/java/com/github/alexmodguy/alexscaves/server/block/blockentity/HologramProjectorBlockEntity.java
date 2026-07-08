@@ -115,13 +115,6 @@ public class HologramProjectorBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    public void handleUpdateTag(ValueInput input) {
-        input.getString("EntityType").ifPresent(str -> this.entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
-        this.entityTag = input.read("EntityTag", CompoundTag.CODEC).orElse(null);
-        this.rotation = input.getFloatOr("Rotation", 0.0F);
-        this.lastPlayerUUID = input.read("LastPlayerUUID", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
-    }
-
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         return this.saveWithoutMetadata(registries);
