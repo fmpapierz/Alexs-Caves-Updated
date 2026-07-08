@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.platform;
 
 import com.github.alexmodguy.alexscaves.platform.services.IChunkLoadingService;
+import com.github.alexmodguy.alexscaves.platform.services.IEntityDataService;
 import com.github.alexmodguy.alexscaves.platform.services.IEventHooks;
 import com.github.alexmodguy.alexscaves.platform.services.IItemAbilityService;
 import com.github.alexmodguy.alexscaves.platform.services.IMagneticDataService;
@@ -26,6 +27,7 @@ public final class Services {
     public static final IItemAbilityService ITEM_ABILITY = load(IItemAbilityService.class);
     public static final IMagneticDataService MAGNETIC_DATA = load(IMagneticDataService.class);
     public static final IEventHooks EVENT_HOOKS = load(IEventHooks.class);
+    public static final IEntityDataService ENTITY_DATA = load(IEntityDataService.class);
 
     private Services() {
     }

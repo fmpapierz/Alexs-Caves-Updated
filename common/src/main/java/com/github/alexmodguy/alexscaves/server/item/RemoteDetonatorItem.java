@@ -86,7 +86,7 @@ public class RemoteDetonatorItem extends Item {
                     loadChunksAround(dimensionLevel, player.getUUID(), globalPos.pos(), true);
                     BlockState blockState = dimensionLevel.getBlockState(globalPos.pos());
                     if(blockState.is(ACTagRegistry.REMOTE_DETONATOR_ACTIVATES)){
-                        blockState.onCaughtFire(dimensionLevel, globalPos.pos(), Direction.UP, player);
+                        if (blockState.getBlock() instanceof com.github.alexmodguy.alexscaves.server.block.NuclearBombBlock nbb) nbb.onCaughtFire(blockState, dimensionLevel, globalPos.pos(), Direction.UP, player);
                         if(player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(globalPos.pos())) > 1000){
                             ACAdvancementTriggerRegistry.REMOTE_DETONATION.get().triggerForEntity(player);
                         }

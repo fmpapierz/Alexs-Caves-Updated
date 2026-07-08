@@ -203,10 +203,10 @@ public class MagnetBlockEntity extends BlockEntity {
             return false;
         } else if (state.is(ACTagRegistry.MAGNETIC_BLOCKS)) {
             return true;
-        } else if (state.isStickyBlock()) {
-            return state.canStickTo(other);
+        } else if (com.github.alexmodguy.alexscaves.server.block.ACBlockHelper.isStickyBlock(state)) {
+            return com.github.alexmodguy.alexscaves.server.block.ACBlockHelper.canStickTo(state, other);
         }
-        return other.isStickyBlock();
+        return com.github.alexmodguy.alexscaves.server.block.ACBlockHelper.isStickyBlock(other);
     }
 
     public Direction getDirection() {

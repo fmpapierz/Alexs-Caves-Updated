@@ -308,9 +308,9 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
     private static void setPossessed(@Nullable Entity e, boolean v) {
         if (e == null) return;
         if (v) {
-            e.getPersistentData().putBoolean("TotemPossessed", true);
+            com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(e).putBoolean("TotemPossessed", true);
         } else {
-            e.getPersistentData().remove("TotemPossessed");
+            com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(e).remove("TotemPossessed");
         }
     }
 

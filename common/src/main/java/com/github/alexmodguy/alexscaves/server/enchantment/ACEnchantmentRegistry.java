@@ -126,7 +126,7 @@ public class ACEnchantmentRegistry {
         if (holder.isEmpty()) {
             return 0;
         }
-        return stack.getEnchantmentLevel(holder.get());
+        return net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(holder.get(), stack);
     }
     
     /**

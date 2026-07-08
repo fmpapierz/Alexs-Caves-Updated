@@ -113,7 +113,6 @@ public class BeholderBlockEntity extends BlockEntity  {
         return this.saveWithoutMetadata(registries);
     }
 
-    @Override
     public void handleUpdateTag(ValueInput input) {
         this.currentlyUsingEntityId = input.getIntOr("UsingEntityID", -1);
     }

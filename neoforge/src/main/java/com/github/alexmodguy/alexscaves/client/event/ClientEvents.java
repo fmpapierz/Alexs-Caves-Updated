@@ -772,7 +772,7 @@ public class ClientEvents {
         FluidState fluidstate = player.level().getFluidState(event.getCamera().blockPosition());
         BlockState blockState = player.level().getBlockState(event.getCamera().blockPosition());
         if (!fluidstate.isEmpty()
-                && fluidstate.getType().getFluidType().equals(ACFluidRegistry.ACID_FLUID_TYPE.get())) {
+                && ACFluidRegistry.isAcid(fluidstate)) {
             float farness = 10.0F;
             if (Minecraft.getInstance().player.hasEffect(ACEffectRegistry.DEEPSIGHT)) {
                 farness *= 1.0F + 1.5F
@@ -783,7 +783,7 @@ public class ClientEvents {
             return;
         }
         if (!fluidstate.isEmpty()
-                && fluidstate.getType().getFluidType().equals(ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get())) {
+                && ACFluidRegistry.isPurpleSoda(fluidstate)) {
             float farness = 20.0F;
             float nearness = -8.0F;
             if (Minecraft.getInstance().player.hasEffect(ACEffectRegistry.DEEPSIGHT)) {
@@ -845,12 +845,12 @@ public class ClientEvents {
             event.setGreen(0.4F);
             event.setBlue((float) (0));
         } else if (!eyeFluid.isEmpty()
-                && eyeFluid.getType().getFluidType().equals(ACFluidRegistry.ACID_FLUID_TYPE.get())) {
+                && ACFluidRegistry.isAcid(eyeFluid)) {
             event.setRed((float) (0));
             event.setGreen((float) (1));
             event.setBlue((float) (0));
         } else if (!eyeFluid.isEmpty()
-                && eyeFluid.getType().getFluidType().equals(ACFluidRegistry.PURPLE_SODA_FLUID_TYPE.get())) {
+                && ACFluidRegistry.isPurpleSoda(eyeFluid)) {
             event.setRed(0.6F);
             event.setGreen(0.1F);
             event.setBlue(0.85F);

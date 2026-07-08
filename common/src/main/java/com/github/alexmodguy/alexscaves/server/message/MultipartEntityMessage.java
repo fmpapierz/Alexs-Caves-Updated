@@ -50,7 +50,7 @@ public class MultipartEntityMessage implements CustomPacketPayload {
             Player player = context.player();
             if (player != null && !player.level().isClientSide()) {
                 Entity parent = player.level().getEntity(message.parentId);
-                if (parent != null && parent.isMultipartEntity() && player.distanceTo(parent) < 16) {
+                if (parent != null && parent instanceof com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity mpe && mpe.isMultipartEntity() && player.distanceTo(parent) < 16) {
                     if (message.type == 0) {
                         parent.interact(player, player.getUsedItemHand(), player.getEyePosition().subtract(parent.position()));
                     } else if (message.type == 1) {

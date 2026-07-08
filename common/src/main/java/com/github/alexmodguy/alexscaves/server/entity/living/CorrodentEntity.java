@@ -367,7 +367,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

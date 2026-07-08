@@ -91,4 +91,14 @@ public class FabricEventHooks implements IEventHooks {
     public Bonemeal onBonemeal(Player player, Level level, BlockPos pos, BlockState state, ItemStack stack) {
         return new Bonemeal(false, false);
     }
+
+    @Override
+    public void beginCaptureDrops(LivingEntity entity) {
+        // Fabric has no drop-capture hook; drops spawn normally at the death location.
+    }
+
+    @Override
+    public Collection<ItemEntity> endCaptureDrops(LivingEntity entity) {
+        return java.util.Collections.emptyList();
+    }
 }

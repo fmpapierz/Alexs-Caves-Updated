@@ -474,7 +474,6 @@ public class ConversionCrucibleBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
     public void handleUpdateTag(ValueInput input) {
         displayStack = ItemStack.EMPTY;
         wantStack = ItemStack.EMPTY;

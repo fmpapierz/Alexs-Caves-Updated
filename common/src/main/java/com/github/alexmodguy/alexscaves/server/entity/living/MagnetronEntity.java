@@ -182,7 +182,7 @@ public class MagnetronEntity extends Monster implements com.github.alexmodguy.al
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

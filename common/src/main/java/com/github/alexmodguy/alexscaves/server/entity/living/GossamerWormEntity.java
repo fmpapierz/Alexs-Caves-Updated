@@ -273,7 +273,7 @@ public class GossamerWormEntity extends WaterAnimal implements Bucketable, com.g
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

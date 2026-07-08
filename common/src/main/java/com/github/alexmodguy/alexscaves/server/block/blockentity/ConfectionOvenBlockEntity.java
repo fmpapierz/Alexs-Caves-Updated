@@ -235,7 +235,6 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
     public void handleUpdateTag(ValueInput input) {
         this.cooldown = input.getIntOr("Cooldown", 0);
         this.gingerbreadTeamColor = input.getIntOr("TeamColor", 0);

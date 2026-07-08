@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
 
 import javax.annotation.Nullable;
 
@@ -33,7 +33,7 @@ public class GossamerWormRenderer extends MobRenderer<GossamerWormEntity, Living
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
         } else {
-            for (PartEntity part : entity.getParts()) {
+            for (PartEntity part : entity.getMultiParts()) {
                 // TODO(26.2-render): getBoundingBoxForCulling() removed in 26.2; using getBoundingBox().
                 if (camera.isVisible(part.getBoundingBox())) {
                     return true;

@@ -570,7 +570,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
 
     @Override
     protected void dropAllDeathLoot(ServerLevel serverLevel, DamageSource damageSource) {
-        this.captureDrops(new java.util.ArrayList<>());
+        com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.beginCaptureDrops(this);
 
         boolean flag = this.lastHurtByPlayerMemoryTime > 0;
         if (this.shouldDropLoot(serverLevel) && serverLevel.getGameRules().get(GameRules.MOB_DROPS)) {
@@ -581,7 +581,7 @@ public class GumWormEntity extends Monster implements ICustomCollisions, KaijuMo
         this.dropEquipment(serverLevel);
         this.dropExperience(serverLevel, damageSource.getEntity());
 
-        Collection<ItemEntity> drops = captureDrops(null);
+        Collection<ItemEntity> drops = com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.endCaptureDrops(this);
         if (!com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onLivingDrops(this, damageSource, drops, lastHurtByPlayerMemoryTime > 0)){
             drops.forEach(e -> dropItemAtSurface(e));
         }

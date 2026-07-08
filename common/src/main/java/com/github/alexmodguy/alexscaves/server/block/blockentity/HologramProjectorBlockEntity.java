@@ -115,7 +115,6 @@ public class HologramProjectorBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
     public void handleUpdateTag(ValueInput input) {
         input.getString("EntityType").ifPresent(str -> this.entityType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(str)));
         this.entityTag = input.read("EntityTag", CompoundTag.CODEC).orElse(null);

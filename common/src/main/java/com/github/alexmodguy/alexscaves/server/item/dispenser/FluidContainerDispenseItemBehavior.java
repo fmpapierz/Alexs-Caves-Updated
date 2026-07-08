@@ -20,7 +20,7 @@ public class FluidContainerDispenseItemBehavior extends DefaultDispenseItemBehav
         DispensibleContainerItem dispensiblecontaineritem = (DispensibleContainerItem)itemStack.getItem();
         BlockPos blockpos = blockSource.pos().relative(blockSource.state().getValue(DispenserBlock.FACING));
         Level level = blockSource.level();
-        if (dispensiblecontaineritem.emptyContents((Player)null, level, blockpos, (BlockHitResult)null, itemStack)) {
+        if (dispensiblecontaineritem.emptyContents((net.minecraft.world.entity.LivingEntity)null, level, blockpos, (BlockHitResult)null)) {
             dispensiblecontaineritem.checkExtraContent((Player)null, level, itemStack, blockpos);
             return new ItemStack(Items.BUCKET);
         } else {

@@ -6,7 +6,7 @@ package com.github.alexmodguy.alexscaves.citadel.entity;
  * provides a mixin-based collision/pick implementation.
  */
 public interface IMultipartEntity {
-    PartEntity<?>[] getParts();
+    PartEntity<?>[] getMultiParts();
 
     default boolean isMultipartEntity() {
         return true;

@@ -18,7 +18,7 @@ import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -77,7 +77,7 @@ public class LuxtructosaurusRenderer extends MobRenderer<LuxtructosaurusEntity, 
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
         } else {
-            for (PartEntity part : entity.getParts()) {
+            for (PartEntity part : entity.getMultiParts()) {
                 if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }

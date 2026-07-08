@@ -31,9 +31,7 @@ public class ACWorldData extends SavedData {
             Codec.LONG.optionalFieldOf("FirstPrimordialBossDefeatTimestamp", -1L).forGetter(d -> d.firstPrimordialBossDefeatTimestamp)
     ).apply(instance, ACWorldData::new));
 
-    public static final SavedDataType<ACWorldData> TYPE = new SavedDataType<>(
-            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, IDENTIFIER), ACWorldData::new, CODEC
-    );
+    public static final SavedDataType<ACWorldData> TYPE = new SavedDataType<ACWorldData>(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, IDENTIFIER), ACWorldData::new, CODEC, null);
 
     private Map<UUID, Integer> deepOneReputations = new HashMap<>();
     private boolean primordialBossDefeatedOnce = false;

@@ -111,7 +111,7 @@ public class OrtholanceItem extends Item {
                 AABB aabb = new AABB(livingEntity.position(), livingEntity.position().add(vec3.scale(maxWaves))).inflate(1);
                 DamageSource source = livingEntity.damageSources().mobAttack(livingEntity);
                 double d = 5.0D; // Base attack damage from attributes
-                var modifiers = stack.getAttributeModifiers();
+                var modifiers = stack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
                 for (var entry : modifiers.modifiers()) {
                     if (entry.attribute().equals(Attributes.ATTACK_DAMAGE)) {
                         d += entry.modifier().amount();

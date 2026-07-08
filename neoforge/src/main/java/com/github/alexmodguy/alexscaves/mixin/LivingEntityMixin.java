@@ -101,8 +101,8 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
     @Inject(method = "recreateFromPacket", at = @At("TAIL"))
     private void ac_assignPartIds(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (self.isMultipartEntity()) {
-            net.neoforged.neoforge.entity.PartEntity<?>[] parts = self.getParts();
+        if (self instanceof com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity multipart && multipart.isMultipartEntity()) {
+            com.github.alexmodguy.alexscaves.citadel.entity.PartEntity<?>[] parts = multipart.getMultiParts();
             if (parts != null) {
                 for (int i = 0; i < parts.length; i++) {
                     parts[i].setId(i + packet.getId() + 1);

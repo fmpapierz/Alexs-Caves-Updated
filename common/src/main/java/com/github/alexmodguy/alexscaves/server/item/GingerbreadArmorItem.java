@@ -69,7 +69,6 @@ public class GingerbreadArmorItem extends Item {
         }
     }
 
-    @Override
     public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
         if (stack.getDamageValue() > 0) {
             return getOrCreateDurabilityAttributes(stack.getDamageValue(), stack.getMaxDamage());

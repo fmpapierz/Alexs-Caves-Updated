@@ -410,7 +410,7 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

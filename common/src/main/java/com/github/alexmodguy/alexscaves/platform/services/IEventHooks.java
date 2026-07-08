@@ -70,6 +70,14 @@ public interface IEventHooks {
     /** Allow listeners to handle/cancel a bonemeal application. Vanilla: not handled, not cancelled. */
     Bonemeal onBonemeal(Player player, Level level, BlockPos pos, BlockState state, ItemStack stack);
 
+    /** Begin diverting {@code entity}'s spawned drops into a capture buffer (NeoForge {@code Entity#captureDrops}).
+     *  Vanilla: no-op, so drops spawn normally at the death location. */
+    void beginCaptureDrops(LivingEntity entity);
+
+    /** Stop capturing and return the diverted drops (NeoForge {@code Entity#captureDrops(null)}).
+     *  Vanilla: an empty collection (nothing was captured). */
+    Collection<ItemEntity> endCaptureDrops(LivingEntity entity);
+
     record BlockGrowFeature(Holder<ConfiguredFeature<?, ?>> feature, boolean canceled) {}
 
     record LivingKnockBack(boolean canceled, float strength, double ratioX, double ratioZ) {}

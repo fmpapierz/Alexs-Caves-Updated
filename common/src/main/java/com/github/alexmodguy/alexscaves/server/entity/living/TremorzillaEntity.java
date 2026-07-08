@@ -1074,7 +1074,7 @@ public class TremorzillaEntity extends DinosaurEntity implements KeybindUsingMou
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

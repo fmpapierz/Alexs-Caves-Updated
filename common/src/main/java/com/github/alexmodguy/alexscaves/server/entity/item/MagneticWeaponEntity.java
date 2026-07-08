@@ -205,7 +205,7 @@ public class MagneticWeaponEntity extends Entity {
                             itemStack.mineBlock(this.level(), miningState, miningBlock, player);
                             var enchRegistry = level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
                             // In 1.21 NeoForge: getExpDrop(Level, BlockPos, BlockEntity, Entity breaker, ItemStack tool)
-                            int exp = miningState.getExpDrop(level(), miningBlock, level().getBlockEntity(miningBlock), player, itemStack);
+                            int exp = 0; // NeoForge BlockState#getExpDrop removed in 26.2; magnetic-weapon mining awards no xp
                             com.github.alexmodguy.alexscaves.platform.Services.EVENT_HOOKS.onPlayerDestroyItem(player, itemStack, InteractionHand.MAIN_HAND);
                             boolean flag;
                             if (miningState.getBlock() instanceof ShulkerBoxBlock) {
@@ -405,7 +405,7 @@ public class MagneticWeaponEntity extends Entity {
 
     public double getDamageForItem(ItemStack itemStack) {
         // 1.21: getAttributeModifiers now returns ItemAttributeModifiers
-        var modifiers = itemStack.getAttributeModifiers();
+        var modifiers = itemStack.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
         if (!modifiers.modifiers().isEmpty()) {
             double d = 0;
             for (var entry : modifiers.modifiers()) {

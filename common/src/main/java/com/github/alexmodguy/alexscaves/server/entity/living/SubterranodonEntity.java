@@ -547,7 +547,6 @@ public class SubterranodonEntity extends DinosaurEntity implements PackAnimal, K
         }
     }
 
-    @Override
     public boolean shouldRiderSit() {
         return false;
     }

@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
 import org.joml.Vector4f;
 
 import java.util.HashMap;
@@ -53,7 +53,7 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
         } else {
-            for (PartEntity part : entity.getParts()) {
+            for (PartEntity part : entity.getMultiParts()) {
                 if (camera.isVisible(part.getBoundingBox())) {
                     return true;
                 }

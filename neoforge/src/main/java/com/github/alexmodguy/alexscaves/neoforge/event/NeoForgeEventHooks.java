@@ -105,4 +105,15 @@ public class NeoForgeEventHooks implements IEventHooks {
         NeoForge.EVENT_BUS.post(event);
         return new Bonemeal(event.isCanceled(), event.isSuccessful());
     }
+
+    @Override
+    public void beginCaptureDrops(LivingEntity entity) {
+        entity.captureDrops(new java.util.ArrayList<>());
+    }
+
+    @Override
+    public Collection<ItemEntity> endCaptureDrops(LivingEntity entity) {
+        Collection<ItemEntity> captured = entity.captureDrops(null);
+        return captured == null ? java.util.Collections.emptyList() : captured;
+    }
 }

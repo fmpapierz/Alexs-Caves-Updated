@@ -216,15 +216,15 @@ public class SpelunkeryTableMenu extends AbstractContainerMenu {
     }
 
     public static void setTutorialComplete(Player player, boolean done) {
-        CompoundTag playerData = player.getPersistentData();
-        CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        CompoundTag playerData = com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(player);
+        CompoundTag data = playerData.getCompoundOrEmpty(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG);
         data.putBoolean(NEEDS_TUTORIAL_IDENTIFIER, done);
-        playerData.put(Player.PERSISTED_NBT_TAG, data);
+        playerData.put(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG, data);
     }
 
     public static boolean hasCompletedTutorial(Player player) {
-        CompoundTag playerData = player.getPersistentData();
-        CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        CompoundTag playerData = com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(player);
+        CompoundTag data = playerData.getCompoundOrEmpty(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG);
         return data.getBooleanOr(NEEDS_TUTORIAL_IDENTIFIER, false);
     }
 

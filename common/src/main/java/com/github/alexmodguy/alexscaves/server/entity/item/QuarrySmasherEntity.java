@@ -399,7 +399,7 @@ public class QuarrySmasherEntity extends Entity implements com.github.alexmodguy
     }
 
     @Override
-    public PartEntity<?>[] getParts() {
+    public PartEntity<?>[] getMultiParts() {
         return allParts;
     }
 

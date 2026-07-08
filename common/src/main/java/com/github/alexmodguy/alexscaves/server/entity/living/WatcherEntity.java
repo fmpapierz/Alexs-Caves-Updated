@@ -307,8 +307,8 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
     public boolean canPossessTargetEntity(Entity entity) {
         if (entity instanceof Player player) {
-            CompoundTag playerData = player.getPersistentData();
-            CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+            CompoundTag playerData = com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(player);
+            CompoundTag data = playerData.getCompoundOrEmpty(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG);
             long timeElapsed = level().getGameTime() - data.getLongOr(LAST_POSSESSED_TIME_IDENTIFIER, 0L);
             return timeElapsed >= AlexsCaves.COMMON_CONFIG.watcherPossessionCooldown.get();
         }
@@ -367,10 +367,10 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
     }
 
     public static void setLastPossessedTimeFor(Player player){
-        CompoundTag playerData = player.getPersistentData();
-        CompoundTag data = playerData.getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        CompoundTag playerData = com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(player);
+        CompoundTag data = playerData.getCompoundOrEmpty(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG);
         data.putLong(LAST_POSSESSED_TIME_IDENTIFIER, player.level().getGameTime());
-        playerData.put(Player.PERSISTED_NBT_TAG, data);
+        playerData.put(com.github.alexmodguy.alexscaves.platform.services.IEntityDataService.PERSISTED_NBT_TAG, data);
     }
 
     public void onPossessionKeyPacket(Entity keyPresser, int type) {
