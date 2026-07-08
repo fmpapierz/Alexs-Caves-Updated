@@ -22,5 +22,10 @@ tasks.named('compileJava', JavaCompile) {
 
 processResources {
     dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
+    from(configurations.commonResources) {
+        // Each loader supplies its own access widening (NeoForge AT / Fabric AW). The :common module keeps an
+        // accesstransformer.cfg only so its standalone neoForm compile resolves widened vanilla members; it must
+        // not be copied into loader jars (NeoForge would see two ATs / a duplicate-entry conflict).
+        exclude 'META-INF/accesstransformer.cfg'
+    }
 }
