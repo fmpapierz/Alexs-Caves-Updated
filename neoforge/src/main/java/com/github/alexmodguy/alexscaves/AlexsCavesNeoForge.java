@@ -92,6 +92,7 @@ public class AlexsCavesNeoForge {
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(com.github.alexmodguy.alexscaves.neoforge.brewing.NeoForgeBrewing::registerBrewingRecipes);
         ACEntityDataRegistry.init();
+        com.github.alexmodguy.alexscaves.neoforge.entity.NeoForgeEntityDataSerializerService.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
         com.github.alexmodguy.alexscaves.neoforge.fluid.NeoForgeFluids.register(modEventBus);
         com.github.alexmodguy.alexscaves.neoforge.loot.NeoForgeLootModifiers.register(modEventBus);
