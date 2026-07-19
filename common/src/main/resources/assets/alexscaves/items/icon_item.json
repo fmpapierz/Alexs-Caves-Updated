@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "alexscaves:item/icon_item",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "icon_item"
+    }
+  }
+}

@@ -358,6 +358,8 @@
   "block.alexscaves.frosted_gingerbread_brick_wall": "Frosted Gingerbread Brick Wall",
   "block.alexscaves.confection_oven": "Confection Oven",
   "item.alexscaves.advancement_tab_icon": "Alex's Caves Icon",
+  "item.alexscaves.icon_item": "Advancement Icon",
+  "item.alexscaves.effect_item": "Effect Icon",
   "item.alexscaves.cave_tablet": "Cave Tablet",
   "item.alexscaves.cave_codex": "Cave Codex",
   "item.alexscaves.cave_codex.add": "Added %s: %s to the Cave Compendium",

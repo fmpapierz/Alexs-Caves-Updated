@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "alexscaves:item/effect_item",
+    "model": {
+      "type": "alexscaves:istack",
+      "id": "effect_item"
+    }
+  }
+}

@@ -9,14 +9,23 @@ import com.github.alexmodguy.alexscaves.server.item.GalenaGauntletItem;
 import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
 import com.github.alexmodguy.alexscaves.server.item.ResistorShieldItem;
 import com.github.alexmodguy.alexscaves.server.item.ShotGumItem;
+import com.github.alexmodguy.alexscaves.server.misc.ACDataComponentRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ARGB;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -28,6 +37,8 @@ import net.minecraft.world.item.ItemStack;
  * sprites that some items used in GUI are handled purely in JSON (see the {@code items/} defs).
  */
 public class ACItemstackRenderer {
+    /** Drawn when an icon_item carries no ICON_LOCATION component (should not happen via the advancement JSONs). */
+    private static final Identifier DEFAULT_ICON_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/advancement/icon/icon_default.png");
     private static final Identifier GALENA_GAUNTLET_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet.png");
     private static final Identifier GALENA_GAUNTLET_RED_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_red.png");
     private static final Identifier GALENA_GAUNTLET_BLUE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/galena_gauntlet_blue.png");
@@ -277,9 +288,56 @@ public class ACItemstackRenderer {
                 // TODO(26.2-render): nocked-arrow render (EntityRenderDispatcher.render) omitted; re-add via submit pipeline.
                 poseStack.popPose();
             }
+            case "icon_item" -> submitIcon(stack, poseStack, col, light);
+            case "effect_item" -> submitEffect(stack, poseStack, col, light);
             default -> {
                 // unknown id: nothing to draw (avoids missing-texture placeholder)
             }
         }
+    }
+
+    // ---------------- icon_item / effect_item: flat quads used as advancement icons ----------------
+
+    /**
+     * Draws the texture named by {@link ACDataComponentRegistry#ICON_LOCATION} as a flat quad. This is what backs
+     * AC's bespoke advancement icon PNGs now that {@code citadel:icon_item} is gone.
+     */
+    private static void submitIcon(ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, int light) {
+        Identifier texture = stack.getOrDefault(ACDataComponentRegistry.ICON_LOCATION.get(), DEFAULT_ICON_TEXTURE);
+        poseStack.pushPose();
+        poseStack.translate(0, 0, 0.5F);
+        col.submitCustomGeometry(poseStack, RenderTypes.text(texture), (pose, buffer) ->
+                flatQuad(buffer, pose, 0.0F, 1.0F, 0.0F, 1.0F, light));
+        poseStack.popPose();
+    }
+
+    /** Draws the mob-effect sprite named by {@link ACDataComponentRegistry#DISPLAY_EFFECT} as a flat quad. */
+    private static void submitEffect(ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, int light) {
+        ResourceKey<MobEffect> key = stack.get(ACDataComponentRegistry.DISPLAY_EFFECT.get());
+        if (key == null) {
+            return;
+        }
+        Holder<MobEffect> effect = BuiltInRegistries.MOB_EFFECT.get(key).orElse(null);
+        if (effect == null) {
+            return;
+        }
+        Identifier spriteId = Hud.getMobEffectSprite(effect);
+        TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.GUI).getSprite(spriteId);
+        poseStack.pushPose();
+        poseStack.translate(0, 0, 0.5F);
+        col.submitCustomGeometry(poseStack, RenderTypes.text(sprite.atlasLocation()), (pose, buffer) ->
+                flatQuad(buffer, pose, sprite.getU0(), sprite.getU1(), sprite.getV0(), sprite.getV1(), light));
+        poseStack.popPose();
+    }
+
+    /**
+     * A unit quad in the x/y plane at z=0, matching the {@code POSITION_COLOR_TEX_LIGHTMAP} format of
+     * {@link RenderTypes#text}.
+     */
+    private static void flatQuad(VertexConsumer buffer, PoseStack.Pose pose, float u0, float u1, float v0, float v1, int light) {
+        buffer.addVertex(pose, 1.0F, 1.0F, 0.0F).setColor(255, 255, 255, 255).setUv(u1, v0).setLight(light);
+        buffer.addVertex(pose, 0.0F, 1.0F, 0.0F).setColor(255, 255, 255, 255).setUv(u0, v0).setLight(light);
+        buffer.addVertex(pose, 0.0F, 0.0F, 0.0F).setColor(255, 255, 255, 255).setUv(u0, v1).setLight(light);
+        buffer.addVertex(pose, 1.0F, 0.0F, 0.0F).setColor(255, 255, 255, 255).setUv(u1, v1).setLight(light);
     }
 }

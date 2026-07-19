@@ -1,9 +1,9 @@
 {
   "display": {
     "icon": {
-      "id": "citadel:icon_item",
+      "id": "alexscaves:icon_item",
       "components": {
-        "citadel:icon_location": "alexscaves:textures/misc/advancement/icon/deep_one_3.png"
+        "alexscaves:icon_location": "alexscaves:textures/misc/advancement/icon/deep_one_3.png"
       }
     },
     "title": {

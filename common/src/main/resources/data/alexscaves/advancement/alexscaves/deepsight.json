@@ -1,9 +1,9 @@
 {
   "display": {
     "icon": {
-      "id": "citadel:effect_item",
+      "id": "alexscaves:effect_item",
       "components": {
-        "citadel:display_effect": "alexscaves:deepsight"
+        "alexscaves:display_effect": "alexscaves:deepsight"
       }
     },
     "title": {

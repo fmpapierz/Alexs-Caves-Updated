@@ -1,9 +1,9 @@
 {
   "display": {
     "icon": {
-      "id": "citadel:icon_item",
+      "id": "alexscaves:icon_item",
       "components": {
-        "citadel:icon_location": "alexscaves:textures/misc/advancement/icon/feed_gummy_bear.png"
+        "alexscaves:icon_location": "alexscaves:textures/misc/advancement/icon/feed_gummy_bear.png"
       }
     },
     "title": {

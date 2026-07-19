@@ -111,6 +111,11 @@ public class ACItemRegistry {
     }
 
     public static final RegistryObject<Item, Item> ADVANCEMENT_TAB_ICON = DEF_REG.register("advancement_tab_icon", () -> new Item(new Item.Properties().setId(itemKey("advancement_tab_icon")).stacksTo(1).rarity(Rarity.UNCOMMON)));
+    // Display-only items backing AC's advancement icons (replacing citadel:icon_item / citadel:effect_item).
+    // They render whatever their ACDataComponentRegistry.ICON_LOCATION / DISPLAY_EFFECT component points at, via
+    // the alexscaves:istack special model renderer. Never obtainable in game.
+    public static final RegistryObject<Item, Item> ICON_ITEM = DEF_REG.register("icon_item", () -> new Item(new Item.Properties().setId(itemKey("icon_item")).stacksTo(1)));
+    public static final RegistryObject<Item, Item> EFFECT_ITEM = DEF_REG.register("effect_item", () -> new Item(new Item.Properties().setId(itemKey("effect_item")).stacksTo(1)));
     public static final RegistryObject<Item, Item> CAVE_TABLET = DEF_REG.register("cave_tablet", () -> new CaveInfoItem(new Item.Properties().setId(itemKey("cave_tablet")), true));
     public static final RegistryObject<Item, Item> CAVE_CODEX = DEF_REG.register("cave_codex", () -> new CaveInfoItem(new Item.Properties().setId(itemKey("cave_codex")), false));
     public static final RegistryObject<Item, Item> CAVE_BOOK = DEF_REG.register("cave_book", () -> new CaveBookItem(new Item.Properties().setId(itemKey("cave_book"))));
