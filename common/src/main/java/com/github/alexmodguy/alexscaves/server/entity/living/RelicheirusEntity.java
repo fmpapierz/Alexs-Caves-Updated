@@ -7,7 +7,7 @@ import com.github.alexmodguy.alexscaves.server.entity.ai.*;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.animation.LegSolverQuadruped;
 import net.minecraft.core.BlockPos;
@@ -140,7 +140,7 @@ public class RelicheirusEntity extends DinosaurEntity implements IAnimatedEntity
         }
         this.prevRaiseArmsAmount = raiseArmsAmount;
         this.legSolver.update(this, this.yBodyRot, this.getAgeScale());
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
         if (shouldRaiseArms() && raiseArmsAmount < 5F) {
             raiseArmsAmount++;
         }

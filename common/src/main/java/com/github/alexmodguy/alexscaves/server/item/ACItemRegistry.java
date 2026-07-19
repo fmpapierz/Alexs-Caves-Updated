@@ -61,30 +61,41 @@ public class ACItemRegistry {
     
     public static Rarity getRarityDemonic() {
         if (RARITY_DEMONIC_CACHE == null) {
-            RARITY_DEMONIC_CACHE = Rarity.valueOf("ALEXSCAVES_DEMONIC");
+            RARITY_DEMONIC_CACHE = safeRarity("ALEXSCAVES_DEMONIC");
         }
         return RARITY_DEMONIC_CACHE;
     }
-    
+
     public static Rarity getRarityNuclear() {
         if (RARITY_NUCLEAR_CACHE == null) {
-            RARITY_NUCLEAR_CACHE = Rarity.valueOf("ALEXSCAVES_NUCLEAR");
+            RARITY_NUCLEAR_CACHE = safeRarity("ALEXSCAVES_NUCLEAR");
         }
         return RARITY_NUCLEAR_CACHE;
     }
-    
+
     public static Rarity getRaritySweet() {
         if (RARITY_SWEET_CACHE == null) {
-            RARITY_SWEET_CACHE = Rarity.valueOf("ALEXSCAVES_SWEET");
+            RARITY_SWEET_CACHE = safeRarity("ALEXSCAVES_SWEET");
         }
         return RARITY_SWEET_CACHE;
     }
-    
+
     public static Rarity getRarityRainbow() {
         if (RARITY_RAINBOW_CACHE == null) {
-            RARITY_RAINBOW_CACHE = Rarity.valueOf("ALEXSCAVES_RAINBOW");
+            RARITY_RAINBOW_CACHE = safeRarity("ALEXSCAVES_RAINBOW");
         }
         return RARITY_RAINBOW_CACHE;
+    }
+
+    // AC's custom rarities are added by NeoForge enum-extension (enumextensions.json). Fabric has no enum extension,
+    // so fall back to the fanciest vanilla rarity there (item works; only the name colour differs). TODO(fabric):
+    // proper enum extension for exact colours.
+    private static Rarity safeRarity(String name) {
+        try {
+            return Rarity.valueOf(name);
+        } catch (IllegalArgumentException notExtended) {
+            return Rarity.EPIC;
+        }
     }
     
     public static final ACArmorMaterial PRIMORDIAL_ARMOR_MATERIAL = new ACArmorMaterial("primordial", 20, new int[]{3, 4, 3, 2}, 25, SoundEvents.ARMOR_EQUIP_LEATHER, 0F);

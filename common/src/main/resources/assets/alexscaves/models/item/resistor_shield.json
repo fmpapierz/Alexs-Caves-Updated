@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "alexscaves:entity/resistor_shield"
+  },
   "display": {
     "thirdperson_righthand": {
       "rotation": [

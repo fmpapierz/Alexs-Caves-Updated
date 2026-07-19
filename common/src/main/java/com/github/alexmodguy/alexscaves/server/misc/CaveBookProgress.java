@@ -2,8 +2,8 @@ package com.github.alexmodguy.alexscaves.server.misc;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
-import com.github.alexmodguy.alexscaves.citadel.Citadel;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.CitadelEntityData;
+import com.github.alexmodguy.alexscaves.platform.Network;
 import com.github.alexmodguy.alexscaves.server.message.ACCitadelTagMessage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -43,10 +43,9 @@ public class CaveBookProgress {
         tag.put(PLAYER_CAVE_BOOK_PROGRESS_TAG, savedTag);
         CitadelEntityData.setCitadelTag(player, tag);
         if (!player.level().isClientSide()) {
-            com.github.alexmodguy.alexscaves.platform.Network.sendToPlayersTrackingEntityAndSelf(player, new ACCitadelTagMessage("CitadelTagUpdate", tag, player.getId()));
+            Network.sendToPlayersTrackingEntityAndSelf(player, new ACCitadelTagMessage("CitadelTagUpdate", tag, player.getId()));
         } else {
-            // 26.2: PacketDistributor.sendToServer was removed; serverbound payloads use ClientPacketDistributor.
-            com.github.alexmodguy.alexscaves.platform.Network.sendToServer(new ACCitadelTagMessage("CitadelTagUpdate", tag, player.getId()));
+            Network.sendToServer(new ACCitadelTagMessage("CitadelTagUpdate", tag, player.getId()));
         }
     }
 

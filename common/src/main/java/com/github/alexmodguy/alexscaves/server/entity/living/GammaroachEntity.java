@@ -5,7 +5,7 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -154,7 +154,7 @@ public class GammaroachEntity extends PathfinderMob implements IAnimatedEntity {
 
             }
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     @Override

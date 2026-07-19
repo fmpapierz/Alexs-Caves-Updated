@@ -4,9 +4,26 @@
   "package": "com.github.alexmodguy.alexscaves.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "AxeItemMixin"
+    "AxeItemMixin",
+    "BiomeSourceMixin",
+    "ChunkStatusMixin",
+    "MultiNoiseBiomeSourceMixin",
+    "ProjectileUtilMixin"
   ],
-  "client": [],
+  "client": [
+    "client.AbstractClientPlayerFovMixin",
+    "client.BossHealthOverlayMixin",
+    "client.CameraFovMixin",
+    "client.CameraRollMixin",
+    "client.ClientLevelEntityTickMixin",
+    "client.EntityRideTickMixin",
+    "client.FogRendererMixin",
+    "client.HudContextualBarMixin",
+    "client.HudNukeFlashMixin",
+    "client.ItemInHandRendererMixin",
+    "client.ScreenEffectRendererMixin",
+    "client.SpecialModelRenderersMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

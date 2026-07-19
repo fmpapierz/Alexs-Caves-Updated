@@ -6,6 +6,11 @@
     ],
   "downfall": 0.2,
   "has_precipitation": true,
+  "attributes": {
+    "minecraft:visual/fog_color": "#201A15",
+    "minecraft:visual/sky_color": "#28211A",
+    "minecraft:visual/water_fog_color": "#006BA0"
+  },
   "effects": {
     "ambient_sound": "alexscaves:forlorn_hollows_ambience",
     "additions_sound": {
@@ -30,10 +35,7 @@
       },
       "probability": 0.005
     },
-    "fog_color": 2103829,
-    "sky_color": 2629914,
-    "water_color": 6122116,
-    "water_fog_color": 27552
+    "water_color": 6122116
   },
   "features": [
     [],

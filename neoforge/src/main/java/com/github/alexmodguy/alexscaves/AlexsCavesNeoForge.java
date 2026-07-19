@@ -1,6 +1,6 @@
 package com.github.alexmodguy.alexscaves;
 
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
+import com.github.alexmodguy.alexscaves.client.NeoForgeClientProxy;
 import com.github.alexmodguy.alexscaves.client.config.ACClientConfig;
 import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
@@ -69,7 +69,7 @@ public class AlexsCavesNeoForge {
         final ModConfigSpec.Builder clientBuilder = new ModConfigSpec.Builder();
         AlexsCaves.CLIENT_CONFIG = new ACClientConfig(new NeoForgeConfigBuilder(clientBuilder));
         CLIENT_CONFIG_SPEC = clientBuilder.build();
-        AlexsCaves.PROXY = FMLEnvironment.getDist().isClient() ? new ClientProxy() : new CommonProxy();
+        AlexsCaves.PROXY = FMLEnvironment.getDist().isClient() ? new NeoForgeClientProxy() : new CommonProxy();
     }
 
     public AlexsCavesNeoForge(IEventBus modEventBus, ModContainer modContainer) {
@@ -91,7 +91,7 @@ public class AlexsCavesNeoForge {
         NeoForge.EVENT_BUS.register(new CommonEvents());
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(com.github.alexmodguy.alexscaves.neoforge.brewing.NeoForgeBrewing::registerBrewingRecipes);
-        ACEntityDataRegistry.init();
+        ACEntityDataRegistry.init(); // populates the entity-data-serializer DeferredRegister via the platform service
         com.github.alexmodguy.alexscaves.neoforge.entity.NeoForgeEntityDataSerializerService.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
         com.github.alexmodguy.alexscaves.neoforge.fluid.NeoForgeFluids.register(modEventBus);
@@ -162,7 +162,7 @@ public class AlexsCavesNeoForge {
     }
 
     private void registerLayerDefinitions(final EntityRenderersEvent.RegisterLayerDefinitions event) {
-        ACModelLayers.register(event);
+        ACModelLayers.registerAll(event::registerLayerDefinition);
     }
 
     private void readModIncompatibilities() {

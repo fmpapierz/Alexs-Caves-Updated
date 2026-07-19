@@ -104,6 +104,13 @@ public class HologramProjectorBlockEntity extends BlockEntity {
         }
     }
 
+    // DEAD in 26.2: the render bounding box moved off BlockEntity (NeoForge's IBlockEntityExtension no longer
+    // declares it) onto the renderer, as IBlockEntityRendererExtension#getRenderBoundingBox(T). Nothing calls
+    // this. The live version is HologramProjectorBlockRenderer#getRenderBoundingBox; without it NeoForge
+    // frustum-tests the projector against its unit cube and the hologram vanishes when the block leaves view.
+    // The other AC block entities that still declare this method (AbyssalAltar, Ambersol, ConversionCrucible,
+    // Magnet, NuclearFurnace, SirenLight, TeslaBulb) are dead the same way and need the same move.
+    @Deprecated
     public AABB getRenderBoundingBox() {
         BlockPos pos = this.getBlockPos();
         float f = displayEntity == null ? 1.0F : Math.max(displayEntity.getBbWidth(), displayEntity.getBbHeight());

@@ -18,7 +18,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 public class HullbreakerPartEntity extends PartEntity<HullbreakerEntity> {
 

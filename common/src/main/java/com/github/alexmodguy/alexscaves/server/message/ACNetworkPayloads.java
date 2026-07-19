@@ -27,9 +27,11 @@ public final class ACNetworkPayloads {
         registrar.clientbound(SundropRainbowMessage.TYPE, SundropRainbowMessage.CODEC, SundropRainbowMessage::handle);
         registrar.clientbound(SpelunkeryTableCompleteTutorialMessage.TYPE, SpelunkeryTableCompleteTutorialMessage.CODEC, SpelunkeryTableCompleteTutorialMessage::handle);
         registrar.clientbound(UpdateMagneticDataMessage.TYPE, UpdateMagneticDataMessage.CODEC, UpdateMagneticDataMessage::handle);
+        registrar.clientbound(ACAnimationMessage.TYPE, ACAnimationMessage.CODEC, ACAnimationMessage::handle);
 
         // Bidirectional
         registrar.bidirectional(UpdateItemTagMessage.TYPE, UpdateItemTagMessage.CODEC, UpdateItemTagMessage::handle);
+        // CaveBookProgress pushes the player's cave-book tag in both directions (replaces Citadel's PropertiesMessage).
         registrar.bidirectional(ACCitadelTagMessage.TYPE, ACCitadelTagMessage.CODEC, ACCitadelTagMessage::handle);
 
         // Client -> server

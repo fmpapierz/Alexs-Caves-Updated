@@ -15,7 +15,7 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.IDancesToJukebox;
 import net.minecraft.core.BlockPos;
@@ -512,7 +512,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         } else if (!level().isClientSide()) {
             this.setHeldMobId(-1);
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     public boolean isDancing() {

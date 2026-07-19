@@ -17,9 +17,9 @@ import java.util.function.Supplier;
  * Custom {@link EntityDataSerializer}s, defined loader-agnostically here and registered through the
  * {@link com.github.alexmodguy.alexscaves.platform.services.IEntityDataSerializerService} platform service —
  * NeoForge routes them into {@code NeoForgeRegistries.ENTITY_DATA_SERIALIZERS} and Fabric into
- * {@code FabricEntityDataRegistry}. Writing modded serializers into vanilla's static {@code EntityDataSerializers}
- * table instead throws on NeoForge 26.2 (client/server id desync guard). Fields are exposed as {@link Supplier}s so
- * read sites ({@code X.get()} passed to {@code SynchedEntityData.defineId}) are unchanged.
+ * {@code FabricEntityDataRegistry} (both loaders throw for modded serializers written to vanilla's static table).
+ * Fields are exposed as {@link Supplier}s so read sites ({@code X.get()} passed to {@code SynchedEntityData.defineId})
+ * are unchanged.
  */
 public class ACEntityDataRegistry {
 

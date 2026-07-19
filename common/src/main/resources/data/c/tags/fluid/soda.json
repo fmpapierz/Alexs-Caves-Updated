@@ -1,13 +1,7 @@
 {
   "replace": false,
   "values": [
-    {
-      "id": "alexscaves:purple_soda",
-      "required": false
-    },
-    {
-      "id": "alexscaves:flowing_purple_soda",
-      "required": false
-    }
+    "alexscaves:purple_soda",
+    "alexscaves:purple_soda_flowing"
   ]
 }

@@ -1,11 +1,16 @@
 {
   "carvers": [
-      "minecraft:cave",
-      "minecraft:cave_extra_underground",
-      "minecraft:canyon"
-    ],
+    "minecraft:cave",
+    "minecraft:cave_extra_underground",
+    "minecraft:canyon"
+  ],
   "downfall": 0.4,
   "has_precipitation": true,
+  "attributes": {
+    "minecraft:visual/fog_color": "#85FE00",
+    "minecraft:visual/sky_color": "#08E501",
+    "minecraft:visual/water_fog_color": "#4B7272"
+  },
   "effects": {
     "ambient_sound": "alexscaves:toxic_caves_ambience",
     "additions_sound": {
@@ -14,15 +19,9 @@
     },
     "mood_sound": {
       "block_search_extent": 8,
-      "offset": 2.0,
+      "offset": 2,
       "sound": "alexscaves:toxic_caves_ambience_mood",
       "tick_delay": 6000
-    },
-    "music": {
-      "max_delay": 24000,
-      "min_delay": 12000,
-      "replace_current_music": false,
-      "sound": "alexscaves:toxic_caves_music"
     },
     "music": {
       "max_delay": 24000,
@@ -36,14 +35,10 @@
       },
       "probability": 0.001
     },
-    "fog_color": 8781312,
-    "sky_color": 582913,
-    "water_color": 4944498,
-    "water_fog_color": 4944498
+    "water_color": 4944498
   },
   "features": [
-    [
-    ],
+    [],
     [
       "alexscaves:acid_lake",
       "alexscaves:toxic_ruins"
@@ -90,8 +85,7 @@
       "minecraft:disk_gravel",
       "alexscaves:radrock_uranium_ore"
     ],
-    [
-    ],
+    [],
     [
       "minecraft:spring_water",
       "minecraft:spring_lava",
@@ -117,8 +111,7 @@
     ]
   ],
   "precipitation": "rain",
-  "spawn_costs": {
-  },
+  "spawn_costs": {},
   "creature_spawn_probability": 0.01,
   "spawners": {
     "ambient": [
@@ -136,7 +129,7 @@
       }
     ],
     "axolotls": [],
-    "alexscaves:cave_creature": [
+    "creature": [
       {
         "type": "alexscaves:raycat",
         "maxCount": 1,
@@ -144,7 +137,6 @@
         "weight": 10
       }
     ],
-    "creature": [],
     "misc": [],
     "monster": [
       {

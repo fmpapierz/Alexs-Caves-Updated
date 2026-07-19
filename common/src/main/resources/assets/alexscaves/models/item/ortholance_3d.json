@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "alexscaves:item/ortholance"
+  },
   "display": {
     "thirdperson_righthand": {
       "translation": [

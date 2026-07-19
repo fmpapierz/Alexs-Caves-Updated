@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import javax.annotation.Nullable;
 
 @Mixin(LivingEntity.class)
-public abstract class LivingEntityMixin extends Entity implements HeadRotationEntityAccessor, WatcherPossessionAccessor, DarknessIncarnateUserAccessor, EntityDropChanceAccessor, FrostmintFreezableAccessor, com.github.alexmodguy.alexscaves.citadel.server.entity.ICitadelDataEntity {
+public abstract class LivingEntityMixin extends Entity implements HeadRotationEntityAccessor, WatcherPossessionAccessor, DarknessIncarnateUserAccessor, EntityDropChanceAccessor, FrostmintFreezableAccessor {
 
     @Shadow
     public abstract float getYHeadRot();
@@ -63,31 +63,8 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
     // Magnetic data is now handled via NeoForge Attachment API in EntityMixin
     // No longer need to define synched data here
 
-    // Vendored Citadel per-entity data slot (ICitadelDataEntity) — persisted + synced via ACCitadelTagMessage.
-    @Unique
-    private net.minecraft.nbt.CompoundTag alexscaves$citadelEntityData = new net.minecraft.nbt.CompoundTag();
-
-    @Override
-    public net.minecraft.nbt.CompoundTag ac_getCitadelEntityData() {
-        return this.alexscaves$citadelEntityData;
-    }
-
-    @Override
-    public void ac_setCitadelEntityData(net.minecraft.nbt.CompoundTag nbt) {
-        this.alexscaves$citadelEntityData = nbt;
-    }
-
-    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void ac_saveCitadelData(net.minecraft.world.level.storage.ValueOutput output, CallbackInfo ci) {
-        if (!this.alexscaves$citadelEntityData.isEmpty()) {
-            output.store("AlexsCavesCitadelData", net.minecraft.nbt.CompoundTag.CODEC, this.alexscaves$citadelEntityData);
-        }
-    }
-
-    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void ac_readCitadelData(net.minecraft.world.level.storage.ValueInput input, CallbackInfo ci) {
-        this.alexscaves$citadelEntityData = input.read("AlexsCavesCitadelData", net.minecraft.nbt.CompoundTag.CODEC).orElseGet(net.minecraft.nbt.CompoundTag::new);
-    }
+    // Per-entity Citadel data (ICitadelDataEntity + "CitadelData" persistence) is now provided by real Citadel's
+    // own common LivingEntity mixin on both loaders — AC no longer vendors its own slot here.
 
     /**
      * 26.2 multipart-mob crash fix (living variant). {@code LivingEntity.recreateFromPacket} overrides
@@ -101,8 +78,8 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
     @Inject(method = "recreateFromPacket", at = @At("TAIL"))
     private void ac_assignPartIds(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (self instanceof com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity multipart && multipart.isMultipartEntity()) {
-            com.github.alexmodguy.alexscaves.citadel.entity.PartEntity<?>[] parts = multipart.getMultiParts();
+        if (self instanceof com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity multipart && multipart.isMultipart()) {
+            com.github.alexmodguy.alexscaves.server.entity.util.PartEntity<?>[] parts = multipart.getMultiParts();
             if (parts != null) {
                 for (int i = 0; i < parts.length; i++) {
                     parts[i].setId(i + packet.getId() + 1);

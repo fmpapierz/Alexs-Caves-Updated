@@ -2,6 +2,11 @@
   "carvers": [],
   "downfall": 0.4,
   "has_precipitation": true,
+  "attributes": {
+    "minecraft:visual/fog_color": "#F2D860",
+    "minecraft:visual/sky_color": "#F1C973",
+    "minecraft:visual/water_fog_color": "#05A599"
+  },
   "effects": {
     "ambient_sound": "alexscaves:primordial_caves_ambience",
     "additions_sound": {
@@ -10,7 +15,7 @@
     },
     "mood_sound": {
       "block_search_extent": 8,
-      "offset": 2.0,
+      "offset": 2,
       "sound": "alexscaves:primordial_caves_ambience_mood",
       "tick_delay": 6000
     },
@@ -20,10 +25,7 @@
       "replace_current_music": false,
       "sound": "alexscaves:primordial_caves_music"
     },
-    "sky_color": 15845747,
-    "fog_color": 15915104,
     "water_color": 370073,
-    "water_fog_color": 370073,
     "grass_color": 11785728,
     "foliage_color": 10601538
   },
@@ -31,9 +33,17 @@
     [],
     [],
     [],
-    ["minecraft:monster_room", "minecraft:monster_room_deep"],
-    ["alexscaves:subterranodon_roost"],
-    ["alexscaves:primordial_caves_lake", "alexscaves:caveman_house"],
+    [
+      "minecraft:monster_room",
+      "minecraft:monster_room_deep"
+    ],
+    [
+      "alexscaves:subterranodon_roost"
+    ],
+    [
+      "alexscaves:primordial_caves_lake",
+      "alexscaves:caveman_house"
+    ],
     [
       "alexscaves:ambersol",
       "alexscaves:primordial_forest_rock",
@@ -73,7 +83,9 @@
       "alexscaves:flytrap"
     ],
     [],
-    ["alexscaves:amber_monolith"],
+    [
+      "alexscaves:amber_monolith"
+    ],
     [
       "alexscaves:pewen_tree",
       "alexscaves:ancient_tree",
@@ -89,7 +101,9 @@
       "minecraft:patch_pumpkin",
       "minecraft:patch_sugar_cane"
     ],
-    ["minecraft:freeze_top_layer"]
+    [
+      "minecraft:freeze_top_layer"
+    ]
   ],
   "precipitation": "rain",
   "spawn_costs": {},
@@ -103,21 +117,7 @@
         "maxCount": 2,
         "minCount": 1,
         "weight": 7
-      }
-    ],
-    "misc": [],
-    "monster": [],
-    "underground_water_creature": [],
-    "water_ambient": [
-      {
-        "type": "alexscaves:trilocaris",
-        "maxCount": 2,
-        "minCount": 1,
-        "weight": 15
-      }
-    ],
-    "water_creature": [],
-    "alexscaves:cave_creature": [
+      },
       {
         "type": "alexscaves:subterranodon",
         "maxCount": 5,
@@ -154,7 +154,19 @@
         "minCount": 2,
         "weight": 10
       }
-    ]
+    ],
+    "misc": [],
+    "monster": [],
+    "underground_water_creature": [],
+    "water_ambient": [
+      {
+        "type": "alexscaves:trilocaris",
+        "maxCount": 2,
+        "minCount": 1,
+        "weight": 15
+      }
+    ],
+    "water_creature": []
   },
   "temperature": 0.95
 }

@@ -9,7 +9,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.collision.ICustomCollisions;
 import net.minecraft.core.BlockPos;
@@ -50,9 +50,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
-public class CorrodentEntity extends Monster implements ICustomCollisions, IAnimatedEntity, com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity {
+public class CorrodentEntity extends Monster implements ICustomCollisions, IAnimatedEntity, com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity {
     public static final int LIGHT_THRESHOLD = 7;
     private static final EntityDataAccessor<Boolean> DIGGING = SynchedEntityData.defineId(CorrodentEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> AFRAID = SynchedEntityData.defineId(CorrodentEntity.class, EntityDataSerializers.BOOLEAN);
@@ -211,7 +211,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
         if (fleeLightFor > 0) {
             fleeLightFor--;
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     public void handleEntityEvent(byte b) {
@@ -362,7 +362,7 @@ public class CorrodentEntity extends Monster implements ICustomCollisions, IAnim
     }
 
     @Override
-    public boolean isMultipartEntity() {
+    public boolean isMultipart() {
         return true;
     }
 

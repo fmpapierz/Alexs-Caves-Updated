@@ -1,0 +1,32 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/beholder"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/galena_gauntlet"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/gobthumper"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/raygun/raygun"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/resistor_shield"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/shot_gum"
+    },
+    {
+      "type": "single",
+      "resource": "alexscaves:entity/siren_light"
+    }
+  ]
+}

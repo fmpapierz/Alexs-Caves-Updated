@@ -43,12 +43,12 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 import javax.annotation.Nonnull;
 import java.util.EnumSet;
 
-public class GossamerWormEntity extends WaterAnimal implements Bucketable, com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity {
+public class GossamerWormEntity extends WaterAnimal implements Bucketable, com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity {
 
     private static final EntityDataAccessor<Boolean> FROM_BUCKET = SynchedEntityData.defineId(GossamerWormEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -268,7 +268,7 @@ public class GossamerWormEntity extends WaterAnimal implements Bucketable, com.g
 
 
     @Override
-    public boolean isMultipartEntity() {
+    public boolean isMultipart() {
         return true;
     }
 

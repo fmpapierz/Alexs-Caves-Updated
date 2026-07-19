@@ -11,7 +11,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACAdvancementTriggerRegistry
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -241,7 +241,7 @@ public abstract class DeepOneBaseEntity extends PathfinderMob implements IAnimat
             spawnedLootItem = false;
         }
         fishPitch = Mth.approachDegrees(fishPitch, Mth.clamp((float) pitchTarget, -1.4F, 1.4F) * -(float) (180F / (float) Math.PI), 5);
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     @Override

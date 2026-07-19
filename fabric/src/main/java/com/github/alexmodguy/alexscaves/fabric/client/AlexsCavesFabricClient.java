@@ -1,0 +1,107 @@
+package com.github.alexmodguy.alexscaves.fabric.client;
+
+import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.client.ClientProxy;
+import com.github.alexmodguy.alexscaves.client.event.ACClientTickHandler;
+import com.github.alexmodguy.alexscaves.client.gui.NuclearFurnaceScreen;
+import com.github.alexmodguy.alexscaves.client.gui.SpelunkeryTableScreen;
+import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
+import com.github.alexmodguy.alexscaves.client.render.ACFluidModels;
+import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
+import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
+import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.gui.screens.MenuScreens;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Fabric client entrypoint. NeoForge does the equivalent registration on its mod event bus via
+ * {@code NeoForgeClientProxy}; here we run it against the Fabric client rendering APIs.
+ *
+ * <p>Wired here: entity + block-entity renderers, model layers, particle providers/groups
+ * ({@link FabricParticles}), menu screens, the special-ability key mapping, the HUD overlays
+ * ({@link ACFabricHud}), and the client tick that samples
+ * biome fog. The {@code istack} special item renderer is handled by a client mixin
+ * ({@code SpecialModelRenderersMixin}); the fog, FOV, camera, nuke flash, contextual info bar and boss bars have no
+ * Fabric event equivalent and are driven by client mixins over the same shared {@code :common} logic. Still deferred
+ * (loader-specific polish that degrades gracefully to vanilla behaviour): item/block colour handlers (stubs on
+ * NeoForge too), tooltip factories, and custom armor models.
+ */
+public class AlexsCavesFabricClient implements ClientModInitializer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("alexscaves");
+
+    @Override
+    public void onInitializeClient() {
+        // On the client the proxy becomes the client proxy (the common ClientProxy is concrete and holds all the
+        // loader-agnostic client state + logic). The main initializer set a plain CommonProxy; override it here.
+        AlexsCaves.PROXY = new ClientProxy();
+
+        // AC's hologram draws into its own render target (see ACHologramTarget). Vanilla has no stencil path at
+        // all -- no RenderTarget.useStencil, no 6-arg TextureTarget -- so main is always D32_FLOAT here and a
+        // plain depth target matches it. NeoForge needs the stencil-aware ctor instead, hence the factory.
+        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.setFactory((name, width, height) ->
+                new com.mojang.blaze3d.pipeline.TextureTarget(name, width, height, true,
+                        com.mojang.blaze3d.GpuFormat.RGBA8_UNORM));
+        // Size/clear the target and take main's depth after the opaque pass, before the translucent pass the
+        // hologram's render types draw in. NeoForge uses RenderLevelStageEvent.AfterOpaqueFeatures.
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.AFTER_SOLID_FEATURES.register(
+                context -> com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.beginFrame());
+        // Composite. NeoForge uses RenderLevelStageEvent.AfterLevel, which fires outside the frame graph;
+        // Fabric has no post-frame-graph event, so END_MAIN is the closest available point. CAVEAT: under
+        // Fabulous graphics the transparency chain has not yet flattened its targets into main at END_MAIN, so
+        // the hologram may composite under translucent terrain there. Fast/Fancy are unaffected (no chain).
+        // Fixing that properly needs a GameRenderer mixin around the doEntityOutline call site.
+        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(
+                context -> com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.composite());
+
+        // Custom RenderPipelines onto ShaderManager's precompile list (NeoForge: RegisterRenderPipelinesEvent;
+        // Fabric has no API, so the private RenderPipelines.register is access-widened). Client entrypoints run
+        // in the Minecraft constructor, before the initial resource reload compiles the static pipeline list.
+        com.github.alexmodguy.alexscaves.client.render.ACInternalShaders.getPipelines()
+                .forEach(net.minecraft.client.renderer.RenderPipelines::register);
+
+        // Entity + block-entity renderers. ClientProxy.registerRenderers holds every (type, provider) pair and the
+        // one-time client-init side effects; we supply Fabric's accessible registrars.
+        ClientProxy.registerRenderers(EntityRendererRegistry::register, BlockEntityRendererRegistry::register);
+
+        // Model layer definitions (NeoForge does this via EntityRenderersEvent.RegisterLayerDefinitions).
+        ACModelLayers.registerAll((location, supplier) -> ModelLayerRegistry.registerModelLayer(location, supplier::get));
+
+        // Particle providers (NeoForge does this via RegisterParticleProvidersEvent).
+        FabricParticles.register();
+
+        // Fluid sprites. 26.2 only builds a FluidModel for water and lava, so without this AC's fluids render
+        // with the missing-texture model (NeoForge does the same registration via RegisterFluidModelsEvent).
+        FluidRenderingRegistry.register(ACFluidRegistry.ACID_FLUID_SOURCE.get(), ACFluidRegistry.ACID_FLUID_FLOWING.get(),
+                ACFluidModels.ACID);
+        FluidRenderingRegistry.register(ACFluidRegistry.PURPLE_SODA_FLUID_SOURCE.get(),
+                ACFluidRegistry.PURPLE_SODA_FLUID_FLOWING.get(), ACFluidModels.PURPLE_SODA);
+
+        // Menu screens (vanilla MenuScreens.register is public; NeoForge routes this through RegisterMenuScreensEvent).
+        MenuScreens.register(ACMenuRegistry.SPELUNKERY_TABLE_MENU.get(), SpelunkeryTableScreen::new);
+        MenuScreens.register(ACMenuRegistry.NUCLEAR_FURNACE_MENU.get(), NuclearFurnaceScreen::new);
+
+        // Special-ability key mapping (NeoForge uses RegisterKeyMappingsEvent). The module is
+        // fabric-key-mapping-api-v1 (renamed from the older key-binding module).
+        KeyMappingHelper.registerKeyMapping(ACKeybindRegistry.KEY_SPECIAL_ABILITY);
+
+        // Magnetic rotation, hand posing, splash text and glow outlines need no registration here: they fire
+        // from AC's own client mixins in :common, identically on both loaders.
+
+        // HUD overlays (NeoForge uses RenderGuiLayerEvent.Pre/Post).
+        ACFabricHud.register();
+
+        // Client tick (NeoForge uses ClientTickEvent.Post). Populates ClientProxy.lastSampled* for the fog hooks.
+        ClientTickEvents.END_CLIENT_TICK.register(minecraft -> ACClientTickHandler.onClientTick());
+
+        LOGGER.info("Alex's Caves (Fabric) client renderers + model layers + keybind registered.");
+    }
+}

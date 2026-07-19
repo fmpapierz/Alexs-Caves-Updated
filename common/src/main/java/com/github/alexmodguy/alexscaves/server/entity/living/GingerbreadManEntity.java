@@ -8,7 +8,7 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.IDancesToJukebox;
 import net.minecraft.core.BlockPos;
@@ -205,7 +205,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         if (this.getAnimation() == ANIMATION_IDLE_JUMP && this.onGround() && this.getAnimationTick() == 5) {
             this.jumpFromGround();
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
         if (sitFor > 0) {
             this.setSitting(true);
             sitFor--;

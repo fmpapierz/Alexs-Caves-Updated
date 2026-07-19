@@ -12,7 +12,7 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
@@ -275,7 +275,7 @@ public class LicowitchEntity extends Monster implements IAnimatedEntity {
         if (teleportCooldown > 0) {
             teleportCooldown--;
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     private void postTeleport() {

@@ -33,6 +33,7 @@
     "OreFeatureMixin",
     "PlayerMixin",
     "PotionUtilsMixin",
+    "ProjectileUtilMixin",
     "SeagrassFeatureMixin",
     "ShipwreckStructureMixin",
     "SubmarineEntityMixin",
@@ -48,6 +49,7 @@
     "client.SoundManagerAccessor",
     "client.SoundEngineAccessor",
     "client.CameraAccessor",
+    "client.CameraMixin",
     "client.AdvancementTabAccessor",
     "client.AdvancementsScreenAccessor",
     "client.AdvancementWidgetAccessor",
@@ -58,6 +60,7 @@
     "client.ClientPacketListenerMixin",
     "client.OptionsMixin",
     "client.RidingMinecartSoundInstanceMixin",
+    "client.ScreenEffectRendererFluidOverlayMixin",
     "client.SoundEngineMixin",
     "client.UnderwaterAmbientSoundHandlerMixin",
     "client.UnderwaterAmbientSoundInstancesMixin",
@@ -68,14 +71,16 @@
     "client.LiquidBlockRendererMixin",
     "client.LocalPlayerMixin",
     "client.MapRendererMapInstanceMixin",
-    "client.MinecraftMixin"
+    "client.MinecraftMixin",
+    "client.HumanoidModelPoseArmMixin",
+    "client.LivingEntityRendererSetupRotationsMixin",
+    "client.SplashRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0
   },
   "minVersion": "0.8",
   "_clientDisabledForRenderBringup": [
-    "client.CameraMixin",
     "client.ClientLevelMixin",
     "client.GameRendererMixin",
     "client.ItemFrameRendererMixin",

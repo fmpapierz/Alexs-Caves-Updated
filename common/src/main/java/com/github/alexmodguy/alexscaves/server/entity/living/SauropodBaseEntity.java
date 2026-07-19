@@ -12,7 +12,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.ShakesScreen;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.pathfinding.raycoms.ITallWalker;
 import net.minecraft.core.BlockPos;
@@ -39,12 +39,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public abstract class SauropodBaseEntity extends DinosaurEntity implements ShakesScreen, IAnimatedEntity, KaijuMob, ITallWalker, com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity {
+public abstract class SauropodBaseEntity extends DinosaurEntity implements ShakesScreen, IAnimatedEntity, KaijuMob, ITallWalker, com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity {
 
     protected static final EntityDataAccessor<Boolean> WALKING = SynchedEntityData.defineId(SauropodBaseEntity.class, EntityDataSerializers.BOOLEAN);
     public static final Animation ANIMATION_SPEAK = Animation.create(15);
@@ -136,7 +136,7 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     @Override
     public void tick() {
         super.tick();
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
         this.prevRaiseArmsAmount = raiseArmsAmount;
         this.prevScreenShakeAmount = screenShakeAmount;
         this.legSolver.update(this, this.yBodyRot, this.getScale());
@@ -405,7 +405,7 @@ public abstract class SauropodBaseEntity extends DinosaurEntity implements Shake
     }
 
     @Override
-    public boolean isMultipartEntity() {
+    public boolean isMultipart() {
         return true;
     }
 

@@ -13,7 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -90,7 +90,7 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
     @Inject(method = "recreateFromPacket", at = @At("TAIL"))
     private void ac_assignPartIds(ClientboundAddEntityPacket packet, CallbackInfo ci) {
         Entity self = (Entity) (Object) this;
-        if (self instanceof com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity multipart && multipart.isMultipartEntity()) {
+        if (self instanceof com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity multipart && multipart.isMultipart()) {
             PartEntity<?>[] parts = multipart.getMultiParts();
             if (parts != null) {
                 for (int i = 0; i < parts.length; i++) {

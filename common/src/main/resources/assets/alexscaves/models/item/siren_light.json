@@ -1,5 +1,8 @@
 {
   "gui_light": "front",
+  "textures": {
+    "particle": "alexscaves:entity/siren_light"
+  },
   "display": {
     "gui": {
       "rotation": [

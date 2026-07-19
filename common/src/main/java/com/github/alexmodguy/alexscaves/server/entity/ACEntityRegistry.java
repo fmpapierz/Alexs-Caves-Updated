@@ -26,14 +26,20 @@ public class ACEntityRegistry {
     public interface SpawnPlacementRegister {
         <T extends net.minecraft.world.entity.Entity> void register(EntityType<T> type, net.minecraft.world.entity.SpawnPlacementType placementType, net.minecraft.world.level.levelgen.Heightmap.Types heightmap, SpawnPlacements.SpawnPredicate<T> predicate);
     }
-    // Custom MobCategory values registered via enum extension in enumextensions.json
-    // These preserve the 1.20 spawn behavior with custom spawn limits
     private static ResourceKey<EntityType<?>> acEntityKey(String name) {
         return ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, name));
     }
 
-    public static final MobCategory CAVE_CREATURE = MobCategory.valueOf("ALEXSCAVES_CAVE_CREATURE");
-    public static final MobCategory DEEP_SEA_CREATURE = MobCategory.valueOf("ALEXSCAVES_DEEP_SEA_CREATURE");
+    // AC originally shipped two custom MobCategory values (CAVE_CREATURE, DEEP_SEA_CREATURE) via a NeoForge
+    // enum-extension so its cave mobs had their own spawn budgets. That has no Fabric equivalent, and — because AC's
+    // cave biomes already declare all eight vanilla categories (as empty lists, to suppress vanilla spawns) — a
+    // codec-level alias for the custom names collides on the vanilla category. So both loaders now use the closest
+    // vanilla category directly, and the biome JSONs list these mobs under the matching vanilla section:
+    //   CAVE_CREATURE     -> CREATURE      (identical: cap 10, friendly, persistent, despawn 128)
+    //   DEEP_SEA_CREATURE -> WATER_AMBIENT (cap 20, friendly; despawn 64 vs the old 128 — the only behaviour delta)
+    // AC's caves carry no vanilla mobs of these categories, so nothing else shares the budget.
+    public static final MobCategory CAVE_CREATURE = MobCategory.CREATURE;
+    public static final MobCategory DEEP_SEA_CREATURE = MobCategory.WATER_AMBIENT;
     public static final RegistryObject<EntityType<?>, EntityType<AlexsCavesBoatEntity>> BOAT = DEF_REG.register("boat", () -> (EntityType) EntityType.Builder.of(AlexsCavesBoatEntity::new, MobCategory.MISC).sized(1.375F, 0.5625F).clientTrackingRange(10).build(acEntityKey("ac_boat")));
     public static final RegistryObject<EntityType<?>, EntityType<AlexsCavesChestBoatEntity>> CHEST_BOAT = DEF_REG.register("chest_boat", () -> (EntityType) EntityType.Builder.of(AlexsCavesChestBoatEntity::new, MobCategory.MISC).sized(1.375F, 0.5625F).clientTrackingRange(10).build(acEntityKey("ac_chest_boat")));
     public static final RegistryObject<EntityType<?>, EntityType<MovingMetalBlockEntity>> MOVING_METAL_BLOCK = DEF_REG.register("moving_metal_block", () -> (EntityType) EntityType.Builder.of(MovingMetalBlockEntity::new, MobCategory.MISC).sized(0.99F, 0.99F).updateInterval(1).updateInterval(10).clientTrackingRange(20).build(acEntityKey("moving_metal_block")));

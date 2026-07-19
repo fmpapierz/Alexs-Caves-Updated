@@ -27,14 +27,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class QuarrySmasherEntity extends Entity implements com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity {
+public class QuarrySmasherEntity extends Entity implements com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity {
 
     public final QuarrySmasherHeadEntity headPart;
     public final QuarrySmasherHeadEntity[] allParts;
@@ -394,7 +394,7 @@ public class QuarrySmasherEntity extends Entity implements com.github.alexmodguy
     }
 
     @Override
-    public boolean isMultipartEntity() {
+    public boolean isMultipart() {
         return true;
     }
 

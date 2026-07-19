@@ -1,0 +1,1007 @@
+package com.github.alexmodguy.alexscaves.client;
+
+import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.client.gui.book.CaveBookScreen;
+import com.github.alexmodguy.alexscaves.client.particle.*;
+import com.github.alexmodguy.alexscaves.client.render.ACInternalShaders;
+import com.github.alexmodguy.alexscaves.client.render.ACRendererRegistrars;
+import com.github.alexmodguy.alexscaves.client.render.blockentity.*;
+import com.github.alexmodguy.alexscaves.client.render.entity.*;
+import com.github.alexmodguy.alexscaves.client.sound.*;
+import com.github.alexmodguy.alexscaves.server.CommonProxy;
+import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
+import com.github.alexmodguy.alexscaves.server.block.AcidBlock;
+import com.github.alexmodguy.alexscaves.server.block.ActivatedByAltar;
+import com.github.alexmodguy.alexscaves.server.block.FrostedChocolateBlock;
+import com.github.alexmodguy.alexscaves.server.block.blockentity.*;
+import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
+import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
+import com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity;
+import com.github.alexmodguy.alexscaves.server.entity.item.QuarrySmasherEntity;
+import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
+import com.github.alexmodguy.alexscaves.server.entity.living.*;
+import com.github.alexmodguy.alexscaves.server.item.*;
+import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
+import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
+import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
+import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.systems.RenderSystem;
+// TODO(26.2-render): BufferUploader, Tesselator, DefaultVertexFormat-based immediate-mode drawing
+// removed in 26.2 (replaced by RenderPipeline + GpuBuffer). preScreenRender() overlay drawing stubbed below.
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.FallingBlockRenderer;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+// TODO(26.2-render): ItemProperties (predicate-driven item model overrides) and ModelResourceLocation
+// removed in 26.2; item models are now fully data-driven (ConditionalItemModel / range_dispatch JSON).
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.saveddata.maps.MapDecoration;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.io.IOException;
+import java.util.*;
+
+public class ClientProxy extends CommonProxy {
+
+    private static final List<String> FULLBRIGHTS = ImmutableList.of("alexscaves:ambersol#",
+            "alexscaves:radrock_uranium_ore#", "alexscaves:acidic_radrock#", "alexscaves:uranium_rod#axis=x",
+            "alexscaves:uranium_rod#axis=y", "alexscaves:uranium_rod#axis=z", "alexscaves:block_of_uranium#",
+            "alexscaves:abyssal_altar#active=true", "alexscaves:abyssmarine_", "alexscaves:peering_coprolith#",
+            "alexscaves:forsaken_idol#", "alexscaves:magnetic_light#", "alexscaves:tremorzilla_egg#");
+    public static final Identifier BOMB_FLASH = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "textures/misc/bomb_flash.png");
+    public static final Identifier WATCHER_EFFECT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "textures/misc/watcher_effect.png");
+    // 26.2 addresses post chains by plain id (assets/<ns>/post_effect/<id>.json), not by file path.
+    public static final Identifier IRRADIATED_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "irradiated");
+    public static final Identifier HOLOGRAM_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "hologram");
+    public static final Identifier PURPLE_WITCH_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "purple_witch");
+    public static final RandomSource random = RandomSource.create();
+    public static int lastTremorTick = -1;
+    public static float[] randomTremorOffsets = new float[3];
+    public static List<UUID> blockedEntityRenders = new ArrayList<>();
+    public static Map<ClientLevel, List<BlockPos>> blockedParticleLocations = new HashMap<>();
+    public static Map<LivingEntity, Vec3[]> darknessTrailPosMap = new HashMap<>();
+    public static Map<LivingEntity, Integer> darknessTrailPointerMap = new HashMap<>();
+    public static int muteNonNukeSoundsFor = 0;
+    public static int renderNukeFlashFor = 0;
+    public static boolean primordialBossActive = false;
+    public static float prevPrimordialBossActiveAmount = 0;
+    public static float primordialBossActiveAmount = 0;
+    public static ClientLevel lastBossLevel;
+    public static float prevNukeFlashAmount = 0;
+    public static float nukeFlashAmount = 0;
+    public static float prevPossessionStrengthAmount = 0;
+    public static float possessionStrengthAmount = 0;
+    public static int renderNukeSkyDarkFor = 0;
+    public static float masterVolumeNukeModifier = 0.0F;
+    // Client-side tracking for bubbled effect visuals (entity ID -> remaining ticks)
+    private static final it.unimi.dsi.fastutil.ints.Int2IntMap BUBBLED_EFFECT_TICKS = new it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap();
+    public static final Int2ObjectMap<AbstractTickableSoundInstance> ENTITY_SOUND_INSTANCE_MAP = new Int2ObjectOpenHashMap<>();
+    public static final Map<BlockEntity, AbstractTickableSoundInstance> BLOCK_ENTITY_SOUND_INSTANCE_MAP = new HashMap<>();
+    public static boolean spelunkeryTutorialComplete;
+    public static boolean hasACSplashText = false;
+    public static CameraType lastPOV = CameraType.FIRST_PERSON;
+    public static int shaderLoadAttemptCooldown = 0;
+    public static Vec3 lastBiomeLightColor = Vec3.ZERO;
+    public static float lastBiomeAmbientLightAmount = 0;
+    public static Vec3 lastBiomeLightColorPrev = Vec3.ZERO;
+    public static float lastBiomeAmbientLightAmountPrev = 0;
+    public static Map<UUID, Integer> bossBarRenderTypes = new HashMap<>();
+    private static Entity lastCameraEntity;
+    public static float acSkyOverrideAmount;
+    public static Vec3 acSkyOverrideColor = Vec3.ZERO;
+    public static boolean disabledBiomeAmbientLightByOtherMod = false;
+    // Sampled once per client tick and read by the fog handler on both loaders. They start neutral: the fog
+    // hook can run before the first tick samples them, and a 0.0F would collapse the water fog end plane to
+    // zero (fully opaque fog in any water) for that frame.
+    public static float lastSampledFogNearness = 1.0F;
+    public static float lastSampledWaterFogFarness = 1.0F;
+
+    /**
+     * Ticks down all bubbled effect timers. Called from ClientEvents.
+     */
+    public static void tickBubbledEffects() {
+        if (BUBBLED_EFFECT_TICKS.isEmpty()) return;
+        var iterator = BUBBLED_EFFECT_TICKS.int2IntEntrySet().iterator();
+        while (iterator.hasNext()) {
+            var entry = iterator.next();
+            int newValue = entry.getIntValue() - 1;
+            if (newValue <= 0) {
+                iterator.remove();
+            } else {
+                entry.setValue(newValue);
+            }
+        }
+    }
+
+    @Override
+    public void commonInit(Object modEventBus0) {
+        // Mod-bus registration is loader-specific and is done by the per-loader subclass
+        // (NeoForgeClientProxy) or the Fabric client entrypoint. The common proxy holds only
+        // loader-agnostic client state + logic + the shared renderer registration below.
+    }
+
+    @Override
+    public void clientInit(Object modEventBus0) {
+        // Renderer registration is driven by the per-loader client proxy / entrypoint, which calls
+        // registerRenderers(...) with its own registrars (the vanilla EntityRenderers/BlockEntityRenderers.register
+        // methods are only reachable through each loader's API).
+    }
+
+    /**
+     * Passes every AC (EntityType, provider) and (BlockEntityType, provider) pair to the loader-supplied
+     * registrars, then performs the one-time client-init side effects (clear blocked-particle cache, register
+     * Citadel post-effects, roll the AC splash text). Loader-agnostic: NeoForge passes the vanilla static
+     * registrars; the Fabric client entrypoint passes its Fabric-API equivalents.
+     */
+    public static void registerRenderers(ACRendererRegistrars.Entities entities, ACRendererRegistrars.BlockEntities blockEntities) {
+        entities.register(ACEntityRegistry.BOAT.get(), (context) -> {
+            return new AlexsCavesBoatRenderer(context, false);
+        });
+        entities.register(ACEntityRegistry.CHEST_BOAT.get(), (context) -> {
+            return new AlexsCavesBoatRenderer(context, true);
+        });
+        blockEntities.register(ACBlockEntityRegistry.MAGNET.get(), MagnetBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.TESLA_BULB.get(), TelsaBulbBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.HOLOGRAM_PROJECTOR.get(),
+                HologramProjectorBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.QUARRY.get(), QuarryBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.AMBERSOL.get(), AmbersolBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.AMBER_MONOLITH.get(), AmberMonolithBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.NUCLEAR_FURNACE.get(), NuclearFurnaceBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.SIREN_LIGHT.get(), SirenLightBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.ABYSSAL_ALTAR.get(), AbyssalAltarBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.COPPER_VALVE.get(), CopperValveBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.BEHOLDER.get(), BeholderBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.GOBTHUMPER.get(), GobthumperBlockRenderer::new);
+        blockEntities.register(ACBlockEntityRegistry.CONVERSION_CRUCIBLE.get(),
+                ConversionCrucibleBlockRenderer::new);
+        entities.register(ACEntityRegistry.MOVING_METAL_BLOCK.get(), MovingMetalBlockRenderer::new);
+        entities.register(ACEntityRegistry.TELETOR.get(), TeletorRenderer::new);
+        entities.register(ACEntityRegistry.MAGNETIC_WEAPON.get(), MagneticWeaponRenderer::new);
+        entities.register(ACEntityRegistry.MAGNETRON.get(), MagnetronRenderer::new);
+        entities.register(ACEntityRegistry.BOUNDROID.get(), BoundroidRenderer::new);
+        entities.register(ACEntityRegistry.BOUNDROID_WINCH.get(), BoundroidWinchRenderer::new);
+        entities.register(ACEntityRegistry.FERROUSLIME.get(), FerrouslimeRenderer::new);
+        entities.register(ACEntityRegistry.NOTOR.get(), NotorRenderer::new);
+        entities.register(ACEntityRegistry.QUARRY_SMASHER.get(), QuarrySmasherRenderer::new);
+        entities.register(ACEntityRegistry.SEEKING_ARROW.get(), SeekingArrowRenderer::new);
+        entities.register(ACEntityRegistry.SUBTERRANODON.get(), SubterranodonRenderer::new);
+        entities.register(ACEntityRegistry.VALLUMRAPTOR.get(), VallumraptorRenderer::new);
+        entities.register(ACEntityRegistry.GROTTOCERATOPS.get(), GrottoceratopsRenderer::new);
+        entities.register(ACEntityRegistry.TRILOCARIS.get(), TrilocarisRenderer::new);
+        entities.register(ACEntityRegistry.TREMORSAURUS.get(), TremorsaurusRenderer::new);
+        entities.register(ACEntityRegistry.RELICHEIRUS.get(), RelicheirusRenderer::new);
+        entities.register(ACEntityRegistry.FALLING_TREE_BLOCK.get(), FallingTreeBlockRenderer::new);
+        entities.register(ACEntityRegistry.CRUSHED_BLOCK.get(), CrushedBlockRenderer::new);
+        entities.register(ACEntityRegistry.LIMESTONE_SPEAR.get(), LimestoneSpearRenderer::new);
+        entities.register(ACEntityRegistry.EXTINCTION_SPEAR.get(), ExtinctionSpearRenderer::new);
+        entities.register(ACEntityRegistry.DINOSAUR_SPIRIT.get(), DinosaurSpiritRenderer::new);
+        entities.register(ACEntityRegistry.LUXTRUCTOSAURUS.get(), LuxtructosaurusRenderer::new);
+        entities.register(ACEntityRegistry.TEPHRA.get(), TephraRenderer::new);
+        entities.register(ACEntityRegistry.ATLATITAN.get(), AtlatitanRenderer::new);
+        entities.register(ACEntityRegistry.NUCLEAR_EXPLOSION.get(), EmptyRenderer::new);
+        entities.register(ACEntityRegistry.NUCLEAR_BOMB.get(), NuclearBombRenderer::new);
+        entities.register(ACEntityRegistry.NUCLEEPER.get(), NucleeperRenderer::new);
+        entities.register(ACEntityRegistry.RADGILL.get(), RadgillRenderer::new);
+        entities.register(ACEntityRegistry.BRAINIAC.get(), BrainiacRenderer::new);
+        entities.register(ACEntityRegistry.THROWN_WASTE_DRUM.get(), ThrownWasteDrumEntityRenderer::new);
+        entities.register(ACEntityRegistry.GAMMAROACH.get(), GammaroachRenderer::new);
+        entities.register(ACEntityRegistry.RAYCAT.get(), RaycatRenderer::new);
+        entities.register(ACEntityRegistry.CINDER_BRICK.get(), (context) -> {
+            return new ThrownItemRenderer<>(context, 1.25F, false);
+        });
+        entities.register(ACEntityRegistry.TREMORZILLA.get(), TremorzillaRenderer::new);
+        entities.register(ACEntityRegistry.LANTERNFISH.get(), LanternfishRenderer::new);
+        entities.register(ACEntityRegistry.SEA_PIG.get(), SeaPigRenderer::new);
+        entities.register(ACEntityRegistry.SUBMARINE.get(), SubmarineRenderer::new);
+        entities.register(ACEntityRegistry.HULLBREAKER.get(), HullbreakerRenderer::new);
+        entities.register(ACEntityRegistry.GOSSAMER_WORM.get(), GossamerWormRenderer::new);
+        entities.register(ACEntityRegistry.TRIPODFISH.get(), TripodfishRenderer::new);
+        entities.register(ACEntityRegistry.DEEP_ONE.get(), DeepOneRenderer::new);
+        entities.register(ACEntityRegistry.INK_BOMB.get(), (context) -> {
+            return new ThrownItemRenderer<>(context, 1.25F, false);
+        });
+        entities.register(ACEntityRegistry.DEEP_ONE_KNIGHT.get(), DeepOneKnightRenderer::new);
+        entities.register(ACEntityRegistry.DEEP_ONE_MAGE.get(), DeepOneMageRenderer::new);
+        entities.register(ACEntityRegistry.WATER_BOLT.get(), WaterBoltRenderer::new);
+        entities.register(ACEntityRegistry.WAVE.get(), WaveRenderer::new);
+        entities.register(ACEntityRegistry.MINE_GUARDIAN.get(), MineGuardianRenderer::new);
+        entities.register(ACEntityRegistry.MINE_GUARDIAN_ANCHOR.get(), MineGuardianAnchorRenderer::new);
+        entities.register(ACEntityRegistry.DEPTH_CHARGE.get(), (context) -> {
+            return new ThrownItemRenderer<>(context, 1.75F, true);
+        });
+        entities.register(ACEntityRegistry.FLOATER.get(), FloaterRenderer::new);
+        entities.register(ACEntityRegistry.GUANO.get(), (context) -> {
+            return new ThrownItemRenderer<>(context, 1.25F, false);
+        });
+        entities.register(ACEntityRegistry.FALLING_GUANO.get(), FallingBlockRenderer::new);
+        entities.register(ACEntityRegistry.GLOOMOTH.get(), GloomothRenderer::new);
+        entities.register(ACEntityRegistry.UNDERZEALOT.get(), UnderzealotRenderer::new);
+        entities.register(ACEntityRegistry.WATCHER.get(), WatcherRenderer::new);
+        entities.register(ACEntityRegistry.CORRODENT.get(), CorrodentRenderer::new);
+        entities.register(ACEntityRegistry.VESPER.get(), VesperRenderer::new);
+        entities.register(ACEntityRegistry.FORSAKEN.get(), ForsakenRenderer::new);
+        entities.register(ACEntityRegistry.BEHOLDER_EYE.get(), EmptyRenderer::new);
+        entities.register(ACEntityRegistry.DESOLATE_DAGGER.get(), DesolateDaggerRenderer::new);
+        entities.register(ACEntityRegistry.BURROWING_ARROW.get(), BurrowingArrowRenderer::new);
+        entities.register(ACEntityRegistry.DARK_ARROW.get(), DarkArrowRenderer::new);
+        entities.register(ACEntityRegistry.SWEETISH_FISH.get(), SweetishFishRenderer::new);
+        entities.register(ACEntityRegistry.CANIAC.get(), CaniacRenderer::new);
+        entities.register(ACEntityRegistry.GUMBEEPER.get(), GumbeeperRenderer::new);
+        entities.register(ACEntityRegistry.GUMBALL.get(), GumballRenderer::new);
+        entities.register(ACEntityRegistry.CANDICORN.get(), CandicornRenderer::new);
+        entities.register(ACEntityRegistry.GUM_WORM.get(), GumWormRenderer::new);
+        entities.register(ACEntityRegistry.GUM_WORM_SEGMENT.get(), GumWormSegmentRenderer::new);
+        entities.register(ACEntityRegistry.CARAMEL_CUBE.get(), CaramelCubeRenderer::new);
+        entities.register(ACEntityRegistry.MELTED_CARAMEL.get(), MeltedCaramelRenderer::new);
+        entities.register(ACEntityRegistry.GUMMY_BEAR.get(), GummyBearRenderer::new);
+        entities.register(ACEntityRegistry.LICOWITCH.get(), LicowitchRenderer::new);
+        entities.register(ACEntityRegistry.SPINNING_PEPPERMINT.get(), SpinningPeppermintRenderer::new);
+        entities.register(ACEntityRegistry.SUGAR_STAFF_HEX.get(), SugarStaffHexRenderer::new);
+        entities.register(ACEntityRegistry.GINGERBREAD_MAN.get(), GingerbreadManRenderer::new);
+        entities.register(ACEntityRegistry.FALLING_FROSTMINT.get(), FallingBlockRenderer::new);
+        entities.register(ACEntityRegistry.CANDY_CANE_HOOK.get(), CandyCaneHookRenderer::new);
+        entities.register(ACEntityRegistry.SODA_BOTTLE_ROCKET.get(), (render) -> {
+            return new ThrownItemRenderer<>(render, 1.25F, true);
+        });
+        entities.register(ACEntityRegistry.FROSTMINT_SPEAR.get(), FrostmintSpearRenderer::new);
+        entities.register(ACEntityRegistry.THROWN_ICE_CREAM_SCOOP.get(), (context) -> {
+            return new ThrownItemRenderer<>(context, 1.25F, false);
+        });
+        // TODO(26.2-render): Sheets.addWoodType removed; sign/wood-type material registration is now
+        // handled by the data-driven model system. Re-register PEWEN_WOOD_TYPE / THORNWOOD_WOOD_TYPE
+        // via the 26.2 material API when porting sign rendering.
+        // TODO(26.2-render): ItemProperties.register (predicate item-model overrides) removed in 26.2.
+        // The following dynamic item-model predicates must be reimplemented as data-driven item models
+        // (range_dispatch / conditional select properties in assets JSON):
+        //   HOLOCODER "bound" -> HolocoderItem.isBound
+        //   DINOSAUR_NUGGET "nugget" -> (count % 4) / 4
+        //   LIMESTONE_SPEAR / EXTINCTION_SPEAR / MAGIC_CONCH / ORTHOLANCE / FROSTMINT_SPEAR "throwing"/"charging"/"tooting" -> isUsingItem && useItem == stack
+        //   REMOTE_DETONATOR "active" -> RemoteDetonatorItem.isActive
+        //   TOTEM_OF_POSSESSION "totem" -> TotemOfPossessionItem.isBound (+ using)
+        //   CANDY_CANE_HOOK "cast" -> CandyCaneHookItem.isActive
+        //   SACK_OF_SATING "open" -> SackOfSatingItem.isChewing / hunger value
+        blockedParticleLocations.clear();
+        // None of the three post-effect chains are registered. They load (ids + 26.2 format are correct, and
+        // the chain JSON is kept beside this for whoever finishes the job), but they cannot be driven
+        // correctly through Citadel: blitEffects feeds a chain nothing but minecraft:main, because it passes
+        // LevelTargetBundle.MAIN_TARGETS == Set.of(minecraft:main). All three are composites of a SUBSET
+        // buffer over the scene, not full-screen filters, so pointing them at main is wrong:
+        //   purple_witch  - confirmed in-game: entity_sobel over the whole screen blurs everything and
+        //                   turns sky/fog black (sobel of a smooth gradient is ~0). It should edge-detect
+        //                   only the witch and composite that glow back.
+        //   irradiated    - same shape, radius-32 blur; would fog the whole screen near a Raycat/Tremorzilla.
+        //   hologram      - hologram.fsh forces every pixel to hue 0.55; over main that is a cyan screen.
+        // The original fed them a separate buffer (HOLOGRAM_OUTPUT for the hologram) written by AC's custom
+        // rendertype shaders. Those are gone: ACRenderTypes.getHologram/getHologramLights fall back to plain
+        // vanilla types and ACInternalShaders still holds all 9 custom shaders as unported Object stubs --
+        // no RenderPipeline exists anywhere yet. Reviving any of this needs the shader layer rebuilt as 26.2
+        // RenderPipelines and a target added to LevelRenderer's frame graph, which also means bypassing
+        // PostEffectRegistry entirely. Until then an absent effect beats a wrong one.
+        // Menu screens are now registered via RegisterMenuScreensEvent in commonInit
+        hasACSplashText = random.nextInt(300) == 0;
+        // TODO(26.2-render): ItemBlockRenderTypes.setRenderLayer removed in 26.2 (fluid/block render
+        // layers are now data-driven). ACID_FLUID (cutoutMipped) and PURPLE_SODA_FLUID (translucent)
+        // render-layer assignment must be reimplemented via the 26.2 fluid render-type API.
+
+    }
+
+    public Player getClientSidePlayer() {
+        return Minecraft.getInstance().player;
+    }
+
+    public void blockRenderingEntity(UUID id) {
+        blockedEntityRenders.add(id);
+    }
+
+    public void releaseRenderingEntity(UUID id) {
+        blockedEntityRenders.remove(id);
+    }
+
+    public void setVisualFlag(int flag) {
+    }
+
+    public float getNukeFlashAmount(float partialTicks) {
+        return prevNukeFlashAmount + (nukeFlashAmount - prevNukeFlashAmount) * partialTicks;
+    }
+
+    public float getPrimordialBossActiveAmount(float partialTicks) {
+        return prevPrimordialBossActiveAmount
+                + (primordialBossActiveAmount - prevPrimordialBossActiveAmount) * partialTicks;
+    }
+
+    public float getPossessionStrengthAmount(float partialTicks) {
+        return prevPossessionStrengthAmount + (possessionStrengthAmount - prevPossessionStrengthAmount) * partialTicks;
+    }
+
+    public boolean checkIfParticleAt(SimpleParticleType simpleParticleType, BlockPos at) {
+        if (!blockedParticleLocations.containsKey(Minecraft.getInstance().level)) {
+            blockedParticleLocations.clear();
+            blockedParticleLocations.put(Minecraft.getInstance().level, new ArrayList<>());
+        }
+        List blocked = blockedParticleLocations.get(Minecraft.getInstance().level);
+        if (blocked.contains(at)) {
+            return false;
+        } else {
+            blocked.add(new BlockPos(at));
+            return true;
+        }
+    }
+
+    public void removeParticleAt(BlockPos at) {
+        if (!blockedParticleLocations.containsKey(Minecraft.getInstance().level)) {
+            blockedParticleLocations.clear();
+            blockedParticleLocations.put(Minecraft.getInstance().level, new ArrayList<>());
+        }
+        blockedParticleLocations.get(Minecraft.getInstance().level).remove(at);
+    }
+
+    public boolean isKeyDown(int keyType) {
+        if (keyType == -1) {
+            return Minecraft.getInstance().options.keyLeft.isDown() || Minecraft.getInstance().options.keyRight.isDown()
+                    || Minecraft.getInstance().options.keyUp.isDown()
+                    || Minecraft.getInstance().options.keyDown.isDown()
+                    || Minecraft.getInstance().options.keyJump.isDown();
+        }
+        if (keyType == 0) {
+            return Minecraft.getInstance().options.keyJump.isDown();
+        }
+        if (keyType == 1) {
+            return Minecraft.getInstance().options.keySprint.isDown();
+        }
+        if (keyType == 2) {
+            return ACKeybindRegistry.KEY_SPECIAL_ABILITY.isDown();
+        }
+        if (keyType == 3) {
+            return Minecraft.getInstance().options.keyAttack.isDown();
+        }
+        if (keyType == 4) {
+            return Minecraft.getInstance().options.keyShift.isDown();
+        }
+        return false;
+    }
+
+    public float getPartialTicks() {
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    public void setSpelunkeryTutorialComplete(boolean completedTutorial) {
+        spelunkeryTutorialComplete = completedTutorial;
+    }
+
+    public boolean isSpelunkeryTutorialComplete() {
+        return spelunkeryTutorialComplete;
+    }
+
+    public void setRenderViewEntity(Player player, Entity entity) {
+        if (player == Minecraft.getInstance().player
+                && Minecraft.getInstance().getCameraEntity() == Minecraft.getInstance().player) {
+            lastPOV = Minecraft.getInstance().options.getCameraType();
+            Minecraft.getInstance().setCameraEntity(entity);
+            Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
+            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData() as the
+            // closest equivalent (forces section render-data rebuild after camera-entity swap).
+            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
+            lastCameraEntity = Minecraft.getInstance().getCameraEntity();
+        }
+    }
+
+    public void resetRenderViewEntity(Player player) {
+        if (player == Minecraft.getInstance().player) {
+            Minecraft.getInstance().level = (ClientLevel) Minecraft.getInstance().player.level();
+            Minecraft.getInstance().setCameraEntity(Minecraft.getInstance().player);
+            Minecraft.getInstance().options.setCameraType(lastPOV);
+        }
+        if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
+            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData().
+            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
+            lastCameraEntity = Minecraft.getInstance().getCameraEntity();
+        }
+    }
+
+    @Override
+    public boolean hasBubbledEffectVisual(int entityId) {
+        return BUBBLED_EFFECT_TICKS.getOrDefault(entityId, 0) > 0;
+    }
+
+    @Override
+    public void setBubbledEffectTicks(int entityId, int ticks) {
+        if (ticks <= 0) {
+            BUBBLED_EFFECT_TICKS.remove(entityId);
+        } else {
+            BUBBLED_EFFECT_TICKS.put(entityId, ticks);
+        }
+    }
+
+    @Override
+    public void handleBeholderSync(int beholderId, boolean active, double x, double y, double z, float yRot, float xRot, UUID usingPlayerUUID) {
+        Player playerSided = getClientSidePlayer();
+        if (playerSided != null && playerSided.level() instanceof ClientLevel clientLevel) {
+            Entity watcher = clientLevel.getEntity(beholderId);
+            // If entity doesn't exist on client and we have spawn data, create it
+            // This is necessary when viewing a Beholder from far away (unloaded chunks)
+            if (watcher == null && active && usingPlayerUUID != null) {
+                BeholderEyeEntity beholderEye = ACEntityRegistry.BEHOLDER_EYE.get().create(clientLevel, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+                if (beholderEye != null) {
+                    beholderEye.setId(beholderId);
+                    beholderEye.setPos(x, y, z);
+                    beholderEye.setEyeYRot(yRot);
+                    beholderEye.setEyeXRot(xRot);
+                    beholderEye.setUsingPlayerUUID(usingPlayerUUID);
+                    beholderEye.hasTakenFullControlOfCamera = true;
+                    clientLevel.addEntity(beholderEye);
+                    watcher = beholderEye;
+                }
+            }
+            if (watcher instanceof BeholderEyeEntity beholderEye) {
+                Entity beholderEyePlayer = beholderEye.getUsingPlayer();
+                beholderEye.hasTakenFullControlOfCamera = true;
+                if (beholderEyePlayer != null && beholderEyePlayer instanceof Player && beholderEyePlayer.equals(playerSided)) {
+                    if (active) {
+                        setRenderViewEntity(playerSided, beholderEye);
+                    } else {
+                        resetRenderViewEntity(playerSided);
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    public void playWorldSound(@Nullable Object soundEmitter, byte type) {
+        if (soundEmitter instanceof Entity entity && !entity.level().isClientSide()) {
+            return;
+        }
+        switch (type) {
+            case 0:
+                if (soundEmitter instanceof NuclearSirenBlockEntity nuclearSiren) {
+                    NuclearSirenSound sound;
+                    AbstractTickableSoundInstance old = BLOCK_ENTITY_SOUND_INSTANCE_MAP.get(nuclearSiren);
+                    if (old == null || !(old instanceof NuclearSirenSound nuclearSirenSound
+                            && nuclearSirenSound.isSameBlockEntity(nuclearSiren)) || old.isStopped()) {
+                        sound = new NuclearSirenSound(nuclearSiren);
+                        BLOCK_ENTITY_SOUND_INSTANCE_MAP.put(nuclearSiren, sound);
+                    } else {
+                        sound = (NuclearSirenSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 1:
+                if (soundEmitter instanceof NucleeperEntity nucleeper) {
+                    NucleeperSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(nucleeper.getId());
+                    if (old == null || !(old instanceof NucleeperSound nucleeperSound
+                            && nucleeperSound.isSameEntity(nucleeper))) {
+                        sound = new NucleeperSound(nucleeper);
+                        ENTITY_SOUND_INSTANCE_MAP.put(nucleeper.getId(), sound);
+                    } else {
+                        sound = (NucleeperSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 2:
+                if (soundEmitter instanceof NotorEntity notor) {
+                    NotorHologramSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(notor.getId());
+                    if (old == null || !(old instanceof NotorHologramSound hologramSound
+                            && hologramSound.isSameEntity(notor))) {
+                        sound = new NotorHologramSound(notor);
+                        ENTITY_SOUND_INSTANCE_MAP.put(notor.getId(), sound);
+                    } else {
+                        sound = (NotorHologramSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 3:
+                if (soundEmitter instanceof HologramProjectorBlockEntity hologramProjector) {
+                    HologramProjectorSound sound;
+                    AbstractTickableSoundInstance old = BLOCK_ENTITY_SOUND_INSTANCE_MAP.get(hologramProjector);
+                    if (old == null || !(old instanceof HologramProjectorSound hologramSound
+                            && hologramSound.isSameBlockEntity(hologramProjector)) || old.isStopped()) {
+                        sound = new HologramProjectorSound(hologramProjector);
+                        BLOCK_ENTITY_SOUND_INSTANCE_MAP.put(hologramProjector, sound);
+                    } else {
+                        sound = (HologramProjectorSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 4:
+                if (soundEmitter instanceof MagnetBlockEntity magnet) {
+                    MagnetSound sound;
+                    AbstractTickableSoundInstance old = BLOCK_ENTITY_SOUND_INSTANCE_MAP.get(magnet);
+                    if (old == null
+                            || !(old instanceof MagnetSound magnetSound && magnetSound.isSameBlockEntity(magnet))
+                            || old.isStopped()) {
+                        sound = new MagnetSound(magnet);
+                        BLOCK_ENTITY_SOUND_INSTANCE_MAP.put(magnet, sound);
+                    } else {
+                        sound = (MagnetSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 5:
+                if (soundEmitter instanceof UnderzealotEntity underzealot) {
+                    UnderzealotSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(underzealot.getId());
+                    if (old == null || !(old instanceof UnderzealotSound underzealotSound
+                            && underzealotSound.isSameEntity(underzealot))) {
+                        sound = new UnderzealotSound(underzealot);
+                        ENTITY_SOUND_INSTANCE_MAP.put(underzealot.getId(), sound);
+                    } else {
+                        sound = (UnderzealotSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 6:
+                if (soundEmitter instanceof CorrodentEntity corrodent) {
+                    CorrodentSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(corrodent.getId());
+                    if (old == null || !(old instanceof CorrodentSound corrodentSound
+                            && corrodentSound.isSameEntity(corrodent))) {
+                        sound = new CorrodentSound(corrodent);
+                        ENTITY_SOUND_INSTANCE_MAP.put(corrodent.getId(), sound);
+                    } else {
+                        sound = (CorrodentSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 7:
+                if (soundEmitter instanceof NuclearFurnaceBlockEntity nuclearFurnace) {
+                    NuclearFurnaceSound sound;
+                    AbstractTickableSoundInstance old = BLOCK_ENTITY_SOUND_INSTANCE_MAP.get(nuclearFurnace);
+                    if (old == null || !(old instanceof NuclearFurnaceSound furnaceSound
+                            && furnaceSound.isSameBlockEntity(nuclearFurnace)) || old.isStopped()) {
+                        sound = new NuclearFurnaceSound(nuclearFurnace);
+                        BLOCK_ENTITY_SOUND_INSTANCE_MAP.put(nuclearFurnace, sound);
+                    } else {
+                        sound = (NuclearFurnaceSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 8:
+                if (soundEmitter instanceof LivingEntity livingEntity) {
+                    RaygunSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(livingEntity.getId());
+                    if (old == null
+                            || !(old instanceof RaygunSound raygunSound && raygunSound.isSameEntity(livingEntity))) {
+                        sound = new RaygunSound(livingEntity);
+                        ENTITY_SOUND_INSTANCE_MAP.put(livingEntity.getId(), sound);
+                    } else {
+                        sound = (RaygunSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 9:
+                if (soundEmitter instanceof LivingEntity livingEntity) {
+                    ResistorShieldSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(livingEntity.getId());
+                    if (old == null || !(old instanceof ResistorShieldSound resistorShieldSound
+                            && resistorShieldSound.isSameEntity(livingEntity) && !resistorShieldSound.isAzure())) {
+                        sound = new ResistorShieldSound(livingEntity, false);
+                        ENTITY_SOUND_INSTANCE_MAP.put(livingEntity.getId(), sound);
+                    } else {
+                        sound = (ResistorShieldSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 10:
+                if (soundEmitter instanceof LivingEntity livingEntity) {
+                    ResistorShieldSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(livingEntity.getId());
+                    if (old == null || !(old instanceof ResistorShieldSound resistorShieldSound
+                            && resistorShieldSound.isSameEntity(livingEntity) && resistorShieldSound.isAzure())) {
+                        sound = new ResistorShieldSound(livingEntity, true);
+                        ENTITY_SOUND_INSTANCE_MAP.put(livingEntity.getId(), sound);
+                    } else {
+                        sound = (ResistorShieldSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 11:
+                if (soundEmitter instanceof LivingEntity livingEntity) {
+                    GalenaGauntletSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(livingEntity.getId());
+                    if (old == null || !(old instanceof GalenaGauntletSound gauntletSound
+                            && gauntletSound.isSameEntity(livingEntity))) {
+                        sound = new GalenaGauntletSound(livingEntity);
+                        ENTITY_SOUND_INSTANCE_MAP.put(livingEntity.getId(), sound);
+                    } else {
+                        sound = (GalenaGauntletSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 12:
+                if (soundEmitter instanceof BoundroidEntity boundroid) {
+                    BoundroidSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(boundroid.getId());
+                    if (old == null || !(old instanceof BoundroidSound boundroidSound
+                            && boundroidSound.isSameEntity(boundroid))) {
+                        sound = new BoundroidSound(boundroid);
+                        ENTITY_SOUND_INSTANCE_MAP.put(boundroid.getId(), sound);
+                    } else {
+                        sound = (BoundroidSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 13:
+                if (soundEmitter instanceof FerrouslimeEntity ferrouslime) {
+                    FerrouslimeSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(ferrouslime.getId());
+                    if (old == null || !(old instanceof FerrouslimeSound ferrouslimeSound
+                            && ferrouslimeSound.isSameEntity(ferrouslime))) {
+                        sound = new FerrouslimeSound(ferrouslime);
+                        ENTITY_SOUND_INSTANCE_MAP.put(ferrouslime.getId(), sound);
+                    } else {
+                        sound = (FerrouslimeSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 14:
+                if (soundEmitter instanceof QuarrySmasherEntity quarrySmasher) {
+                    QuarrySmasherSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(quarrySmasher.getId());
+                    if (old == null || !(old instanceof QuarrySmasherSound quarrySmasherSound
+                            && quarrySmasherSound.isSameEntity(quarrySmasher))) {
+                        sound = new QuarrySmasherSound(quarrySmasher);
+                        ENTITY_SOUND_INSTANCE_MAP.put(quarrySmasher.getId(), sound);
+                    } else {
+                        sound = (QuarrySmasherSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 15:
+                if (soundEmitter instanceof SubmarineEntity submarine) {
+                    SubmarineSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(submarine.getId());
+                    if (old == null || !(old instanceof SubmarineSound submarineSound
+                            && submarineSound.isSameEntity(submarine))) {
+                        sound = new SubmarineSound(submarine);
+                        ENTITY_SOUND_INSTANCE_MAP.put(submarine.getId(), sound);
+                    } else {
+                        sound = (SubmarineSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 16:
+                if (soundEmitter instanceof TremorzillaEntity tremorzilla) {
+                    TremorzillaBeamSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(tremorzilla.getId());
+                    if (old == null || !(old instanceof TremorzillaBeamSound tremorzillaBeamSound
+                            && tremorzillaBeamSound.isSameEntity(tremorzilla))) {
+                        sound = new TremorzillaBeamSound(tremorzilla);
+                        ENTITY_SOUND_INSTANCE_MAP.put(tremorzilla.getId(), sound);
+                    } else {
+                        sound = (TremorzillaBeamSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 17:
+                if (soundEmitter instanceof GumWormEntity gumWorm) {
+                    GumWormSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(gumWorm.getId());
+                    if (old == null
+                            || !(old instanceof GumWormSound gumWormSound && gumWormSound.isSameEntity(gumWorm))) {
+                        sound = new GumWormSound(gumWorm);
+                        ENTITY_SOUND_INSTANCE_MAP.put(gumWorm.getId(), sound);
+                    } else {
+                        sound = (GumWormSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 18:
+                if (soundEmitter instanceof LivingEntity livingEntity) {
+                    SugarRushSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(livingEntity.getId());
+                    if (old == null || !(old instanceof SugarRushSound sugarRushSound
+                            && sugarRushSound.isSameEntity(livingEntity))) {
+                        sound = new SugarRushSound(livingEntity);
+                        ENTITY_SOUND_INSTANCE_MAP.put(livingEntity.getId(), sound);
+                    } else {
+                        sound = (SugarRushSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+            case 19:
+                if (soundEmitter instanceof CandicornEntity candicorn) {
+                    CandicornSound sound;
+                    AbstractTickableSoundInstance old = ENTITY_SOUND_INSTANCE_MAP.get(candicorn.getId());
+                    if (old == null || !(old instanceof CandicornSound candicornSound
+                            && candicornSound.isSameEntity(candicorn))) {
+                        sound = new CandicornSound(candicorn);
+                        ENTITY_SOUND_INSTANCE_MAP.put(candicorn.getId(), sound);
+                    } else {
+                        sound = (CandicornSound) old;
+                    }
+                    if (!isSoundPlaying(sound) && sound.canPlaySound()) {
+                        Minecraft.getInstance().getSoundManager().queueTickingSound(sound);
+                    }
+                }
+                break;
+        }
+    }
+
+    private boolean isSoundPlaying(AbstractTickableSoundInstance sound) {
+        // Vanilla SoundManager#isActive already reports whether a sound instance is queued or currently
+        // playing, so we avoid the loader-specific SoundEngine/SoundManager accessor mixins here (keeps this
+        // proxy loader-agnostic in :common).
+        return Minecraft.getInstance().getSoundManager().isActive(sound);
+    }
+
+    public void playWorldEvent(int messageId, Level level, BlockPos pos) {
+        if (messageId == 0 && AcidBlock.doesBlockCorrode(level.getBlockState(pos))) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.ACID_CORROSION.get(), SoundSource.BLOCKS, 0.5F,
+                    level.getRandom().nextFloat() * 0.4F + 0.8F, false);
+        }
+        if (messageId == 1 && level.getBlockState(pos).getBlock() instanceof ActivatedByAltar) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.ABYSSMARINE_GLOW_ON.get(), SoundSource.BLOCKS, 1.5F,
+                    level.getRandom().nextFloat() * 0.4F + 0.8F, false);
+        }
+        if (messageId == 2 && level.getBlockState(pos).getBlock() instanceof ActivatedByAltar) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.ABYSSMARINE_GLOW_OFF.get(), SoundSource.BLOCKS, 1.5F,
+                    level.getRandom().nextFloat() * 0.4F + 0.8F, false);
+        }
+        if (messageId == 3 && level.getBlockState(pos).is(ACBlockRegistry.DRAIN.get())) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.DRAIN_START.get(), SoundSource.BLOCKS, 1.5F, level.getRandom().nextFloat() * 0.4F + 0.8F,
+                    false);
+        }
+        if (messageId == 4 && level.getBlockState(pos).is(ACBlockRegistry.DRAIN.get())) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.DRAIN_STOP.get(), SoundSource.BLOCKS, 1.5F, level.getRandom().nextFloat() * 0.4F + 0.8F,
+                    false);
+        }
+        if (messageId == 5 && level.getBlockState(pos).is(ACBlockRegistry.SPELUNKERY_TABLE.get())) {
+            level.playLocalSound((double) pos.getX() + 0.5D, (double) pos.getY() + 0.5D, (double) pos.getZ() + 0.5D,
+                    ACSoundRegistry.SPELUNKERY_TABLE_FAIL.get(), SoundSource.BLOCKS, 1.5F,
+                    level.getRandom().nextFloat() * 0.4F + 0.8F, false);
+            BlockParticleOption blockparticleoption = new BlockParticleOption(ParticleTypes.BLOCK,
+                    Blocks.STONE.defaultBlockState());
+            for (int i = 0; i < 8; i++) {
+                level.addParticle(blockparticleoption, pos.getX() + level.getRandom().nextFloat(), pos.getY() + 1.0F,
+                        pos.getZ() + level.getRandom().nextFloat(), 0, 0, 0);
+            }
+        }
+        if (messageId == 6 && level.getBlockState(pos).is(ACBlockRegistry.ABYSSAL_ALTAR.get())
+                && level.getBlockEntity(pos) instanceof AbyssalAltarBlockEntity altarBlock) {
+            altarBlock.resetSlideAnimation();
+        }
+        if (messageId == 7) {
+            for (int i = 0; i < 8; i++) {
+                level.addParticle(ACParticleRegistry.PURPLE_WITCH_EXPLOSION.get(),
+                        pos.getX() + level.getRandom().nextFloat(), pos.getY() + level.getRandom().nextFloat(),
+                        pos.getZ() + level.getRandom().nextFloat(), 0, 0, 0);
+            }
+        }
+        if (messageId == 8) {
+            for (int i = 0; i < 15; i++) {
+                float particleX = random.nextFloat() * 8 - 4;
+                float particleY = random.nextFloat() * 8 - 4;
+                float particleZ = random.nextFloat() * 8 - 4;
+                level.addAlwaysVisibleParticle(
+                        random.nextInt(5) == 0 ? ACParticleRegistry.FROSTMINT_EXPLOSION.get() : ParticleTypes.SNOWFLAKE,
+                        true, pos.getX() + particleX, pos.getY() + particleY, pos.getZ() + particleZ, 0, 0, 0);
+            }
+        }
+        if (messageId == 9) {
+            for (int i = 0; i < 30; i++) {
+                float particleX = random.nextFloat() * 4 - 2;
+                float particleY = random.nextFloat() * 4 - 2;
+                float particleZ = random.nextFloat() * 4 - 2;
+                level.addAlwaysVisibleParticle(ParticleTypes.SNOWFLAKE, true, pos.getX() + particleX,
+                        pos.getY() + particleY, pos.getZ() + particleZ, 0, 0, 0);
+            }
+        }
+    }
+
+    public void clearSoundCacheFor(Entity entity) {
+        ENTITY_SOUND_INSTANCE_MAP.remove(entity.getId());
+    }
+
+    public void clearSoundCacheFor(BlockEntity entity) {
+        BLOCK_ENTITY_SOUND_INSTANCE_MAP.remove(entity);
+    }
+
+    public Vec3 getDarknessTrailPosFor(LivingEntity living, int pointer, float partialTick) {
+        if (living.isRemoved()) {
+            partialTick = 1.0F;
+        }
+        Vec3[] trailPositions = darknessTrailPosMap.get(living);
+        if (trailPositions == null || !darknessTrailPointerMap.containsKey(living)) {
+            return living.position();
+        }
+        int trailPointer = darknessTrailPointerMap.get(living);
+        int i = trailPointer - pointer & 63;
+        int j = trailPointer - pointer - 1 & 63;
+        Vec3 d0 = trailPositions[j];
+        Vec3 d1 = trailPositions[i].subtract(d0);
+        return d0.add(d1.scale(partialTick));
+    }
+
+    public int getPlayerTime() {
+        return Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount;
+    }
+
+    public void preScreenRender(float partialTick) {
+        float screenEffectIntensity = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
+        float watcherPossessionStrength = getPossessionStrengthAmount(partialTick);
+        float nukeFlashAmount = getNukeFlashAmount(partialTick);
+        // TODO(26.2-render): full-screen flash/possession overlays were drawn with immediate-mode
+        // RenderSystem state (disableDepthTest/depthMask/enableBlend/defaultBlendFunc/setShader/
+        // setShaderColor/setShaderTexture) + a Tesselator/BufferBuilder POSITION_TEX quad uploaded via
+        // BufferUploader.drawWithShader(GameRenderer::getPositionTexShader). All of that immediate-mode
+        // pipeline was removed in 26.2 (RenderSystem no longer exposes those methods; drawing now goes
+        // through RenderPipeline + GpuBuffer / GuiRenderState). The effect intensities are still computed
+        // above and preserved here for the runtime render pass:
+        if (nukeFlashAmount > 0 && (AlexsCaves.CLIENT_CONFIG.nuclearBombFlash.get())) {
+            int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+            int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+            float nukeAlpha = nukeFlashAmount * screenEffectIntensity;
+            // TODO(26.2-render): blit ClientProxy.BOMB_FLASH full-screen at alpha=nukeAlpha
+            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
+        }
+        if (watcherPossessionStrength > 0) {
+            int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+            int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+            float watcherAlpha = watcherPossessionStrength * screenEffectIntensity;
+            // TODO(26.2-render): blit ClientProxy.WATCHER_EFFECT full-screen at alpha=watcherAlpha
+            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
+        }
+    }
+
+    public boolean isFirstPersonPlayer(Entity entity) {
+        return entity.equals(Minecraft.getInstance().getCameraEntity())
+                && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+    }
+
+    public void openBookGUI(ItemStack itemStackIn) {
+        Minecraft.getInstance().setScreenAndShow(new CaveBookScreen());
+    }
+
+    @Override
+    public Vec3 getCameraRotation() {
+        return Vec3.ZERO;
+    }
+
+    public void setPrimordialBossActive(Level level, int id, boolean active) {
+        if (level.isClientSide()) {
+            primordialBossActive = active;
+            if (!active && id != -1) {
+                Minecraft.getInstance().getMusicManager().stopPlaying(ACMusics.LUXTRUCTOSAURUS_BOSS_MUSIC);
+            }
+        } else {
+            super.setPrimordialBossActive(level, id, active);
+        }
+    }
+
+    public boolean isPrimordialBossActive(Level level) {
+        return level.isClientSide() ? primordialBossActive : super.isPrimordialBossActive(level);
+    }
+
+    public static Vec3 processSkyColor(Vec3 colorIn, float partialTick) {
+        float primordialAmount = AlexsCaves.PROXY.getPrimordialBossActiveAmount(partialTick);
+        if (primordialAmount > 0.0F) {
+            Vec3 targetColor = new Vec3(0.2F, 0.15F, 0.1F);
+            colorIn = colorIn.add(targetColor.subtract(colorIn).scale(primordialAmount));
+        }
+        return colorIn;
+    }
+
+    public void removeBossBarRender(UUID bossBar) {
+        bossBarRenderTypes.remove(bossBar);
+    }
+
+    public void setBossBarRender(UUID bossBar, int renderType) {
+        bossBarRenderTypes.put(bossBar, renderType);
+    }
+
+    public boolean isTickRateModificationActive(Level level) {
+        return ClientTickRateTracker.getForClient(Minecraft.getInstance()).getClientTickRate() != 50;
+    }
+
+    @Override
+    public boolean isFarFromCamera(double x, double y, double z) {
+        return Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(x, y, z) >= 256.0D;
+    }
+
+    public void renderVanillaMapDecoration(MapDecoration mapDecoration, int index) {
+        // TODO(26.2-render): underground-cabin map-icon quad + label. The 1.21.1 immediate-mode draw was
+        // removed in 26.2 and is not yet reimplemented (the NeoForge ClientEvents helper is a stub too), so
+        // this is a no-op on both loaders for now.
+    }
+}

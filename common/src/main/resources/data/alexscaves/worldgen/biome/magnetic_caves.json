@@ -6,6 +6,11 @@
     ],
   "downfall": 0.4,
   "has_precipitation": true,
+  "attributes": {
+    "minecraft:visual/fog_color": "#141118",
+    "minecraft:visual/sky_color": "#4D4359",
+    "minecraft:visual/water_fog_color": "#496BA0"
+  },
   "effects": {
     "ambient_sound": "alexscaves:magnetic_caves_ambience",
     "additions_sound": {
@@ -30,10 +35,7 @@
       },
       "probability": 0.0005
     },
-    "fog_color": 1315096,
-    "sky_color": 5063513,
-    "water_color": 6320065,
-    "water_fog_color": 4811680
+    "water_color": 6320065
   },
   "features": [
     [

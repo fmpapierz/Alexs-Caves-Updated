@@ -1,0 +1,413 @@
+package com.github.alexmodguy.alexscaves.client.event;
+
+import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.client.ClientProxy;
+import com.github.alexmodguy.alexscaves.server.entity.item.NuclearBombEntity;
+import com.github.alexmodguy.alexscaves.server.entity.living.*;
+import com.github.alexmodguy.alexscaves.server.entity.util.*;
+import com.github.alexmodguy.alexscaves.server.item.*;
+import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.UUID;
+
+/**
+ * Loader-agnostic bodies of the four Citadel-dispatched client handlers. NeoForge feeds these from its
+ * {@code EVENT_BUS} translators in {@code ClientEvents}; Fabric feeds them from
+ * {@code CitadelFabricClientEvents}.
+ */
+public final class ACClientEventHandlers {
+
+    private ACClientEventHandlers() {
+    }
+
+    public static void setupEntityRotations(LivingEntity entity, EntityModel<?> model, PoseStack poseStack,
+            float bodyYRot, float partialTicks) {
+        if (entity instanceof MagneticEntityAccessor magnetic) {
+            float width = entity.getBbWidth();
+            float height = entity.getBbHeight();
+            float progress = magnetic.getAttachmentProgress(partialTicks);
+            float prevProg = 1F - progress;
+            float bodyRot = 180.0F - bodyYRot;
+            if (magnetic.getMagneticAttachmentFace().getAxis() != Direction.Axis.Y) {
+                poseStack.mulPose(Axis.YN.rotationDegrees(bodyRot));
+            }
+            rotateForAngle(entity, poseStack, magnetic.getPrevMagneticAttachmentFace(), prevProg,
+                    width, height);
+            rotateForAngle(entity, poseStack, magnetic.getMagneticAttachmentFace(), progress,
+                    width, height);
+        }
+    }
+
+    /**
+     * {@code leftHand} is Citadel's isLeftHand; AC poses both arms on every call and ignores it.
+     * {@code alreadyHandled} is the incoming result of any earlier listener. Returns true if the hand pose
+     * was handled by AC (or was already handled on the way in).
+     */
+    public static boolean posePlayerHand(HumanoidRenderState renderState, HumanoidModel<?> model, boolean leftHand,
+            boolean alreadyHandled) {
+        boolean handled = alreadyHandled;
+        // 26.2: Citadel's EventPosePlayerHand no longer carries the entity (getEntityIn removed); recover it from
+        // the render state via the ACRenderStateSource duck (LivingEntityRenderStateMixin + the extract mixin).
+        LivingEntity player = ((com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource) renderState).ac_getSourceEntity();
+        if (player == null) {
+            return handled;
+        }
+        float f = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
+        float rightHandResistorShieldUseProgress = 0.0F;
+        float leftHandResistorShieldUseProgress = 0.0F;
+        float rightHandGalenaGauntletUseProgress = 0.0F;
+        float leftHandGalenaGauntletUseProgress = 0.0F;
+        float rightHandSpearUseProgress = 0.0F;
+        float leftHandSpearUseProgress = 0.0F;
+        float rightHandRaygunUseProgress = 0.0F;
+        float leftHandRaygunUseProgress = 0.0F;
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof ResistorShieldItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                rightHandResistorShieldUseProgress = Math.max(rightHandResistorShieldUseProgress,
+                        ResistorShieldItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            } else {
+                leftHandResistorShieldUseProgress = Math.max(leftHandResistorShieldUseProgress,
+                        ResistorShieldItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            }
+        }
+        if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof ResistorShieldItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                leftHandResistorShieldUseProgress = Math.max(leftHandResistorShieldUseProgress,
+                        ResistorShieldItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            } else {
+                rightHandResistorShieldUseProgress = Math.max(rightHandResistorShieldUseProgress,
+                        ResistorShieldItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            }
+        }
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof GalenaGauntletItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                rightHandGalenaGauntletUseProgress = Math.max(rightHandGalenaGauntletUseProgress,
+                        GalenaGauntletItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            } else {
+                leftHandGalenaGauntletUseProgress = Math.max(leftHandGalenaGauntletUseProgress,
+                        GalenaGauntletItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            }
+        }
+        if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof GalenaGauntletItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                leftHandGalenaGauntletUseProgress = Math.max(leftHandGalenaGauntletUseProgress,
+                        GalenaGauntletItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            } else {
+                rightHandGalenaGauntletUseProgress = Math.max(rightHandGalenaGauntletUseProgress,
+                        GalenaGauntletItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            }
+        }
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof SpearItem && player.isUsingItem()
+                && player.getUseItemRemainingTicks() > 0) {
+            float f7 = (player.getItemInHand(InteractionHand.MAIN_HAND).getUseDuration(player)
+                    - ((float) player.getUseItemRemainingTicks() - f + 1.0F))
+                    / 10.0F;
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                rightHandSpearUseProgress = Math.max(rightHandSpearUseProgress, f7);
+            } else {
+                leftHandSpearUseProgress = Math.max(leftHandSpearUseProgress, f7);
+            }
+        }
+        if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof SpearItem && player.isUsingItem()
+                && player.getUseItemRemainingTicks() > 0) {
+            float f7 = (player.getItemInHand(InteractionHand.OFF_HAND).getUseDuration(player)
+                    - ((float) player.getUseItemRemainingTicks() - f + 1.0F))
+                    / 10.0F;
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                leftHandSpearUseProgress = Math.max(leftHandSpearUseProgress, f7);
+            } else {
+                rightHandSpearUseProgress = Math.max(rightHandSpearUseProgress, f7);
+            }
+        }
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof RaygunItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                rightHandRaygunUseProgress = Math.max(rightHandRaygunUseProgress,
+                        RaygunItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            } else {
+                leftHandRaygunUseProgress = Math.max(leftHandRaygunUseProgress,
+                        RaygunItem.getLerpedUseTime(player.getItemInHand(InteractionHand.MAIN_HAND), f));
+            }
+        }
+        if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof RaygunItem) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                leftHandRaygunUseProgress = Math.max(leftHandRaygunUseProgress,
+                        RaygunItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            } else {
+                rightHandRaygunUseProgress = Math.max(rightHandRaygunUseProgress,
+                        RaygunItem.getLerpedUseTime(player.getItemInHand(InteractionHand.OFF_HAND), f));
+            }
+        }
+        if (player.isPassenger() && player.getVehicle() instanceof SubterranodonEntity subterranodon) {
+            float flight = subterranodon.getFlyProgress(f) - subterranodon.getHoverProgress(f);
+            if (flight > 0.0F) {
+                model.leftArm.xRot = -(float) Math.toRadians(180F) * flight;
+                model.leftArm.zRot = (float) Math.toRadians(-10F) * flight;
+                model.rightArm.xRot = -(float) Math.toRadians(180F) * flight;
+                model.rightArm.zRot = (float) Math.toRadians(10F) * flight;
+            }
+            handled = true;
+        }
+        if (leftHandResistorShieldUseProgress > 0.0F) {
+            float useProgress = Math.min(10F, leftHandResistorShieldUseProgress) / 10F;
+            float useProgressTurn = Math.min(useProgress * 4F, 1F);
+            float useProgressUp = (float) Math.sin(useProgress * Math.PI);
+            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
+            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
+            float armTilt = player.isCrouching() ? 120F : 80F;
+            model.leftArm.xRot = -(float) Math.toRadians(armTilt)
+                    - (float) Math.toRadians(80F) * useProgressUp;
+            model.leftArm.yRot = (float) Math.toRadians(20F) * useProgressTurn;
+            handled = true;
+        }
+        if (rightHandResistorShieldUseProgress > 0.0F) {
+            float useProgress = Math.min(10F, rightHandResistorShieldUseProgress) / 10F;
+            float useProgressTurn = Math.min(useProgress * 4F, 1F);
+            float useProgressUp = (float) Math.sin(useProgress * Math.PI);
+            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
+            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
+            float armTilt = player.isCrouching() ? 120F : 80F;
+            model.rightArm.xRot = -(float) Math.toRadians(armTilt)
+                    - (float) Math.toRadians(80F) * useProgressUp;
+            model.rightArm.yRot = -(float) Math.toRadians(20F) * useProgressTurn;
+            handled = true;
+        }
+        if (leftHandGalenaGauntletUseProgress > 0.0F) {
+            float useProgress = Math.min(5F, leftHandGalenaGauntletUseProgress) / 5F;
+            model.leftArm.xRot = (model.head.xRot - (float) Math.toRadians(80F)) * useProgress;
+            model.leftArm.yRot = model.head.yRot * useProgress;
+            handled = true;
+        }
+        if (rightHandGalenaGauntletUseProgress > 0.0F) {
+            float useProgress = Math.min(5F, rightHandGalenaGauntletUseProgress) / 5F;
+            model.rightArm.xRot = (model.head.xRot - (float) Math.toRadians(80F)) * useProgress;
+            model.rightArm.yRot = model.head.yRot * useProgress;
+            handled = true;
+        }
+        if (leftHandSpearUseProgress > 0.0F) {
+            float useProgress = Math.min(1F, leftHandSpearUseProgress);
+            float useProgressMiddle = (float) Math.sin(useProgress * Math.PI);
+            model.leftArm.xRot = useProgress * ((float) Math.toRadians(-180F) + model.head.xRot);
+            model.leftArm.yRot = useProgressMiddle
+                    * ((float) Math.toRadians(-25F) - model.head.yRot);
+            model.leftArm.zRot = useProgress * (float) Math.toRadians(50F) - (float) Math.toRadians(25F);
+            handled = true;
+        }
+        if (rightHandSpearUseProgress > 0.0F) {
+            float useProgress = Math.min(1F, rightHandSpearUseProgress);
+            float useProgressMiddle = (float) Math.sin(useProgress * Math.PI);
+            model.rightArm.xRot = useProgress * ((float) Math.toRadians(-180F) + model.head.xRot);
+            model.rightArm.yRot = useProgressMiddle
+                    * ((float) Math.toRadians(25F) - model.head.yRot);
+            model.rightArm.zRot = useProgress * -(float) Math.toRadians(50F) + (float) Math.toRadians(25F);
+            handled = true;
+        }
+        if (player.getVehicle() instanceof NuclearBombEntity) {
+            float ageInTicks = player.tickCount + f;
+            model.rightArm.xRot = (float) Math.toRadians(-170F);
+            model.rightArm.yRot = (float) Math.toRadians(100F)
+                    + (float) Math.cos(ageInTicks * 0.35F) * (float) Math.toRadians(20F);
+            model.rightArm.zRot = (float) Math.sin(ageInTicks * 0.35F) * (float) Math.toRadians(50F)
+                    - (float) Math.toRadians(70F);
+            model.leftArm.yRot = (float) Math.toRadians(30F);
+            handled = true;
+        }
+        if (leftHandRaygunUseProgress > 0.0F) {
+            float useProgress = Math.min(5F, leftHandRaygunUseProgress) / 5F;
+            model.leftArm.xRot = (model.head.xRot - (float) Math.toRadians(80F)) * useProgress;
+            model.leftArm.yRot = model.head.yRot * useProgress;
+            model.leftArm.zRot = 0;
+            handled = true;
+        }
+        if (rightHandRaygunUseProgress > 0.0F) {
+            float useProgress = Math.min(5F, rightHandRaygunUseProgress) / 5F;
+            model.rightArm.xRot = (model.head.xRot - (float) Math.toRadians(80F)) * useProgress;
+            model.rightArm.yRot = model.head.yRot * useProgress;
+            model.rightArm.zRot = 0;
+            handled = true;
+        }
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof ShotGumItem
+                && ShotGumItem.shouldBeHeldUpright(player.getItemInHand(InteractionHand.MAIN_HAND))) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                model.rightArm.xRot = (model.head.xRot - (float) Math.toRadians(70F));
+                model.rightArm.yRot = model.head.yRot;
+                model.rightArm.zRot = 0;
+                model.leftArm.xRot = model.head.xRot - (float) Math.toRadians(70F);
+                model.leftArm.yRot = model.head.yRot + (float) Math.toRadians(40F);
+                model.leftArm.zRot = (float) Math.toRadians(20F);
+            } else {
+                model.leftArm.xRot = (model.head.xRot - (float) Math.toRadians(70F));
+                model.leftArm.yRot = model.head.yRot;
+                model.leftArm.zRot = 0;
+                model.rightArm.xRot = model.head.xRot - (float) Math.toRadians(70F);
+                model.rightArm.yRot = model.head.yRot + (float) Math.toRadians(-40F);
+                model.rightArm.zRot = (float) Math.toRadians(-20F);
+            }
+            handled = true;
+        }
+        if (player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof ShotGumItem
+                && ShotGumItem.shouldBeHeldUpright(player.getItemInHand(InteractionHand.OFF_HAND))) {
+            if (player.getMainArm() == HumanoidArm.RIGHT) {
+                model.leftArm.xRot = (model.head.xRot - (float) Math.toRadians(70F));
+                model.leftArm.yRot = model.head.yRot;
+                model.leftArm.zRot = 0;
+                model.rightArm.xRot = model.head.xRot - (float) Math.toRadians(70F);
+                model.rightArm.yRot = model.head.yRot + (float) Math.toRadians(-40F);
+                model.rightArm.zRot = (float) Math.toRadians(-20F);
+
+            } else {
+                model.rightArm.xRot = (model.head.xRot - (float) Math.toRadians(70F));
+                model.rightArm.yRot = model.head.yRot;
+                model.rightArm.zRot = 0;
+                model.leftArm.xRot = model.head.xRot - (float) Math.toRadians(70F);
+                model.leftArm.yRot = model.head.yRot + (float) Math.toRadians(40F);
+                model.leftArm.zRot = (float) Math.toRadians(20F);
+            }
+            handled = true;
+        }
+        if (player.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof CandyCaneHookItem
+                && CandyCaneHookItem.isActive(player.getItemInHand(InteractionHand.MAIN_HAND))
+                && player.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof CandyCaneHookItem
+                && CandyCaneHookItem.isActive(player.getItemInHand(InteractionHand.OFF_HAND))
+                && player.getVehicle() instanceof GumWormSegmentEntity) {
+            float rightWiggle = -Math.min(player.xxa, 0F)
+                    * (float) Math.sin(player.tickCount + AlexsCaves.PROXY.getPartialTicks()) * 25;
+            float leftWiggle = Math.max(player.xxa, 0F)
+                    * (float) Math.sin(player.tickCount + AlexsCaves.PROXY.getPartialTicks()) * 25;
+            model.rightArm.xRot = (float) Math.toRadians(-100F + rightWiggle);
+            model.leftArm.xRot = (float) Math.toRadians(-100F + leftWiggle);
+            model.rightArm.yRot = (float) Math.toRadians(20F);
+            model.leftArm.yRot = (float) Math.toRadians(-20F);
+            model.rightLeg.xRot = (float) Math.toRadians(-20F);
+            model.leftLeg.xRot = (float) Math.toRadians(20F);
+            handled = true;
+        }
+        if (!handled && player.hasEffect(ACEffectRegistry.SUGAR_RUSH)
+                && !AlexsCaves.PROXY.isFirstPersonPlayer(player)) {
+            float speedModifier = 0.35F;
+            if (AlexsCaves.COMMON_CONFIG.sugarRushSlowsTime.get()
+                    && AlexsCaves.PROXY.isTickRateModificationActive(Minecraft.getInstance().level)) {
+                float tickRate = ClientTickRateTracker.getForClient(Minecraft.getInstance()).getClientTickRate()
+                        / 50.0F;
+                speedModifier *= tickRate;
+            }
+            float deltaSpeed = 1.0F;
+            float partialTicks = AlexsCaves.PROXY.getPartialTicks();
+            float walkPos = player.walkAnimation.position(partialTicks);
+            float walkSpeed = player.walkAnimation.speed(partialTicks);
+            float headXRot = player.getViewXRot(partialTicks);
+            float headYRot = Mth.lerp(partialTicks, player.yHeadRotO, player.yHeadRot)
+                    - Mth.lerp(partialTicks, player.yBodyRotO, player.yBodyRot);
+            model.rightArm.xRot = Mth.cos(walkPos * speedModifier + (float) Math.PI * 0.5F) * 2.0F
+                    * walkSpeed * 0.5F / deltaSpeed;
+            model.leftArm.xRot = Mth.cos(walkPos * speedModifier) * 2.0F * walkSpeed * 0.5F / deltaSpeed;
+            model.rightArm.zRot = (Mth.sin(walkPos * -speedModifier + (float) Math.PI * 0.5F) + 2.5F) * 1.5F
+                    * walkSpeed * 0.5F / deltaSpeed;
+            model.leftArm.zRot = (Mth.sin(walkPos * -speedModifier) - 2.5F) * 1.5F * walkSpeed * 0.5F
+                    / deltaSpeed;
+            model.head.xRot = headXRot * ((float) Math.PI / 180F)
+                    + Mth.cos(walkPos * speedModifier + (float) Math.PI) * 1.0F * walkSpeed * 0.5F / deltaSpeed;
+            model.head.yRot = headYRot * ((float) Math.PI / 180F)
+                    + Mth.sin(walkPos * speedModifier + (float) Math.PI) * 1.0F * walkSpeed * 0.5F / deltaSpeed;
+            model.leftLeg.xRot = Mth.cos(walkPos * speedModifier + (float) Math.PI) * 4.0F * walkSpeed * 0.5F
+                    / deltaSpeed;
+            model.rightLeg.xRot = Mth.cos(walkPos * speedModifier) * 4.0F * walkSpeed * 0.5F / deltaSpeed;
+            handled = true;
+        }
+        return handled;
+    }
+
+    /**
+     * Returns null when AC has no splash text of its own to show.
+     */
+    public static ACSplashOverride splashTextPre(String splash, GuiGraphicsExtractor guiGraphics, float partialTicks,
+            int color) {
+        if (ClientProxy.hasACSplashText) {
+            return new ACSplashOverride("30k downloads max", 0X00B6D5);
+        }
+        return null;
+    }
+
+    /**
+     * Returns the outline colour to use; {@code color} returned unchanged means AC does not override it.
+     */
+    public static int getEntityOutlineColor(Entity entityIn, int color) {
+        if (Minecraft.getInstance().player.getUseItem() != null
+                && Minecraft.getInstance().player.getUseItem().is(ACItemRegistry.TOTEM_OF_POSSESSION.get())) {
+            ItemStack stack = Minecraft.getInstance().player.getUseItem();
+            UUID boundUUID = TotemOfPossessionItem.getBoundEntityUUID(stack);
+            if (boundUUID != null && boundUUID.equals(entityIn.getUUID())) {
+                color = 0xFF0000;
+            }
+        }
+        if (entityIn instanceof ItemEntity item) {
+            if (item.getItem().is(ACItemRegistry.TECTONIC_SHARD.get())) {
+                color = 0XFFDB00;
+            }
+            if (item.getItem().is(ACItemRegistry.SWEET_TOOTH.get())) {
+                color = 0XFF8ACD;
+            }
+        }
+        return color;
+    }
+
+    private static void rotateForAngle(LivingEntity entity, PoseStack matrixStackIn, Direction rotate, float f,
+            float width, float height) {
+        boolean down = entity.zza < 0.0F;
+        switch (rotate) {
+            case DOWN:
+                break;
+            case UP:
+                matrixStackIn.translate(0.0D, height * f, 0.0D);
+                matrixStackIn.mulPose(Axis.XP.rotationDegrees(-180.0F * f));
+                matrixStackIn.mulPose(Axis.YP.rotationDegrees(-180.0F * f));
+                break;
+            case NORTH:
+                matrixStackIn.mulPose(Axis.XP.rotationDegrees(90.0F * f));
+                matrixStackIn.translate(0.0D, -0.25f * f, 0.0D);
+                if (down) {
+                    matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F * f));
+                }
+                break;
+            case SOUTH:
+                matrixStackIn.mulPose(Axis.YP.rotationDegrees(180 * f));
+                matrixStackIn.mulPose(Axis.XP.rotationDegrees(90.0F * f));
+                matrixStackIn.translate(0.0D, -0.25f * f, 0.0D);
+                if (down) {
+                    matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F * f));
+                }
+                break;
+            case WEST:
+                matrixStackIn.mulPose(Axis.YP.rotationDegrees(90 * f));
+                matrixStackIn.mulPose(Axis.XP.rotationDegrees(90.0F * f));
+                matrixStackIn.translate(0.0D, -0.25f * f, 0.0D);
+                if (down) {
+                    matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F * f));
+                }
+                break;
+            case EAST:
+                matrixStackIn.mulPose(Axis.YP.rotationDegrees(-90 * f));
+                matrixStackIn.mulPose(Axis.XP.rotationDegrees(90.0F * f));
+                matrixStackIn.translate(0.0D, -0.25f * f, 0.0D);
+                if (down) {
+                    matrixStackIn.mulPose(Axis.YP.rotationDegrees(180.0F * f));
+                }
+                break;
+        }
+    }
+}

@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 public class MagnetronPartEntity extends PartEntity<MagnetronEntity> {
 
@@ -98,6 +98,21 @@ public class MagnetronPartEntity extends PartEntity<MagnetronEntity> {
             Entity player = source.getEntity();
             if (player != null && player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
+            }
+        }
+        return false;
+    }
+
+    // 26.2: melee routes through the CLIENT hurt path (Player.attack -> target.hurtClient). Forward the hit to the
+    // parent via the multipart packet here — hurtServer's isClientSide() guard is never true server-side.
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        MagnetronEntity parent = this.getParent();
+        if (!this.isInvulnerableToBase(source) && parent != null) {
+            Entity player = source.getEntity();
+            if (player != null) {
+                AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
+                return true;
             }
         }
         return false;

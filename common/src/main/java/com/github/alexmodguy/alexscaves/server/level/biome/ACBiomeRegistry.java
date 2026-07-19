@@ -1,7 +1,6 @@
 package com.github.alexmodguy.alexscaves.server.level.biome;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-// TODO(fabric): biome injection subsystem — was Citadel ExpandedBiomes; needs loader-agnostic worldgen hook
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -9,7 +8,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -30,12 +28,10 @@ public class ACBiomeRegistry {
     private static final Vec3 CANDY_CAVITY_LIGHT_COLOR = new Vec3(1.1, 0.9, 1.0);
 
     public static void init() {
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(MAGNETIC_CAVES, LevelStem.OVERWORLD);
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(PRIMORDIAL_CAVES, LevelStem.OVERWORLD);
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(TOXIC_CAVES, LevelStem.OVERWORLD);
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(ABYSSAL_CHASM, LevelStem.OVERWORLD);
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(FORLORN_HOLLOWS, LevelStem.OVERWORLD);
-        // TODO(fabric): ExpandedBiomes.addExpandedBiome(CANDY_CAVITY, LevelStem.OVERWORLD);
+        // AC's cave biomes are placed into the Overworld via AC's own native biome-source hooks
+        // (BiomeSourceAccessor + neoforge BiomeSourceMixin/MultiNoiseBiomeSourceMixin/ChunkStatusMixin +
+        // CommonEvents.expandBiomesWith) and their surface rules are applied by Citadel's SurfaceRulesManager.
+        // Nothing to register here (Citadel's ExpandedBiomes is deprecated dead code).
     }
 
     public static float getBiomeAmbientLight(Holder<Biome> value) {

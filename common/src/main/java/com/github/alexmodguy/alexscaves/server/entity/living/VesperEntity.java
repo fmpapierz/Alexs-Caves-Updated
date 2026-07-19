@@ -9,7 +9,7 @@ import com.github.alexmodguy.alexscaves.server.entity.ai.VesperTargetUnderneathE
 import com.github.alexmodguy.alexscaves.server.entity.util.UnderzealotSacrifice;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -205,7 +205,7 @@ public class VesperEntity extends Monster implements IAnimatedEntity, Underzealo
         if (groundedFor > 0) {
             groundedFor--;
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
         tickRotation((float) this.getDeltaMovement().y * 2 * -(float) (180F / (float) Math.PI));
         if (isBeingSacrificed && this.isPassenger() && !level().isClientSide()) {
             sacrificeTime--;

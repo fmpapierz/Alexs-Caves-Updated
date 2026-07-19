@@ -11,7 +11,7 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import com.github.alexmodguy.alexscaves.citadel.server.entity.collision.ICustomCollisions;
 import net.minecraft.core.BlockPos;
@@ -314,7 +314,7 @@ public class VallumraptorEntity extends DinosaurEntity implements IAnimatedEntit
         }
         tailYaw = Mth.approachDegrees(this.tailYaw, yBodyRot, 8);
         prevPuzzleHeadRot = headPuzzleRot;
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     public void handleEntityEvent(byte b) {

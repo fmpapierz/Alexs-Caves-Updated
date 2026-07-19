@@ -10,7 +10,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.WatcherPossessionAcce
 import com.github.alexmodguy.alexscaves.server.message.PossessionKeyMessage;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.animation.Animation;
-import com.github.alexmodguy.alexscaves.citadel.animation.AnimationHandler;
+import com.github.alexmodguy.alexscaves.server.entity.util.ACAnimationHandler;
 import com.github.alexmodguy.alexscaves.citadel.animation.IAnimatedEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -289,7 +289,7 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
         } else {
             prevPossessedEntity = null;
         }
-        AnimationHandler.INSTANCE.updateAnimations(this);
+        ACAnimationHandler.INSTANCE.updateAnimations(this);
     }
 
     public boolean causeFallDamage(float distance, float damageMultiplier) {

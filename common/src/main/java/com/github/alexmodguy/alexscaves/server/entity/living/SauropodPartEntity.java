@@ -21,7 +21,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
 
@@ -117,6 +117,21 @@ public class SauropodPartEntity extends PartEntity<SauropodBaseEntity> {
             Entity player = source.getEntity();
             if (player != null && !parent.isAlliedTo(player) && player.level().isClientSide()) {
                 AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
+            }
+        }
+        return false;
+    }
+
+    // 26.2: melee routes through the CLIENT hurt path (Player.attack -> target.hurtClient). Forward the hit to the
+    // parent via the multipart packet here — hurtServer's isClientSide() guard is never true server-side.
+    @Override
+    public boolean hurtClient(DamageSource source) {
+        SauropodBaseEntity parent = this.getParent();
+        if (!this.isInvulnerableToBase(source) && parent != null) {
+            Entity player = source.getEntity();
+            if (player != null && !parent.isAlliedTo(player)) {
+                AlexsCaves.sendMSGToServer(new MultipartEntityMessage(parent.getId(), player.getId(), 1));
+                return true;
             }
         }
         return false;

@@ -46,7 +46,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import com.github.alexmodguy.alexscaves.citadel.entity.PartEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -54,7 +54,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.function.Predicate;
 
-public class MagnetronEntity extends Monster implements com.github.alexmodguy.alexscaves.citadel.entity.IMultipartEntity {
+public class MagnetronEntity extends Monster implements com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity {
 
     // 26.2: modded EntityDataSerializers must be registered to NeoForgeRegistries.ENTITY_DATA_SERIALIZERS (see ACEntityDataRegistry).
     private static final net.minecraft.network.syncher.EntityDataSerializer<CompoundTag> COMPOUND_TAG_SERIALIZER =
@@ -177,7 +177,7 @@ public class MagnetronEntity extends Monster implements com.github.alexmodguy.al
         return this.isFormed() && !this.isRemoved();
     }
 
-    public boolean isMultipartEntity() {
+    public boolean isMultipart() {
         return true;
     }
 

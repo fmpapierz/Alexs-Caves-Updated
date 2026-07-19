@@ -18,3 +18,9 @@ accessible method net/minecraft/world/level/block/Block popExperience (Lnet/mine
 accessible method net/minecraft/world/level/block/state/properties/WoodType register (Lnet/minecraft/world/level/block/state/properties/WoodType;)Lnet/minecraft/world/level/block/state/properties/WoodType;
 accessible field net/minecraft/world/level/block/entity/BlockEntityType validBlocks Ljava/util/Set;
 mutable field net/minecraft/world/level/block/entity/BlockEntityType validBlocks Ljava/util/Set;
+# --- Phase D shader layer ---
+# RenderType.create is package-private in 26.2; ACRenderTypes builds custom types from AC RenderPipelines.
+accessible method net/minecraft/client/renderer/rendertype/RenderType create (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)Lnet/minecraft/client/renderer/rendertype/RenderType;
+# RenderPipelines.register puts a pipeline on ShaderManager's precompile list. NeoForge exposes it via
+# RegisterRenderPipelinesEvent; Fabric has no API for it, so AlexsCavesFabricClient calls it directly.
+accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
