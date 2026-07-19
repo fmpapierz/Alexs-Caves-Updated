@@ -22,6 +22,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
@@ -347,9 +348,11 @@ public final class ACClientEventHandlers {
      * Returns the outline colour to use; {@code color} returned unchanged means AC does not override it.
      */
     public static int getEntityOutlineColor(Entity entityIn, int color) {
-        if (Minecraft.getInstance().player.getUseItem() != null
-                && Minecraft.getInstance().player.getUseItem().is(ACItemRegistry.TOTEM_OF_POSSESSION.get())) {
-            ItemStack stack = Minecraft.getInstance().player.getUseItem();
+        // Runs from EntityRendererExtractMixin for every entity every frame, including contexts with no local
+        // player (entity previews, the panorama menu), so the player must be null-checked here.
+        Player localPlayer = Minecraft.getInstance().player;
+        if (localPlayer != null && localPlayer.getUseItem().is(ACItemRegistry.TOTEM_OF_POSSESSION.get())) {
+            ItemStack stack = localPlayer.getUseItem();
             UUID boundUUID = TotemOfPossessionItem.getBoundEntityUUID(stack);
             if (boundUUID != null && boundUUID.equals(entityIn.getUUID())) {
                 color = 0xFF0000;
