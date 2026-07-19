@@ -16,6 +16,7 @@
   "accessWidener": "alexscaves.accesswidener",
   "mixins": [
     "alexscaves.fabric.mixins.json",
+    "alexscaves.common.mixins.json",
     "alexscaves.common-client.mixins.json"
   ],
   "entrypoints": {
