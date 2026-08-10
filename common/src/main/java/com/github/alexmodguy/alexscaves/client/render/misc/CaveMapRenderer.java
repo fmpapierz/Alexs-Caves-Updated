@@ -6,6 +6,7 @@ import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -23,6 +25,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.phys.Vec3;
@@ -31,15 +34,41 @@ import java.util.*;
 
 public class CaveMapRenderer {
 
-    private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_ITEM_FRAME = new HashMap<>();
-    private static final Map<ItemStack, CaveMapRenderer> CAVE_MAPS_HAND = new HashMap<>();
+    // ItemStack has no equals/hashCode, and ACSpecialItemRenderer#extractArgument hands out a fresh copy() every
+    // frame, so an ItemStack-keyed cache missed every single frame in third person: a new DynamicTexture, a new
+    // texture id and a new RenderType per frame - the last of which re-randomised draw order and caused the flicker,
+    // while nothing was ever released. Key on the map DATA instead, and bound the cache.
+    private record CacheKey(CustomData data, boolean transparent) {}
+
+    private static final int MAX_CACHED_MAPS = 8;
+    private static int nextTextureIndex = 0;
+    private static final Map<CacheKey, CaveMapRenderer> CAVE_MAPS = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<CacheKey, CaveMapRenderer> eldest) {
+            if (size() > MAX_CACHED_MAPS) {
+                eldest.getValue().close();
+                return true;
+            }
+            return false;
+        }
+    };
+
     public static final Identifier MAP_BACKGROUND = Identifier.withDefaultNamespace("textures/map/map_background.png");
     public static final RenderType CAVE_MAP_PLAYER_TEXTURE = RenderTypes.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player.png"));
     public static final RenderType CAVE_MAP_PLAYER_DIRECTION_TEXTURE = RenderTypes.text(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/cave_map_player_direction.png"));
+
+    // Explicit submit order: within a phase, draw order is HashMap-bucket order over RenderType identity
+    // (SimpleFeatureRenderPhase#sortFeatureInto), and every layer here writes depth - so back-to-front layering has
+    // to be pinned or the loser gets depth-rejected. Vanilla's MapRenderer pins its label order the same way.
+    public static final int ORDER_BACKGROUND = 0;   // parchment, z 0
+    public static final int ORDER_MAP = 1;          // biome raster, z -0.01
+    public static final int ORDER_DETAILS = 2;      // labels (z -0.025) then player marker (z -0.053)
+
     private final RenderType renderType;
 
     public BlockPos target;
     private final DynamicTexture texture;
+    private final Identifier textureId;
     public List<BiomeLabel> labels = new ArrayList<>();
     public final int[] mapBiomes;
 
@@ -54,29 +83,29 @@ public class CaveMapRenderer {
         this.texture = new DynamicTexture("cave_map/" + index + (transparent ? "" : "_frame"), 128, 128, true);
         Identifier resourcelocation = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "cave_map/" + index + (transparent ? "" : "_frame"));
         Minecraft.getInstance().getTextureManager().register(resourcelocation, this.texture);
+        this.textureId = resourcelocation;
         this.renderType = RenderTypes.text(resourcelocation);
         updateTexture();
         updateLabels();
     }
 
     public static CaveMapRenderer getMapFor(ItemStack item, boolean transparent) {
-        if (transparent) {
-            if (CAVE_MAPS_HAND.containsKey(item)) {
-                return CAVE_MAPS_HAND.get(item);
-            } else {
-                CaveMapRenderer mapRenderer = new CaveMapRenderer(CaveMapItem.getBiomeBlockPos(item), CaveMapItem.createBiomeArray(item), CaveMapItem.getSeed(item), transparent, CAVE_MAPS_HAND.size());
-                CAVE_MAPS_HAND.put(item, mapRenderer);
-                return mapRenderer;
-            }
-        } else {
-            if (CAVE_MAPS_ITEM_FRAME.containsKey(item)) {
-                return CAVE_MAPS_ITEM_FRAME.get(item);
-            } else {
-                CaveMapRenderer mapRenderer = new CaveMapRenderer(CaveMapItem.getBiomeBlockPos(item), CaveMapItem.createBiomeArray(item), CaveMapItem.getSeed(item), transparent, CAVE_MAPS_ITEM_FRAME.size());
-                CAVE_MAPS_ITEM_FRAME.put(item, mapRenderer);
-                return mapRenderer;
-            }
+        CacheKey key = new CacheKey(item.get(DataComponents.CUSTOM_DATA), transparent);
+        CaveMapRenderer cached = CAVE_MAPS.get(key);
+        if (cached != null) {
+            return cached;
         }
+        //index from a running counter, not the map size - with eviction, size-derived ids collide and registering
+        //a duplicate id closes the live texture behind it
+        CaveMapRenderer mapRenderer = new CaveMapRenderer(CaveMapItem.getBiomeBlockPos(item), CaveMapItem.createBiomeArray(item),
+                CaveMapItem.getSeed(item), transparent, nextTextureIndex++);
+        CAVE_MAPS.put(key, mapRenderer);
+        return mapRenderer;
+    }
+
+    /** TextureManager#release drops the registration and closes the DynamicTexture's pixels and GPU texture. */
+    public void close() {
+        Minecraft.getInstance().getTextureManager().release(this.textureId);
     }
 
     private void updateTexture() {
@@ -278,35 +307,56 @@ public class CaveMapRenderer {
     }
 
     public void renderLabels(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light) {
-        // TODO(26.2-render): re-emit biome labels through the submit pipeline.
-        // 1.21.1 drew each label with Font#drawInBatch8xOutline into a MultiBufferSource. Both MultiBufferSource and
-        // Font#drawInBatch8xOutline were removed in 26.2; text now goes through SubmitNodeCollector (submitText/glyph
-        // submission). The label data (biome name, position, rotation, scale) is preserved above in 'labels'.
+        //1.21.1 drew each label with Font#drawInBatch8xOutline; 26.2 folds the outline into submitText's
+        //outlineColor argument. Colours need explicit alpha here, as everywhere else in 26.2.
         for (BiomeLabel label : labels) {
-            Component component = Component.translatable(getBiomeString(label.biome.identifier().toString()));
+            poseStack.pushPose();
             Font font = Minecraft.getInstance().font;
+            Component component = Component.translatable(getBiomeString(label.biome.identifier().toString()));
             int textWidth = font.width(component.getVisualOrderText());
-            // positioning math retained for the eventual submit-based reimplementation:
             float distFromCenter = (float) Math.sqrt((label.x() - 64) * (label.x() - 64) + (label.y() - 64) * (label.y() - 64));
             float textScale = (float) Mth.clamp((128 - distFromCenter) / 128, 0.5F, 1F) * Math.min(100F / (float) textWidth, 1F);
+            if (label.x() - textWidth * 0.5F < 0) {
+                poseStack.translate(textWidth * 0.25F, 0, 0);
+            }
+            poseStack.translate((float) label.x() - (textWidth * textScale) / 2.0F, (float) label.y(), -0.025F);
+            poseStack.scale(textScale, textScale, -1.0F);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(label.rotation()));
+            poseStack.pushPose();
+            poseStack.scale(1.1F, 1.1F, 1.1F);
+            submitNodeCollector.order(ORDER_DETAILS).submitText(poseStack, (float) (-textWidth / 4), 0.0F,
+                    component.getVisualOrderText(), false, Font.DisplayMode.NORMAL, light,
+                    ARGB.opaque(0X87695B), 0, ARGB.opaque(0XEBDCC2));
+            poseStack.popPose();
+            poseStack.popPose();
         }
     }
 
     public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, ItemStack map, boolean fullFrame, int light) {
-        // TODO(26.2-render): re-emit the cave map quad + player marker through the submit pipeline.
-        // 1.21.1 built quads directly into a MultiBufferSource VertexConsumer (this.renderType / CAVE_MAP_PLAYER_TEXTURE).
-        // MultiBufferSource was removed in 26.2; quads must now be submitted via SubmitNodeCollector. The dynamic biome
-        // texture (this.renderType) and player-position math below are preserved for the reimplementation.
         if (fullFrame) {
             poseStack.translate(-64, -64, 55);
         }
+        //the biome raster itself; same quad vanilla MapRenderer submits for a filled_map
+        submitNodeCollector.order(ORDER_MAP).submitCustomGeometry(poseStack, this.renderType, (pose, buffer) -> {
+            buffer.addVertex(pose, 0.0F, 128.0F, -0.01F).setColor(-1).setUv(0.0F, 1.0F).setLight(light);
+            buffer.addVertex(pose, 128.0F, 128.0F, -0.01F).setColor(-1).setUv(1.0F, 1.0F).setLight(light);
+            buffer.addVertex(pose, 128.0F, 0.0F, -0.01F).setColor(-1).setUv(1.0F, 0.0F).setLight(light);
+            buffer.addVertex(pose, 0.0F, 0.0F, -0.01F).setColor(-1).setUv(0.0F, 0.0F).setLight(light);
+        });
         renderLabels(poseStack, submitNodeCollector, light);
         if (!fullFrame && Minecraft.getInstance().player != null) {
+            poseStack.pushPose();
             double dimensionScale = Minecraft.getInstance().player.level().dimensionType().coordinateScale();
             double playerX = (Minecraft.getInstance().player.getX() * dimensionScale - (double) this.target.getX()) / (double) CaveMapItem.MAP_SCALE;
             double playerZ = (Minecraft.getInstance().player.getZ() * dimensionScale - (double) this.target.getZ()) / (double) CaveMapItem.MAP_SCALE;
             double renderPlayerX = Mth.clamp(playerX + 64.0F, 0, 128);
             double renderPlayerZ = Mth.clamp(playerZ + 64.0F, 0, 128);
+            poseStack.translate(renderPlayerX, renderPlayerZ, -0.05F);
+            poseStack.pushPose();
+            poseStack.mulPose(Axis.ZP.rotationDegrees(Minecraft.getInstance().player.getYRot() + 180));
+            renderDetail(poseStack, submitNodeCollector, CAVE_MAP_PLAYER_TEXTURE, 3, light, 4);
+            poseStack.popPose();
+            poseStack.popPose();
         }
     }
 
@@ -314,8 +364,14 @@ public class CaveMapRenderer {
         return "biome." + id.replace(":", ".");
     }
 
-    private void renderDetail(PoseStack poseStack, int yOffset, int light, float scale) {
-        // TODO(26.2-render): re-emit the player-marker quad through the submit pipeline (was a MultiBufferSource quad).
+    private void renderDetail(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, RenderType detailType, int yOffset, int light, float scale) {
+        float z = yOffset * -0.001F;
+        submitNodeCollector.order(ORDER_DETAILS).submitCustomGeometry(poseStack, detailType, (pose, buffer) -> {
+            buffer.addVertex(pose, -scale, scale, z).setColor(-1).setUv(0.0F, 1.0F).setLight(light);
+            buffer.addVertex(pose, scale, scale, z).setColor(-1).setUv(1.0F, 1.0F).setLight(light);
+            buffer.addVertex(pose, scale, -scale, z).setColor(-1).setUv(1.0F, 0.0F).setLight(light);
+            buffer.addVertex(pose, -scale, -scale, z).setColor(-1).setUv(0.0F, 0.0F).setLight(light);
+        });
     }
 
     private record BiomeLabel(ResourceKey<Biome> biome, int x, int y, int rotation) {

@@ -203,4 +203,17 @@ public class ClientEvents {
         }
     }
 
+    // A finished cave map is drawn like a vanilla filled map - held up in front of the player, one- or two-handed.
+    // That choice depends on the ItemDisplayContext, which a minecraft:special model renderer never receives, so it
+    // has to be driven from the hand renderer. Cancelling replaces the normal item-in-hand draw entirely.
+    @SubscribeEvent
+    public void renderCaveMapInHand(RenderHandEvent event) {
+        if (com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper.shouldRenderAsCaveMap(event.getItemStack())) {
+            com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper.renderFirstPersonCaveMap(
+                    event.getPoseStack(), event.getSubmitNodeCollector(), event.getPackedLight(), event.getHand(),
+                    event.getItemStack(), event.getPartialTick(), event.getEquipProgress(), event.getSwingProgress());
+            event.setCanceled(true);
+        }
+    }
+
 }

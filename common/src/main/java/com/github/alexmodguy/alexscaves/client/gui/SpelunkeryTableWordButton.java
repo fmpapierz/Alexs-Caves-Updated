@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
@@ -77,7 +78,10 @@ public class SpelunkeryTableWordButton extends AbstractWidget {
         super.setY(y - parent.getGuiTop());
     }
 
-    public void onClick(double x, double y) {
+    //26.2 changed this to take a MouseButtonEvent; the old (double, double) form silently stopped overriding
+    //anything, so clicking a word did nothing at all
+    @Override
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         if (parent.hasPaper()) {
             parent.onClickWord(this);
             this.active = false;

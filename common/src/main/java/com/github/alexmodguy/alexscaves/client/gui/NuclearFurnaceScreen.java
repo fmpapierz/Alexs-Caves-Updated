@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 
 public class NuclearFurnaceScreen extends AbstractContainerScreen<NuclearFurnaceMenu> {
@@ -22,8 +23,9 @@ public class NuclearFurnaceScreen extends AbstractContainerScreen<NuclearFurnace
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-        guiGraphics.text(this.font, this.title, this.titleLabelX - (this.font.width(this.title) / 2), this.titleLabelY, 4210752, false);
-        guiGraphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 4210752, false);
+        //26.2 dropped Font's implicit alpha fixup, so a bare rgb colour draws fully transparent
+        guiGraphics.text(this.font, this.title, this.titleLabelX - (this.font.width(this.title) / 2), this.titleLabelY, ARGB.opaque(4210752), false);
+        guiGraphics.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, ARGB.opaque(4210752), false);
     }
 
     @Override

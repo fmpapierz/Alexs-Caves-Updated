@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.fabric.mixin.client;
 
 import com.github.alexmodguy.alexscaves.client.event.ACClientEventHooks;
+import com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -29,6 +30,15 @@ public class ItemInHandRendererMixin {
                                                         SubmitNodeCollector submitNodeCollector, int lightCoords,
                                                         CallbackInfo ci) {
         if (ACClientEventHooks.shouldCancelHandRender()) {
+            ci.cancel();
+            return;
+        }
+        // A finished cave map is held up in front of the player like a vanilla filled map, one- or two-handed. The
+        // choice needs the display context, which a minecraft:special model renderer never sees, so it is driven from
+        // here instead - the counterpart of NeoForge's RenderHandEvent handler in ClientEvents.
+        if (!player.isScoping() && CaveMapRenderHelper.shouldRenderAsCaveMap(stack)) {
+            CaveMapRenderHelper.renderFirstPersonCaveMap(poseStack, submitNodeCollector, lightCoords, hand, stack,
+                    frameInterp, inverseArmHeight, attackValue);
             ci.cancel();
         }
     }

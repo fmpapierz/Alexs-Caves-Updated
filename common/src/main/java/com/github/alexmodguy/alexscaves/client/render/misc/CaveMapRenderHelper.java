@@ -1,14 +1,54 @@
 package com.github.alexmodguy.alexscaves.client.render.misc;
 
+import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.server.item.CaveMapItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
 
 public class CaveMapRenderHelper {
+
+    /**
+     * True when the first-person hand renderer should draw this stack as a cave map rather than as an ordinary item.
+     * Only a finished map is drawn this way; an unfilled or still-scanning one keeps its flat item model.
+     */
+    public static boolean shouldRenderAsCaveMap(ItemStack stack) {
+        return stack.is(ACItemRegistry.CAVE_MAP.get()) && CaveMapItem.isFilled(stack) && !CaveMapItem.isLoading(stack);
+    }
+
+    /**
+     * First-person entry point, mirroring how vanilla's ItemInHandRenderer picks between a two-handed and a one-handed
+     * map. A {@code minecraft:special} model renderer never learns its ItemDisplayContext, so this has to be driven
+     * from the hand renderer on each loader instead of from the item model.
+     */
+    public static void renderFirstPersonCaveMap(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light,
+                                                InteractionHand hand, ItemStack stack, float partialTick,
+                                                float inverseArmHeight, float attackValue) {
+        Minecraft minecraft = Minecraft.getInstance();
+        AbstractClientPlayer player = minecraft.player;
+        if (player == null) {
+            return;
+        }
+        boolean mainHand = hand == InteractionHand.MAIN_HAND;
+        HumanoidArm arm = mainHand ? player.getMainArm() : player.getMainArm().getOpposite();
+        poseStack.pushPose();
+        if (mainHand && player.getItemInHand(InteractionHand.OFF_HAND).isEmpty()) {
+            renderTwoHandedCaveMap(poseStack, submitNodeCollector, light, partialTick, inverseArmHeight, attackValue, stack);
+        } else {
+            renderOneHandedCaveMap(poseStack, submitNodeCollector, light, inverseArmHeight, arm, attackValue, stack);
+        }
+        poseStack.popPose();
+    }
 
     public static void renderOneHandedCaveMap(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight, float animation1, HumanoidArm arm, float animation2, ItemStack caveMapItem) {
         float f = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
@@ -37,14 +77,30 @@ public class CaveMapRenderHelper {
         poseStack.popPose();
     }
 
-    public static void renderCaveMap(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, ItemStack caveMapItem, boolean showBackground) {
+    public static void renderCaveMap(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, ItemStack caveMapItem, boolean doubleSided) {
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
         poseStack.scale(0.38F, 0.38F, 0.38F);
         poseStack.translate(-0.5F, -0.5F, 0.0F);
         poseStack.scale(0.0078125F, 0.0078125F, 0.0078125F);
-        // TODO(26.2-render): re-emit the cave-map background quad through the submit pipeline.
-        // 1.21.1 used ACRenderTypes.getCaveMapBackground(...) on a MultiBufferSource VertexConsumer (now removed).
+        //1.21.1 submitted this parchment quad UNCONDITIONALLY - its boolean only picked NO_CULL vs CULL on
+        //ACRenderTypes.getCaveMapBackground, never whether the quad existed. Vanilla 26.2 does the same for a filled
+        //map (ItemInHandRenderer#renderMap). Without it the alpha-ramped raster blends straight onto the world, which
+        //is what made the held map look washed out. RenderPipelines.TEXT culls, so NO_CULL is reproduced by appending
+        //the mirrored winding rather than registering a second pipeline.
+        submitNodeCollector.order(CaveMapRenderer.ORDER_BACKGROUND)
+                .submitCustomGeometry(poseStack, RenderTypes.text(CaveMapRenderer.MAP_BACKGROUND), (pose, buffer) -> {
+                    buffer.addVertex(pose, -7.0F, 135.0F, 0.0F).setColor(-1).setUv(0.0F, 1.0F).setLight(light);
+                    buffer.addVertex(pose, 135.0F, 135.0F, 0.0F).setColor(-1).setUv(1.0F, 1.0F).setLight(light);
+                    buffer.addVertex(pose, 135.0F, -7.0F, 0.0F).setColor(-1).setUv(1.0F, 0.0F).setLight(light);
+                    buffer.addVertex(pose, -7.0F, -7.0F, 0.0F).setColor(-1).setUv(0.0F, 0.0F).setLight(light);
+                    if (doubleSided) {
+                        buffer.addVertex(pose, -7.0F, -7.0F, 0.0F).setColor(-1).setUv(0.0F, 0.0F).setLight(light);
+                        buffer.addVertex(pose, 135.0F, -7.0F, 0.0F).setColor(-1).setUv(1.0F, 0.0F).setLight(light);
+                        buffer.addVertex(pose, 135.0F, 135.0F, 0.0F).setColor(-1).setUv(1.0F, 1.0F).setLight(light);
+                        buffer.addVertex(pose, -7.0F, 135.0F, 0.0F).setColor(-1).setUv(0.0F, 1.0F).setLight(light);
+                    }
+                });
         CaveMapRenderer.getMapFor(caveMapItem, true).render(poseStack, submitNodeCollector, caveMapItem, false, light);
     }
 
@@ -78,11 +134,27 @@ public class CaveMapRenderHelper {
         poseStack.mulPose(Axis.XP.rotationDegrees(45.0F));
         poseStack.mulPose(Axis.ZP.rotationDegrees(f * -41.0F));
         poseStack.translate(f * 0.3F, -1.1F, 0.45F);
-        // TODO(26.2-render): re-render the player hand through the submit pipeline.
-        // 1.21.1 used PlayerRenderer#renderRightHand/renderLeftHand with a MultiBufferSource and
-        // RenderSystem.setShaderTexture(player skin). PlayerRenderer's hand-render entry and MultiBufferSource were
-        // removed/changed in 26.2; needs the 26.2 first-person hand submit path.
+        submitHand(poseStack, submitNodeCollector, i, humanoidArm);
         poseStack.popPose();
+    }
+
+    /**
+     * 26.2 renders first-person hands through AvatarRenderer#renderRightHand/renderLeftHand on the submit pipeline,
+     * replacing 1.21.1's PlayerRenderer + MultiBufferSource + RenderSystem.setShaderTexture path.
+     */
+    private static void submitHand(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, HumanoidArm arm) {
+        Minecraft minecraft = Minecraft.getInstance();
+        AbstractClientPlayer player = minecraft.player;
+        if (player == null) {
+            return;
+        }
+        AvatarRenderer<AbstractClientPlayer> avatarRenderer = minecraft.getEntityRenderDispatcher().getPlayerRenderer(player);
+        Identifier skinTexture = player.getSkin().body().texturePath();
+        if (arm == HumanoidArm.RIGHT) {
+            avatarRenderer.renderRightHand(poseStack, submitNodeCollector, light, skinTexture, player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE));
+        } else {
+            avatarRenderer.renderLeftHand(poseStack, submitNodeCollector, light, skinTexture, player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE));
+        }
     }
 
     private static void renderPlayerArm(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int i, float animation1, float animation2, HumanoidArm humanoidArm) {
@@ -103,9 +175,7 @@ public class CaveMapRenderHelper {
         poseStack.mulPose(Axis.XP.rotationDegrees(200.0F));
         poseStack.mulPose(Axis.YP.rotationDegrees(f * -135.0F));
         poseStack.translate(f * 5.6F, 0.0F, 0.0F);
-        // TODO(26.2-render): re-render the player arm through the submit pipeline.
-        // 1.21.1 used PlayerRenderer#renderRightHand/renderLeftHand with a MultiBufferSource and
-        // RenderSystem.setShaderTexture(player skin); both APIs changed in 26.2.
+        submitHand(poseStack, submitNodeCollector, i, humanoidArm);
     }
 
     private static float calculateMapTilt(float pitch) {

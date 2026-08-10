@@ -3,12 +3,10 @@ package com.github.alexmodguy.alexscaves.client.render.misc;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
 
@@ -47,50 +45,39 @@ public enum DefaultMapBackgrounds {
 
     private Identifier texture;
 
-    private static final HashMap<Integer, MapBackgroundTexture> TEXTURE_HASH_MAP = new HashMap<>();
+    private static final HashMap<Integer, NativeImage> IMAGE_CACHE = new HashMap<>();
 
-    private static MapBackgroundTexture getBackgroundTexture(int id, Identifier resourceLocation) {
-        if (TEXTURE_HASH_MAP.containsKey(id)) {
-            return TEXTURE_HASH_MAP.get(id);
-        } else {
-            MapBackgroundTexture simpleTexture = new MapBackgroundTexture(resourceLocation);
-            Minecraft.getInstance().getTextureManager().register(resourceLocation, simpleTexture);
-            TEXTURE_HASH_MAP.put(id, simpleTexture);
-            return simpleTexture;
+    /**
+     * These backgrounds are only ever sampled on the CPU, to build the cave map's DynamicTexture - they are never
+     * bound as GPU textures. 26.2 no longer populates a SimpleTexture's contents synchronously at register() time,
+     * so going through the texture manager left every pixel unread and the whole map drew black. Read the PNG
+     * straight from the resource manager instead.
+     */
+    private static NativeImage getBackgroundImage(int id, Identifier resourceLocation) {
+        if (IMAGE_CACHE.containsKey(id)) {
+            return IMAGE_CACHE.get(id);
         }
+        NativeImage image = null;
+        try (InputStream inputStream = Minecraft.getInstance().getResourceManager().open(resourceLocation)) {
+            image = NativeImage.read(inputStream);
+        } catch (IOException exception) {
+            AlexsCaves.LOGGER.error("Could not read cave map background {}", resourceLocation, exception);
+        }
+        IMAGE_CACHE.put(id, image);
+        return image;
     }
 
     public int getMapColor(int u, int v) {
         if(texture == null){
             texture = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/misc/map/" + this.name().toLowerCase(Locale.ROOT) + "_background.png");
         }
-        MapBackgroundTexture backgroundTexture = getBackgroundTexture(this.ordinal(), texture);
-        return backgroundTexture.getNativeImage() == null ? 0 : clampNativeImg(backgroundTexture.getNativeImage(), u, v);
+        NativeImage backgroundImage = getBackgroundImage(this.ordinal(), texture);
+        return backgroundImage == null ? 0 : clampNativeImg(backgroundImage, u, v);
     }
 
     private static int clampNativeImg(NativeImage nativeImage, int u, int v) {
         // NativeImage#getPixelRGBA was renamed to #getPixel in 26.2 (now returns ARGB rather than ABGR).
         return nativeImage.getPixel(u % nativeImage.getWidth(), v % nativeImage.getHeight());
-    }
-
-    public static class MapBackgroundTexture extends SimpleTexture {
-
-        private NativeImage nativeImage;
-
-        public MapBackgroundTexture(Identifier resourceLocation) {
-            super(resourceLocation);
-        }
-
-        public NativeImage getNativeImage() {
-            return nativeImage;
-        }
-
-        @Override
-        public TextureContents loadContents(ResourceManager resourceManager) throws IOException {
-            TextureContents contents = super.loadContents(resourceManager);
-            nativeImage = contents.image();
-            return contents;
-        }
     }
 
 }

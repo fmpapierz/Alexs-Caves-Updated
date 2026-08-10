@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 public class ClientSackOfSatingTooltip implements ClientTooltipComponent {
@@ -36,7 +37,8 @@ public class ClientSackOfSatingTooltip implements ClientTooltipComponent {
         if (isTruncated()) {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FOOD_EMPTY_SPRITE, x, y, 9, 9);
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FOOD_FULL_SPRITE, x, y, 9, 9);
-            graphics.text(font, getHungerValueMultiplierText(), x + 10, y + 1, 0XA8A8A8, true);
+            //26.2 dropped Font's implicit alpha fixup, so a bare rgb colour draws fully transparent
+            graphics.text(font, getHungerValueMultiplierText(), x + 10, y + 1, ARGB.opaque(0XA8A8A8), true);
         } else {
             for (int i = 0; i < shanks; i++) {
                 boolean halfShank = i == 0 && hungerValue % 2 == 1;

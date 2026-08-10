@@ -1,6 +1,40 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/cave_map"
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "gui",
+          "ground",
+          "head",
+          "none",
+          "fixed"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "alexscaves:item/cave_map"
+        }
+      },
+      {
+        "when": "thirdperson_lefthand",
+        "model": {
+          "type": "minecraft:special",
+          "base": "alexscaves:item/cave_map",
+          "model": {
+            "type": "alexscaves:istack",
+            "id": "cave_map_left"
+          }
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:special",
+      "base": "alexscaves:item/cave_map",
+      "model": {
+        "type": "alexscaves:istack",
+        "id": "cave_map"
+      }
+    }
   }
 }

@@ -138,7 +138,9 @@ public class ACRenderTypes {
     }
 
     public static RenderType getCaveMapBackground(Identifier locationIn, boolean showBackground) {
-        // TODO(26.2-render): custom cave_map_background (text shader, POSITION_COLOR_TEX_LIGHTMAP, cull toggle).
+        // Superseded, kept only so nothing re-ports a pipeline that is not needed: pre-26.2 cave_map_background was
+        // RenderType.text state-for-state apart from setCullState(NO_CULL : CULL). RenderPipelines.TEXT is that state
+        // with culling on, and CaveMapRenderHelper reproduces NO_CULL by emitting the mirrored winding instead.
         return RenderTypes.text(locationIn);
     }
 

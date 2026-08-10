@@ -19,6 +19,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -125,17 +126,19 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         int j = this.topPos;
         if (invalidTablet) {
             Component badTablet = Component.translatable("alexscaves.container.spelunkery_table.bad_tablet");
-            guiGraphics.text(font, badTablet, leftPos + 105 - (font.width(badTablet) / 2), j + 60, 0X000000,
+            //26.2 dropped Font's implicit alpha fixup, so a bare rgb colour draws fully transparent
+            guiGraphics.text(font, badTablet, leftPos + 105 - (font.width(badTablet) / 2), j + 60, ARGB.opaque(0X000000),
                     false);
             // Invalid tablet display simplified for 1.21 - uses DataComponents instead of NBT
 
         } else if (targetWordButton != null && hasTablet() && hasPaper()) {
             Component find = Component.translatable("alexscaves.container.spelunkery_table.find");
             Component attempts = Component.translatable("alexscaves.container.spelunkery_table.attempts");
-            guiGraphics.text(font, find, i + 20 - (font.width(find) / 2), j + 20, 0X99876C, false);
+            guiGraphics.text(font, find, i + 20 - (font.width(find) / 2), j + 20, ARGB.opaque(0X99876C), false);
             guiGraphics.text(font, targetWordButton.getNormalText(),
-                    i + 20 - (font.width(targetWordButton.getNormalText()) / 2), j + 35, highlightColor, false);
-            guiGraphics.text(font, attempts, i + 20 - (font.width(attempts) / 2), j + 60, 0X99876C, false);
+                    i + 20 - (font.width(targetWordButton.getNormalText()) / 2), j + 35, ARGB.opaque(highlightColor),
+                    false);
+            guiGraphics.text(font, attempts, i + 20 - (font.width(attempts) / 2), j + 60, ARGB.opaque(0X99876C), false);
             int tallySpace = 0;
             for (int tally = 1; tally <= attemptsLeft; tally++) {
                 if (tally % 5 == 0) {
@@ -394,18 +397,19 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         boolean prev = super.mouseDragged(event, dx, dy);
-        if (prev) {
-            lastMouseX = (int) event.x();
-            lastMouseY = (int) event.y();
-            if (!draggingMagnify && lastMouseX >= this.magnifyPosX && lastMouseX <= this.magnifyPosX + 38
-                    && lastMouseY >= this.magnifyPosY && lastMouseY <= this.magnifyPosY + 38) {
-                draggingMagnify = true;
-                if (tutorialStep > 2) {
-                    hasClickedLens = true;
-                }
+        //1.21.1's AbstractContainerScreen#mouseDragged returned true from every branch, so gating the lens on it
+        //worked there. 26.2 only returns true over a slot or while carrying a stack, and otherwise defers to a
+        //focused child - dragging empty GUI space now reports false, which left the lens impossible to pick up.
+        lastMouseX = (int) event.x();
+        lastMouseY = (int) event.y();
+        if (!draggingMagnify && lastMouseX >= this.magnifyPosX && lastMouseX <= this.magnifyPosX + 38
+                && lastMouseY >= this.magnifyPosY && lastMouseY <= this.magnifyPosY + 38) {
+            draggingMagnify = true;
+            if (tutorialStep > 2) {
+                hasClickedLens = true;
             }
         }
-        return prev;
+        return prev || draggingMagnify;
     }
 
     @Override
@@ -416,8 +420,8 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
 
     @Override
     protected void extractLabels(GuiGraphicsExtractor guiGraphics, int x, int y) {
-        guiGraphics.text(font, this.title, this.titleLabelX - (font.width(title) / 2), this.titleLabelY, 4210752,
-                false);
+        guiGraphics.text(font, this.title, this.titleLabelX - (font.width(title) / 2), this.titleLabelY,
+                ARGB.opaque(4210752), false);
     }
 
     private Identifier getWordsForItem(ItemStack stack) {

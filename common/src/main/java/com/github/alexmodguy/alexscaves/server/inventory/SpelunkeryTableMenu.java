@@ -206,9 +206,9 @@ public class SpelunkeryTableMenu extends AbstractContainerMenu {
                 this.getSlot(1).getItem().shrink(1);
             }
             ResourceKey<Biome> biomeResourceKey = CaveInfoItem.getCaveBiome(copyOf);
-            if (biomeResourceKey != null) {
-                this.setupResultSlot(biomeResourceKey, player);
-            }
+            //a tablet with no cave biome on it is still translated with the default words, so hand back the paper
+            //instead of silently eating both items
+            this.setupResultSlot(biomeResourceKey, player);
             setTutorialComplete(player, true);
         } else {
             this.access.execute(this::makeStoneParticles);

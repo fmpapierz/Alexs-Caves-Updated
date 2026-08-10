@@ -4,6 +4,8 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.github.alexmodguy.alexscaves.client.model.*;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper;
+import com.github.alexmodguy.alexscaves.server.item.CaveMapItem;
 import com.github.alexmodguy.alexscaves.server.item.DreadbowItem;
 import com.github.alexmodguy.alexscaves.server.item.GalenaGauntletItem;
 import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
@@ -85,6 +87,9 @@ public class ACItemstackRenderer {
     private static final SugarStaffModel SUGAR_STAFF_MODEL = new SugarStaffModel();
     private static final Identifier FROSTMINT_SPEAR_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/frostmint_spear.png");
     private static final FrostmintSpearModel FROSTMINT_SPEAR_MODEL = new FrostmintSpearModel();
+
+    private static final Identifier CAVE_MAP_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/item/cave_map.png");
+    private static final Identifier CAVE_MAP_LOADING_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/item/cave_map_loading.png");
 
     private static final int WHITE = -1;
 
@@ -290,6 +295,10 @@ public class ACItemstackRenderer {
             }
             case "icon_item" -> submitIcon(stack, poseStack, col, light);
             case "effect_item" -> submitEffect(stack, poseStack, col, light);
+            //ItemTransform mirrors only translation.x and rotation.y/z, so the left-hand offset cannot come from the
+            //display block - it needs its own id, dispatched by the display_context select in items/cave_map.json
+            case "cave_map" -> submitCaveMap(stack, poseStack, col, light, -0.15F);
+            case "cave_map_left" -> submitCaveMap(stack, poseStack, col, light, 0.15F);
             default -> {
                 // unknown id: nothing to draw (avoids missing-texture placeholder)
             }
@@ -304,6 +313,32 @@ public class ACItemstackRenderer {
      */
     private static void submitIcon(ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, int light) {
         Identifier texture = stack.getOrDefault(ACDataComponentRegistry.ICON_LOCATION.get(), DEFAULT_ICON_TEXTURE);
+        poseStack.pushPose();
+        poseStack.translate(0, 0, 0.5F);
+        col.submitCustomGeometry(poseStack, RenderTypes.text(texture), (pose, buffer) ->
+                flatQuad(buffer, pose, 0.0F, 1.0F, 0.0F, 1.0F, light));
+        poseStack.popPose();
+    }
+
+    /**
+     * The held/framed cave map. First person is handled by the hand renderer on each loader (it needs the display
+     * context, which a {@code minecraft:special} renderer never receives), and the GUI/ground cases are routed to the
+     * flat model by the {@code minecraft:display_context} select in {@code items/cave_map.json} - so what reaches here
+     * is third person and item frames, matching the 1.21.1 {@code heldIn3d} branch.
+     */
+    private static void submitCaveMap(ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, int light, float xOffset) {
+        boolean loading = CaveMapItem.isLoading(stack);
+        boolean done = CaveMapItem.isFilled(stack) && !loading;
+        if (done && AlexsCaves.CLIENT_CONFIG.caveMapsVisibleInThirdPerson.get()) {
+            poseStack.pushPose();
+            poseStack.translate(0.5F, 0.5F, 0.5F);
+            poseStack.translate(xOffset, 0.25F, 0.05F);
+            poseStack.scale(1.5F, 1.5F, 1.5F);
+            CaveMapRenderHelper.renderCaveMap(poseStack, col, light, stack, true);
+            poseStack.popPose();
+            return;
+        }
+        Identifier texture = loading ? CAVE_MAP_LOADING_TEXTURE : CAVE_MAP_TEXTURE;
         poseStack.pushPose();
         poseStack.translate(0, 0, 0.5F);
         col.submitCustomGeometry(poseStack, RenderTypes.text(texture), (pose, buffer) ->
