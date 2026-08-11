@@ -12,16 +12,12 @@ import com.github.alexmodguy.alexscaves.server.entity.living.*;
 import com.github.alexmodguy.alexscaves.server.entity.util.*;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.ExtinctionSpearItem;
-import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
-import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
-import com.github.alexmodguy.alexscaves.server.level.biome.BiomeSourceAccessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.DarknessIncarnateEffect;
 import com.github.alexmodguy.alexscaves.server.potion.SugarRushEffect;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
-import com.google.common.collect.ImmutableSet;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
@@ -64,8 +60,6 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -73,7 +67,6 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -103,33 +96,8 @@ public class FabricCommonEvents {
     // ------------------------------------------------------------------------------------------------------------
 
     private static void registerLifecycle() {
-        // NeoForge: onServerAboutToStart(ServerAboutToStartEvent) @ EventPriority.LOWEST.
-        // CRITICAL: this is the "moved from citadel" biome-source injection that lets AC biomes generate in the
-        // overworld. Must run after the registries are loaded but before world generation queries the biome source.
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
-            ACBiomeRarity.init();
-            RegistryAccess registryAccess = server.registryAccess();
-            Registry<Biome> allBiomes = registryAccess.lookupOrThrow(Registries.BIOME);
-            Registry<LevelStem> levelStems = registryAccess.lookupOrThrow(Registries.LEVEL_STEM);
-            Map<ResourceKey<Biome>, Holder<Biome>> biomeMap = new HashMap<>();
-            for (ResourceKey<Biome> biomeResourceKey : allBiomes.registryKeySet()) {
-                Optional<Holder.Reference<Biome>> holderOptional = allBiomes.get(biomeResourceKey);
-                holderOptional.ifPresent(biomeHolder -> biomeMap.put(biomeResourceKey, biomeHolder));
-            }
-            for (ResourceKey<LevelStem> levelStemResourceKey : levelStems.registryKeySet()) {
-                Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
-                if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
-                    expandedBiomeSource.setResourceKeyMap(biomeMap);
-                    if (levelStemResourceKey.equals(LevelStem.OVERWORLD)) {
-                        ImmutableSet.Builder<Holder<Biome>> biomeHolders = ImmutableSet.builder();
-                        for (ResourceKey<Biome> biomeResourceKey : ACBiomeRegistry.ALEXS_CAVES_BIOMES) {
-                            allBiomes.get(biomeResourceKey).ifPresent(biomeHolders::add);
-                        }
-                        expandedBiomeSource.expandBiomesWith(biomeHolders.build());
-                    }
-                }
-            }
-        });
+        // NeoForge's onServerAboutToStart(ServerAboutToStartEvent) counterpart — the biome-source injection — lives
+        // in FabricBiomeInjection, which registers its own SERVER_STARTING handler.
 
         // NeoForge: onServerStopping(ServerStoppingEvent).
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {

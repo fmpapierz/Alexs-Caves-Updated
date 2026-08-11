@@ -4,7 +4,8 @@
   "package": "com.github.alexmodguy.alexscaves.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LivingEntityCitadelDataMixin"
+    "LivingEntityCitadelDataMixin",
+    "NoiseGeneratorSettingsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

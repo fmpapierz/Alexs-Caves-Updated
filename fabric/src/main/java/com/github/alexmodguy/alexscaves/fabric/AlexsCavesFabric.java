@@ -11,7 +11,11 @@ import com.github.alexmodguy.alexscaves.fabric.network.FabricPayloadRegistrar;
 import com.github.alexmodguy.alexscaves.fabric.registration.FabricContentRegistration;
 import com.github.alexmodguy.alexscaves.platform.Services;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
+import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
+import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
+import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.server.level.surface.ACSurfaceRules;
 import com.github.alexmodguy.alexscaves.server.message.ACNetworkPayloads;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
@@ -48,6 +52,18 @@ public class AlexsCavesFabric implements ModInitializer {
         // Register all of AC's content (blocks, items, entities, worldgen registries, ...). Without this, tags that
         // reference AC blocks/items fail to load and world creation aborts during registry loading.
         FabricContentRegistration.registerAll();
+
+        // Per-biome generation conditions, read from config/alexscaves_biome_generation/*.json. NeoForge does this
+        // from ModConfigEvent.Loading; Fabric has no equivalent event. Without it BiomeGenerationConfig.BIOMES stays
+        // empty, so MultiNoiseBiomeSourceMixin's placement loop never runs and no cave biome ever generates.
+        BiomeGenerationConfig.reloadConfig();
+
+        // NeoForge runs these from FMLCommonSetupEvent; on Fabric this is the equivalent window, and all of them
+        // dereference registry entries that FabricContentRegistration.registerAll() above has already flushed.
+        AlexsCaves.PROXY.initPathfinding();
+        ACSurfaceRules.setup();
+        ACItemRegistry.setup();
+        ACBlockEntityRegistry.expandVanillaDefinitions();
 
         // Entity attributes + spawn placements (NeoForge does these on the mod bus via NeoForgeEntityEvents).
         FabricEntityAttributes.register();

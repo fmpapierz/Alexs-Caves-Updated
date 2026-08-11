@@ -29,9 +29,10 @@ public class ACBiomeRegistry {
 
     public static void init() {
         // AC's cave biomes are placed into the Overworld via AC's own native biome-source hooks
-        // (BiomeSourceAccessor + neoforge BiomeSourceMixin/MultiNoiseBiomeSourceMixin/ChunkStatusMixin +
-        // CommonEvents.expandBiomesWith) and their surface rules are applied by Citadel's SurfaceRulesManager.
-        // Nothing to register here (Citadel's ExpandedBiomes is deprecated dead code).
+        // (BiomeSourceAccessor + per-loader BiomeSourceMixin/MultiNoiseBiomeSourceMixin/ChunkStatusMixin +
+        // expandBiomesWith at server start) and their surface rules are applied by ACSurfaceRules ->
+        // SurfaceRulesManager -> NoiseGeneratorSettingsMixin. Nothing to register here (Citadel's ExpandedBiomes,
+        // which this used to call, is deprecated dead code with no consumer).
     }
 
     public static float getBiomeAmbientLight(Holder<Biome> value) {

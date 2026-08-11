@@ -8,9 +8,9 @@ import java.util.List;
 
 // Vendored from com.github.alexthe666.citadel.server.generation.SurfaceRulesManager (Citadel 26.2) under
 // Alex's Caves' renamed citadel package for the multiloader split. The original is pure-vanilla (SurfaceRules
-// + Guava only, no NeoForge coupling), so it is loader-agnostic as-is. The actual runtime injection that feeds
-// mergeOverworldRules into the noise generator settings is done per-loader (NeoForge: real Citadel/mixin;
-// Fabric: Biome Modification API) — this class only accumulates and merges the rule sources.
+// + Guava only, no NeoForge coupling), so it is loader-agnostic as-is. This class only accumulates and merges the
+// rule sources; feeding mergeOverworldRules into the noise generator settings is AC's own
+// NoiseGeneratorSettingsMixin in :common, listed in both loaders' mixin configs.
 public class SurfaceRulesManager {
     private static final List<SurfaceRules.RuleSource> OVERWORLD_REGISTRY = new ArrayList<>();
     private static final List<SurfaceRules.RuleSource> NETHER_REGISTRY = new ArrayList<>();

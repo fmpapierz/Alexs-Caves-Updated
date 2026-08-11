@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.fabric.event;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.biome.BiomeSourceAccessor;
+import com.github.alexmodguy.alexscaves.server.level.biome.MultiNoiseBiomeSourceAccessor;
 import com.google.common.collect.ImmutableSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
@@ -52,6 +53,13 @@ public final class FabricBiomeInjection {
                 Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
                 if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
                     expandedBiomeSource.setResourceKeyMap(biomeMap);
+                    // Seed the rarity sampler up front. ChunkStatusMixin only refreshes this while chunks are being
+                    // generated, so anything that queries the biome source without generating -- /locate biome, the
+                    // cave biome map -- would otherwise sample a seed-0 Voronoi layout with a null dimension.
+                    if (expandedBiomeSource instanceof MultiNoiseBiomeSourceAccessor sampledBiomeSource) {
+                        sampledBiomeSource.setLastSampledSeed(server.getWorldGenSettings().options().seed());
+                        sampledBiomeSource.setLastSampledDimension(Registries.levelStemToLevel(levelStemResourceKey));
+                    }
                     if (levelStemResourceKey.equals(LevelStem.OVERWORLD)) {
                         ImmutableSet.Builder<Holder<Biome>> biomeHolders = ImmutableSet.builder();
                         int injected = 0;

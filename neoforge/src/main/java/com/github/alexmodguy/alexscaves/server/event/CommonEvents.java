@@ -16,6 +16,7 @@ import com.github.alexmodguy.alexscaves.server.item.ExtinctionSpearItem;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.biome.BiomeSourceAccessor;
+import com.github.alexmodguy.alexscaves.server.level.biome.MultiNoiseBiomeSourceAccessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
@@ -392,6 +393,13 @@ public class CommonEvents {
             Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
             if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
                 expandedBiomeSource.setResourceKeyMap(biomeMap);
+                // Seed the rarity sampler up front. ChunkStatusMixin only refreshes this while chunks are being
+                // generated, so anything that queries the biome source without generating -- /locate biome, the cave
+                // biome map -- would otherwise sample a seed-0 Voronoi layout with a null dimension.
+                if (expandedBiomeSource instanceof MultiNoiseBiomeSourceAccessor sampledBiomeSource) {
+                    sampledBiomeSource.setLastSampledSeed(event.getServer().getWorldGenSettings().options().seed());
+                    sampledBiomeSource.setLastSampledDimension(Registries.levelStemToLevel(levelStemResourceKey));
+                }
                 if (levelStemResourceKey.equals(LevelStem.OVERWORLD)) {
                     ImmutableSet.Builder<Holder<Biome>> biomeHolders = ImmutableSet.builder();
                     for (ResourceKey<Biome> biomeResourceKey : ACBiomeRegistry.ALEXS_CAVES_BIOMES) {
