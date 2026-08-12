@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render;
 
 import net.minecraft.util.Util;
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -18,29 +19,69 @@ import java.util.function.Function;
 // delegates to the closest stock RenderTypes.* equivalent so callers link; correct visuals are a later runtime pass.
 public class ACRenderTypes {
 
+    /**
+     * The four AC types that are vanilla's energy swirl drawn TRANSLUCENT instead of additive: particle trails,
+     * the void-being cloud, the tesla bulb orb and the rainbow. Memoized per texture as vanilla does.
+     *
+     * <p>{@code useLightmap()}/{@code useOverlay()} are declared for the same reason vanilla's own energySwirl
+     * declares them even though its pipeline is EMISSIVE/NO_OVERLAY: the shader ignores the bindings, but the
+     * sampler set stays what entity-format callers expect. {@code sortOnUpload} matches vanilla; the offset
+     * texture transform is the identity here because every AC caller passed (0, 0).
+     */
+    private static final Function<Identifier, RenderType> ENERGY_SWIRL_TRANSLUCENT = Util.memoize(texture ->
+            RenderType.create("energy_swirl_translucent",
+                    RenderSetup.builder(ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT)
+                            .withTexture("Sampler0", texture)
+                            .useLightmap().useOverlay().sortOnUpload()
+                            .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                            .createRenderSetup()));
+
+    /**
+     * Unused by any current caller. Its one difference from the others in this family was a blurred (GL_LINEAR)
+     * texture; in 26.2 filtering comes from the texture's own sampler unless a RenderSetup supplies an override,
+     * so restoring that means a {@code withTexture(name, id, () -> getClampToEdge(LINEAR, true))} of its own.
+     * Not worth a separate type until something draws with it again.
+     */
     public static RenderType getParticleTrail(Identifier resourceLocation) {
-        // TODO(26.2-render): was energy-swirl custom particle_trail; approximate with translucent emissive.
-        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
+        return ENERGY_SWIRL_TRANSLUCENT.apply(resourceLocation);
     }
 
     public static RenderType getVoidBeingCloud(Identifier resourceLocation) {
-        // TODO(26.2-render): was energy-swirl void_being.
-        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
+        return ENERGY_SWIRL_TRANSLUCENT.apply(resourceLocation);
     }
+
+    private static final Function<Identifier, RenderType> EYES_ALPHA = Util.memoize(texture ->
+            RenderType.create("eye_alpha", RenderSetup.builder(ACInternalShaders.EYES_ALPHA)
+                    .withTexture("Sampler0", texture)
+                    .useLightmap().useOverlay()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
 
     public static RenderType getEyesAlphaEnabled(Identifier locationIn) {
-        // TODO(26.2-render): custom eye_alpha additive transparency.
-        return RenderTypes.eyes(locationIn);
+        return EYES_ALPHA.apply(locationIn);
     }
+
+    // PARTICLES_TARGET is gone in 26.2 -- OutputTarget only offers main, outline, weather and item-entity -- so
+    // this lands on main. Under Fabulous graphics the pre-26.2 type would have been composited with the particle
+    // layer rather than the main one; nothing else about the draw changes.
+    private static final RenderType AMBERSOL_SHINE = RenderType.create("ambersol_shine",
+            RenderSetup.builder(ACInternalShaders.ADDITIVE_LIGHT_QUADS)
+                    .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING)
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .sortOnUpload().createRenderSetup());
 
     public static RenderType getAmbersolShine() {
-        // TODO(26.2-render): custom ambersol_shine (lightning shader, particles target). Needs a textured type.
-        return RenderTypes.lightning();
+        return AMBERSOL_SHINE;
     }
 
+    private static final RenderType NUCLEEPER_LIGHTS = RenderType.create("nucleeper_lights",
+            RenderSetup.builder(ACInternalShaders.ADDITIVE_LIGHT_QUADS)
+                    .setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .sortOnUpload().createRenderSetup());
+
     public static RenderType getNucleeperLights() {
-        // TODO(26.2-render): custom nucleeper_lights (lightning shader, item-entity target).
-        return RenderTypes.lightning();
+        return NUCLEEPER_LIGHTS;
     }
 
     // The 26.2 replacement for the pre-26.2 HOLOGRAM_OUTPUT shard. OutputTarget takes an arbitrary supplier and
@@ -72,15 +113,19 @@ public class ACRenderTypes {
         return HOLOGRAM_LIGHTS;
     }
 
+    private static final RenderType CRUCIBLE_ITEM_BEAM = RenderType.create("crucible_item_beam",
+            RenderSetup.builder(ACInternalShaders.TRANSLUCENT_LIGHT_QUADS)
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .sortOnUpload().createRenderSetup());
+
     public static RenderType getCrucibleItemBeam() {
-        // TODO(26.2-render): custom crucible_item_beam (lightning shader).
-        return RenderTypes.lightning();
+        return CRUCIBLE_ITEM_BEAM;
     }
 
     // Carries over the pre-26.2 submarine_lights type: POSITION_COLOR/QUADS, cull, no lightmap, sortOnUpload and the
-    // item-entity output target. Blend and depth-write deviate - see ACInternalShaders.SUBMARINE_LIGHTS.
+    // item-entity output target. Blend and depth-write deviate - see ACInternalShaders.ADDITIVE_LIGHT_QUADS.
     private static final RenderType SUBMARINE_LIGHTS = RenderType.create("submarine_lights",
-            RenderSetup.builder(ACInternalShaders.SUBMARINE_LIGHTS).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+            RenderSetup.builder(ACInternalShaders.ADDITIVE_LIGHT_QUADS).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
                     .sortOnUpload().createRenderSetup());
 
     public static RenderType getSubmarineLights() {
@@ -107,24 +152,32 @@ public class ACRenderTypes {
         return RenderTypes.entityTranslucent(locationIn);
     }
 
+    private static final RenderType SUBMARINE_MASK = RenderType.create("submarine_mask",
+            RenderSetup.builder(ACInternalShaders.SUBMARINE_MASK).createRenderSetup());
+
     public static RenderType getSubmarineMask() {
-        // TODO(26.2-render): custom submarine_mask water-mask depth-only type.
-        return RenderTypes.waterMask();
+        return SUBMARINE_MASK;
     }
 
+    /** See ACInternalShaders.ENTITY_TRANSLUCENT_UNLIT for why ghostly and watcher_appearance share a pipeline. */
+    private static final Function<Identifier, RenderType> ENTITY_TRANSLUCENT_UNLIT = Util.memoize(texture ->
+            RenderType.create("entity_translucent_unlit",
+                    RenderSetup.builder(ACInternalShaders.ENTITY_TRANSLUCENT_UNLIT)
+                            .withTexture("Sampler0", texture)
+                            .useLightmap().useOverlay().sortOnUpload()
+                            .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                            .createRenderSetup()));
+
     public static RenderType getGhostly(Identifier texture) {
-        // TODO(26.2-render): custom ghostly (entity translucent emissive).
-        return RenderTypes.entityTranslucentEmissive(texture);
+        return ENTITY_TRANSLUCENT_UNLIT.apply(texture);
     }
 
     public static RenderType getTeslaBulb(Identifier resourceLocation) {
-        // TODO(26.2-render): custom tesla_bulb (energy-swirl).
-        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
+        return ENERGY_SWIRL_TRANSLUCENT.apply(resourceLocation);
     }
 
     public static RenderType getRainbow(Identifier resourceLocation) {
-        // TODO(26.2-render): custom rainbow (energy-swirl).
-        return RenderTypes.energySwirl(resourceLocation, 0.0F, 0.0F);
+        return ENERGY_SWIRL_TRANSLUCENT.apply(resourceLocation);
     }
 
     public static RenderType getHologram(Identifier locationIn) {
@@ -180,8 +233,7 @@ public class ACRenderTypes {
     }
 
     public static RenderType getWatcherAppearance(Identifier locationIn) {
-        // TODO(26.2-render): custom watcher_appearance (entity translucent cull, no lightmap).
-        return RenderTypes.entityTranslucent(locationIn);
+        return ENTITY_TRANSLUCENT_UNLIT.apply(locationIn);
     }
 
 }

@@ -147,16 +147,30 @@ public class ACInternalShaders {
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
             .build();
 
-    /** Every ported AC pipeline, for loader-specific registration (registration only adds them to the
-     * precompile list so a broken shader fails loudly at resource load instead of mid-frame). */
-    // The submarine floodlight cone. Same reasoning as HOLOGRAM_LIGHTS: a single flat quad whose vertices already
-    // fade 255 -> 0, so additive reads as a beam where translucent reads as a near-opaque white triangle. Deliberate
-    // deviation from the pre-26.2 submarine_lights type, which was TRANSLUCENT_TRANSPARENCY + COLOR_DEPTH_WRITE.
-    // Depth write is off: under an additive blend the alpha-0 far end contributes no colour but would still stamp
-    // depth, turning the beam into an invisible occluder for bubbles and particles drawn later. Otherwise a
-    // state-for-state copy of vanilla's LIGHTNING pipeline. Reversed-Z, hence GREATER_THAN_OR_EQUAL.
-    public static final RenderPipeline SUBMARINE_LIGHTS = RenderPipeline.builder()
-            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/submarine_lights"))
+    // ------------------------------------------------------------------------------------------------------
+    // Light quads: POSITION_COLOR geometry AC builds by hand (cones, beams, shine planes). Both are vanilla's
+    // LIGHTNING pipeline with one thing changed, so both reuse vanilla's core/rendertype_lightning shader.
+    // ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Additive light quads: the submarine floodlight cone, the siren light's shine cones, the ambersol's shine.
+     *
+     * <p>Every one of these is a flat fan whose vertices already carry the fade (opaque at the source, alpha 0 at
+     * the far corners), which is why the pre-26.2 types set EYES_ALPHA_TRANSPARENCY -- SRC_ALPHA/ONE, i.e. exactly
+     * {@link BlendFunction#LIGHTNING}. Drawn translucent instead they read as near-opaque white triangles.
+     *
+     * <p>The one deviation is depth write, off here where the pre-26.2 types left it on: under an additive blend
+     * the alpha-0 far end contributes no colour but would still stamp depth, turning each beam into an invisible
+     * occluder for the bubbles and particles drawn after it.
+     *
+     * <p>{@code submarine_lights} alone was TRANSLUCENT_TRANSPARENCY pre-26.2; it is drawn additive here for the
+     * reason above, which is a deliberate deviation. {@code nucleeper_lights} and {@code ambersol_shine} were
+     * already additive, so for them this is a faithful port.
+     *
+     * <p>Reversed-Z, hence GREATER_THAN_OR_EQUAL.
+     */
+    public static final RenderPipeline ADDITIVE_LIGHT_QUADS = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/additive_light_quads"))
             .withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
             .withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
             .withBindGroupLayout(BindGroupLayouts.GLOBALS)
@@ -169,8 +183,192 @@ public class ACInternalShaders {
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
             .build();
 
+    /**
+     * Translucent light quads: the conversion crucible's item beam, the only AC POSITION_COLOR type that really
+     * was TRANSLUCENT_TRANSPARENCY.
+     *
+     * <p>That distinction is the whole point. The beam's alpha is driven by the crucible's pulse, and under the
+     * additive stand-in a low pulse multiplies the colour toward black against the world behind it -- so the
+     * shell did not fade out, it stopped being able to brighten anything and vanished in one step. Translucent
+     * interpolates toward the background instead, which is the fade the original had.
+     *
+     * <p>Depth write stays on, as pre-26.2: this is a solid-looking shell, not a fading beam, so it should
+     * occlude what is behind it.
+     */
+    public static final RenderPipeline TRANSLUCENT_LIGHT_QUADS = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/translucent_light_quads"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(true)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    // ------------------------------------------------------------------------------------------------------
+    // Entity-format types. All of these are vanilla's core/entity mega-shader driven by #defines, so none of
+    // them needs GLSL of its own -- only the pipeline STATE differs from the closest vanilla pipeline, which is
+    // exactly what the stand-ins got wrong.
+    // ------------------------------------------------------------------------------------------------------
+
+    /**
+     * The pre-26.2 {@code eye_alpha} type: a glow decal laid exactly over an already-drawn model surface. Used by
+     * the nuclear furnace's glow, the raygun, the galena gauntlet, the resistor shield, the submarine's buttons
+     * and about a dozen entity glow layers.
+     *
+     * <p>Two things separate it from vanilla's EYES, and the stand-in had neither:
+     * <ul>
+     *   <li>the blend is SRC_ALPHA/ONE (={@link BlendFunction#LIGHTNING}), not TRANSLUCENT. Vanilla's own eyes
+     *       type was additive too before 26.2; 26.2 changed vanilla's, not AC's intent. Additive is what makes a
+     *       glow add light to the surface rather than replace its colour;</li>
+     *   <li>the depth test is EQUAL. That is what pins the decal to the surface it belongs to: it draws only
+     *       where the depth already in the buffer is the model's own, so it cannot bleed onto anything in front
+     *       of or behind the model. Vanilla uses the same idiom for armour decals (ARMOR_DECAL_CUTOUT_NO_CULL).
+     *       EQUAL is direction-agnostic, so reversed-Z does not affect it -- but it does require the base pass to
+     *       have drawn and written depth first, which for every AC caller it has.</li>
+     * </ul>
+     * Depth write cannot matter under an EQUAL test (it would write back the value it just matched) and is off,
+     * matching vanilla's decal pipeline. NO_CULL as pre-26.2.
+     */
+    public static final RenderPipeline EYES_ALPHA = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/eyes_alpha"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+            // Vanilla builds its entity pipelines from RenderPipelines.MATRICES_FOG_SNIPPET, which is private, so
+            // the layouts it contributes (GLOBALS + MATRICES_PROJECTION + FOG) are spelled out here instead.
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.EQUAL, false))
+            .build();
+
+    /**
+     * Vanilla's ENERGY_SWIRL with a translucent blend: the tesla bulb's orb, the conversion crucible's liquid,
+     * hexagons and overlay, the rainbow, the void-being cloud, particle trails and the tremorzilla beam.
+     *
+     * <p>Every one of those AC types set TRANSLUCENT_TRANSPARENCY on top of the energy-swirl shader, and every
+     * one of them fell back to the stock {@code RenderTypes.energySwirl}, which is ADDITIVE. That is the single
+     * reason these effects all read brighter and washed out than they should.
+     *
+     * <p>Their {@code setLightmapState(LIGHTMAP)} was already inert pre-26.2 -- the energy-swirl shader is
+     * emissive and never sampled Sampler2 -- so the defines here are vanilla's ENERGY_SWIRL verbatim. The
+     * lightmap and overlay bindings are still declared on the render types, exactly as vanilla's own
+     * energySwirl does, so that the sampler set matches what callers expect.
+     */
+    public static final RenderPipeline ENERGY_SWIRL_TRANSLUCENT = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/energy_swirl_translucent"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withShaderDefine("APPLY_TEXTURE_MATRIX")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    /** {@link #ENERGY_SWIRL_TRANSLUCENT} as TRIANGLES, for the raygun ray -- the one caller that builds a fan. */
+    public static final RenderPipeline ENERGY_SWIRL_TRANSLUCENT_TRIANGLES = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/energy_swirl_translucent_triangles"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("NO_OVERLAY")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withShaderDefine("APPLY_TEXTURE_MATRIX")
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    /**
+     * Unlit translucent entity geometry that still writes depth: the {@code ghostly} type (notor, floater,
+     * gossamer worm, deep one glow) and {@code watcher_appearance}.
+     *
+     * <p>Those two arrived at the same place from opposite directions. {@code ghostly} used the entity translucent
+     * EMISSIVE shader, which deliberately ignores the lightmap. {@code watcher_appearance} used the entity
+     * translucent CULL shader -- which does sample a lightmap -- but set NO_LIGHTMAP, so nothing was bound and it
+     * sampled nothing. Either way the result is unlit, so one emissive pipeline serves both.
+     *
+     * <p>The only difference from vanilla's ENTITY_TRANSLUCENT_EMISSIVE is depth write, which vanilla turned off
+     * in 26.2 and both AC types had on (COLOR_DEPTH_WRITE). Kept on: these are solid-bodied ghosts that should
+     * occlude each other, not stacked glow sheets.
+     */
+    public static final RenderPipeline ENTITY_TRANSLUCENT_UNLIT = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/entity_translucent_unlit"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+            // RenderPipelines.ENTITY_EMISSIVE_SNIPPET spelled out (it is private): GLOBALS + MATRICES_PROJECTION
+            // + FOG + LIGHTING, core/entity, SAMPLER0, EMISSIVE, ENTITY/QUADS, default depth.
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("PER_FACE_LIGHTING")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    /**
+     * The submarine's water mask: vanilla's WATER_MASK (depth-only, colour write mask 0) with culling off, which
+     * is the one thing the pre-26.2 {@code submarine_mask} changed. The submarine's mask geometry is a hull the
+     * camera sits inside, so back faces have to survive or the mask has a hole exactly where it is needed.
+     */
+    public static final RenderPipeline SUBMARINE_MASK = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/submarine_mask"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withVertexShader(Identifier.withDefaultNamespace("core/rendertype_water_mask"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_water_mask"))
+            .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.TRANSLUCENT),
+                    GpuFormat.RGBA8_UNORM, 0))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    /** Every ported AC pipeline, for loader-specific registration (registration only adds them to the
+     * precompile list so a broken shader fails loudly at resource load instead of mid-frame). */
     public static List<RenderPipeline> getPipelines() {
-        return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST, SUBMARINE_LIGHTS);
+        return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST,
+                ADDITIVE_LIGHT_QUADS, TRANSLUCENT_LIGHT_QUADS, EYES_ALPHA,
+                ENERGY_SWIRL_TRANSLUCENT, ENERGY_SWIRL_TRANSLUCENT_TRIANGLES,
+                ENTITY_TRANSLUCENT_UNLIT, SUBMARINE_MASK);
     }
 
     @Nullable
