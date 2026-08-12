@@ -1,25 +1,40 @@
 package com.github.alexmodguy.alexscaves.client.render.entity.layer;
 
 import com.github.alexmodguy.alexscaves.client.model.TremorsaurusModel;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.entity.TremorsaurusRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class TremorsaurusHeldMobLayer extends RenderLayer<LivingEntityRenderState, TremorsaurusModel> {
+public class TremorsaurusHeldMobLayer extends RenderLayer<TremorsaurusRenderer.RenderState, TremorsaurusModel> {
 
     public TremorsaurusHeldMobLayer(TremorsaurusRenderer render) {
         super(render);
     }
 
     @Override
-    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
-        // TODO(26.2-render): re-implement held-mob rendering on the new submit pipeline.
-        // 1.21.1 logic fetched TremorsaurusEntity.getHeldMob(), translated to the mouth (getParentModel().translateToMouth),
-        // oriented the held entity (sideways for tall mobs, extra Subterranodon fly offset), then rendered the held
-        // entity via the EntityRenderDispatcher. The held mob and its per-entity transform data are not available on a
-        // LivingEntityRenderState, and the dispatcher's render(entity,...) path was removed in 26.2; needs a custom
-        // render-state carrying the held mob plus 26.2 submit-based nested entity rendering.
+    public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, TremorsaurusRenderer.RenderState state, float yRot, float xRot) {
+        ACNestedEntityRenderer.Nested heldMob = state.heldMob;
+        if (heldMob == null) {
+            return;
+        }
+        boolean holdSideways = heldMob.bbHeight > heldMob.bbWidth + 0.2F;
+        poseStack.pushPose();
+        getParentModel().translateToMouth(poseStack);
+        poseStack.translate(0, heldMob.bbWidth * 0.35F + 0.2F, -1F);
+        poseStack.translate(0, state.heldSubterranodonFlyProgress * -0.5F, 0);
+        if (holdSideways) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(90F));
+        }
+        poseStack.mulPose(Axis.ZP.rotationDegrees(180F));
+        poseStack.mulPose(Axis.YP.rotationDegrees(heldMob.yRot + 180F));
+        if (!holdSideways) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(90F));
+        }
+        poseStack.translate(0, -heldMob.bbHeight * 0.5F, 0);
+        heldMob.submit(poseStack, submitNodeCollector);
+        poseStack.popPose();
     }
 }

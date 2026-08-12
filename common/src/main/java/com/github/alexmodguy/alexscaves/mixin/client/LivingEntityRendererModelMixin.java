@@ -38,7 +38,9 @@ public class LivingEntityRendererModelMixin {
             ((EntityModel<EntityRenderState>) model).setupAnim((EntityRenderState) state);
             collector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
                 PoseStack legacy = new PoseStack();
-                legacy.last().pose().set(pose.pose());
+                // set(Pose) carries the normal matrix and trustedNormals across too; copying only the pose
+                // matrix left every Citadel model lit through an identity normal matrix (no yaw response).
+                legacy.last().set(pose);
                 citadelModel.render(legacy, vertexConsumer, light, overlay, color);
             });
         } else {

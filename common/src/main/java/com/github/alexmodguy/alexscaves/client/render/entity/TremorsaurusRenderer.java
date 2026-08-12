@@ -2,16 +2,23 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.TremorsaurusModel;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.TremorsaurusHeldMobLayer;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.TremorsaurusRiderLayer;
+import com.github.alexmodguy.alexscaves.server.entity.living.SubterranodonEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.TremorsaurusEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
-public class TremorsaurusRenderer extends MobRenderer<TremorsaurusEntity, LivingEntityRenderState, TremorsaurusModel> {
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+public class TremorsaurusRenderer extends MobRenderer<TremorsaurusEntity, TremorsaurusRenderer.RenderState, TremorsaurusModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorsaurus.png");
     private static final Identifier TEXTURE_PRINCESS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorsaurus_princess.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/tremorsaurus_retro.png");
@@ -23,18 +30,39 @@ public class TremorsaurusRenderer extends MobRenderer<TremorsaurusEntity, Living
         this.addLayer(new TremorsaurusHeldMobLayer(this));
     }
 
-    // TODO(26.2-render): original empty scale(entity, PoseStack, partialTick) override removed.
+    @Override
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public void extractRenderState(TremorsaurusEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.texture = entity.hasCustomName() && "princess".equalsIgnoreCase(entity.getName().getString()) ? TEXTURE_PRINCESS
+                : entity.getAltSkin() == 1 ? TEXTURE_RETRO : entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : TEXTURE;
+        state.passengers.clear();
+        if (entity.isVehicle()) {
+            for (Entity passenger : entity.getPassengers()) {
+                ACNestedEntityRenderer.Nested nested = ACNestedEntityRenderer.extractNested(passenger, partialTicks);
+                if (nested != null) {
+                    state.passengers.add(nested);
+                }
+            }
+        }
+        Entity heldMob = entity.getHeldMob();
+        state.heldMob = ACNestedEntityRenderer.extractNested(heldMob, partialTicks);
+        state.heldSubterranodonFlyProgress = heldMob instanceof SubterranodonEntity subterranodon ? subterranodon.getFlyProgress(partialTicks) : 0.0F;
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
-        // TODO(26.2-render): pick texture from render state (was "princess" custom name -> PRINCESS, altSkin 1=retro, 2=tectonic).
-        return TEXTURE;
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
+        return state.texture;
     }
 
-
+    public static class RenderState extends LivingEntityRenderState {
+        public Identifier texture = TEXTURE;
+        public final List<ACNestedEntityRenderer.Nested> passengers = new ArrayList<>();
+        public @Nullable ACNestedEntityRenderer.Nested heldMob;
+        public float heldSubterranodonFlyProgress;
+    }
 }
-

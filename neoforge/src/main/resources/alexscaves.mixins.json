@@ -49,6 +49,7 @@
     "client.LivingEntityRendererExtractMixin",
     "client.EntityRenderStateMixin",
     "client.EntityRendererExtractMixin",
+    "client.EntityRenderDispatcherCameraMixin",
     "client.SoundManagerAccessor",
     "client.SoundEngineAccessor",
     "client.CameraAccessor",

@@ -4,9 +4,12 @@ import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityMo
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -58,8 +61,8 @@ public final class ACEntityRenderHelper {
     }
 
     /** Submits one custom-geometry draw of {@code model} at the current {@code poseStack}. */
-    public static void submit(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color) {
-        submit(col, poseStack, renderType, model, light, overlay, color, null);
+    public static void submit(OrderedSubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color) {
+        submit(col, poseStack, renderType, model, light, overlay, color, null, null);
     }
 
     /**
@@ -69,15 +72,43 @@ public final class ACEntityRenderHelper {
      * (before this call) would let every particle's deferred draw see only the LAST particle's pose. Passing the
      * pose/animate step here re-applies it right before each draw, so concurrent particles render correctly.
      */
-    public static void submit(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color, Runnable beforeRender) {
+    public static void submit(OrderedSubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color, Runnable beforeRender) {
+        submit(col, poseStack, renderType, model, light, overlay, color, beforeRender, null);
+    }
+
+    /**
+     * As above, but also runs {@code afterRender} inside the deferred lambda once the draw is done. Use this for
+     * any pose/visibility toggle that must be undone around a single draw (e.g. a glow layer that hides some
+     * boxes): because {@code submitCustomGeometry} defers, restoring the model state after this call instead of
+     * inside the lambda would restore it before anything had drawn.
+     */
+    public static void submit(OrderedSubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, int light, int overlay, int color, Runnable beforeRender, Runnable afterRender) {
         col.submitCustomGeometry(poseStack, renderType, (p, vertexConsumer) -> {
             if (beforeRender != null) {
                 beforeRender.run();
             }
             PoseStack ps = new PoseStack();
-            ps.last().pose().set(p.pose());
-            ps.last().normal().set(p.normal());
+            // Copies pose, normal AND trustedNormals — a bare pose copy leaves an identity normal matrix, which
+            // makes the entity shader light every Citadel model as if it were unrotated.
+            ps.last().set(p);
             model.render(ps, vertexConsumer, light, overlay, color);
+            if (afterRender != null) {
+                afterRender.run();
+            }
         });
+    }
+
+    /**
+     * Submits one overlay-layer draw of a living entity renderer's Citadel model. Ordered after the body
+     * ({@code order(1)}, matching vanilla's own layers) because intra-phase draw order is otherwise HashMap
+     * iteration order over RenderType identity, which flickers against the body's depth writes.
+     */
+    public static void submitLayer(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, LivingEntityRenderState state, int light, int color) {
+        submitLayer(col, poseStack, renderType, model, state, light, color, null, null);
+    }
+
+    /** Layer submit with pose/visibility hooks run inside the deferred draw. See {@link #submit}. */
+    public static void submitLayer(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, LivingEntityRenderState state, int light, int color, Runnable beforeRender, Runnable afterRender) {
+        submit(col.order(1), poseStack, renderType, model, light, LivingEntityRenderer.getOverlayCoords(state, 0.0F), color, beforeRender, afterRender);
     }
 }
