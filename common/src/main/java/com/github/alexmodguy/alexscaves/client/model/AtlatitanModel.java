@@ -11,7 +11,7 @@ import org.joml.Vector4f;
 
 public class AtlatitanModel extends SauropodBaseModel<LivingEntityRenderState> {
 
-    // TODO(26.2-render): baby scaling moved to render state; placeholder until render pass wires it in
+    /** Set from LivingEntityRenderState#isBaby by the setupAnim bridge; the live draw path has no entity. */
     public boolean young = false;
 
     private final AdvancedModelBox cube_r1;
@@ -108,6 +108,34 @@ public class AtlatitanModel extends SauropodBaseModel<LivingEntityRenderState> {
         cube_r12.setTextureOffset(139, 62).addBox(-4.0F, -13.0F, 2.0F, 8.0F, 17.0F, 8.0F, 0.0F, false);
         cube_r12.setTextureOffset(139, 62).addBox(-4.0F, -10.0F, 51.0F, 8.0F, 17.0F, 8.0F, 0.0F, false);
         this.updateDefaultPose();
+    }
+
+    @Override
+    public void setupAnim(LivingEntityRenderState state) {
+        this.young = state.isBaby;
+        super.setupAnim(state);
+    }
+
+    /**
+     * The live draw path. LivingEntityRendererModelMixin routes Citadel models through render(), NOT through
+     * the legacy renderToBuffer below, so the baby transform has to be here or babies draw at adult size.
+     */
+    @Override
+    public void render(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLightIn, int packedOverlayIn, int color) {
+        if (!this.young) {
+            super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+            return;
+        }
+        float f = 2F;
+        head.setScale(f, f, f);
+        head.setShouldScaleChildren(true);
+        head.setRotationPoint(0.8F, 3.0F, -75.0F);
+        poseStack.pushPose();
+        poseStack.scale(0.15F, 0.15F, 0.15F);
+        poseStack.translate(0.0D, 8.55F, 0D);
+        super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+        poseStack.popPose();
+        head.setScale(1, 1, 1);
     }
 
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {

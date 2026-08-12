@@ -19,7 +19,7 @@ import org.joml.Vector4f;
 
 public class CandicornModel extends AdvancedEntityModel<LivingEntityRenderState> {
 
-    // TODO(26.2-render): baby scaling moved to render state; placeholder until render pass wires it in
+    /** Set from LivingEntityRenderState#isBaby by the setupAnim bridge; the live draw path has no entity. */
     public boolean young = false;
 
     private final AdvancedModelBox main;
@@ -327,6 +327,36 @@ public class CandicornModel extends AdvancedEntityModel<LivingEntityRenderState>
         animator.rotate(right_backLeg, (float) Math.toRadians(35), 0, 0);
     }
 
+    /**
+     * The live draw path. LivingEntityRendererModelMixin routes Citadel models through render(), NOT through
+     * the legacy renderToBuffer below, so the baby transform has to be here or babies draw at adult size.
+     */
+    @Override
+    public void render(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLightIn, int packedOverlayIn, int color) {
+        this.horn.showModel = !this.young;
+        if (!this.young) {
+            super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+            return;
+        }
+        float f = 1.35F;
+        head.setScale(f, f, f);
+        head.setShouldScaleChildren(true);
+        right_backLeg.setScale(1F, 1.5F, 1F);
+        left_backLeg.setScale(1F, 1.5F, 1F);
+        right_frontLeg.setScale(1F, 1.5F, 1F);
+        left_frontLeg.setScale(1F, 1.5F, 1F);
+        poseStack.pushPose();
+        poseStack.scale(0.45F, 0.45F, 0.45F);
+        poseStack.translate(0.0D, 1.25D, 0.125D);
+        super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+        poseStack.popPose();
+        head.setScale(1, 1, 1);
+        right_backLeg.setScale(1F, 1F, 1F);
+        left_backLeg.setScale(1F, 1F, 1F);
+        right_frontLeg.setScale(1F, 1F, 1F);
+        left_frontLeg.setScale(1F, 1F, 1F);
+    }
+
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
         int color = ColorUtil.packColor(red, green, blue, alpha);
         this.horn.showModel = !this.young;
@@ -362,6 +392,7 @@ public class CandicornModel extends AdvancedEntityModel<LivingEntityRenderState>
     // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     @Override
     public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        this.young = state.isBaby;
         if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof CandicornEntity acEntity) {
             this.setupAnim(acEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
         }

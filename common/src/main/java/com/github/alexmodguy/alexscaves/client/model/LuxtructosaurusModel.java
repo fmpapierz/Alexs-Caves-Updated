@@ -4,12 +4,12 @@ import com.github.alexmodguy.alexscaves.server.entity.living.LuxtructosaurusEnti
 import com.github.alexmodguy.alexscaves.server.entity.living.SauropodBaseEntity;
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedModelBox;
 import com.google.common.collect.ImmutableList;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.RandomSource;
 
 import java.util.List;
 
-// TODO(26.2-render): SauropodBaseModel is no longer generic over the entity (now AdvancedEntityModel<LivingEntityRenderState>)
-public class LuxtructosaurusModel extends SauropodBaseModel {
+public class LuxtructosaurusModel extends SauropodBaseModel<LivingEntityRenderState> {
     private final AdvancedModelBox cube_r1;
     private final AdvancedModelBox cube_r2;
     private final AdvancedModelBox cube_r3;

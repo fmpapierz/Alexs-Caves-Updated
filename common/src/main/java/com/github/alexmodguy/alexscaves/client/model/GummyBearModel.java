@@ -32,7 +32,7 @@ public class GummyBearModel extends AdvancedEntityModel<LivingEntityRenderState>
     private float blue = 1.0F;
     private float alpha = 1.0F;
     public boolean ignoreColor;
-    // TODO(26.2-render): 'young' was inherited from the old EntityModel; standalone now until render-pass wiring
+    /** Set from LivingEntityRenderState#isBaby by the setupAnim bridge; the live draw path has no entity. */
     public boolean young;
     private final ModelAnimator animator;
 
@@ -105,7 +105,16 @@ public class GummyBearModel extends AdvancedEntityModel<LivingEntityRenderState>
         this.alpha = alpha;
     }
 
-    // TODO(26.2-render): renamed from renderToBuffer (Model.renderToBuffer is final in 26.2); re-wire during render pass
+    /**
+     * The live draw path routes here. renderGummyBear was split off because Model#renderToBuffer is final in
+     * 26.2; without this override the gummy bear drew through the plain BasicEntityModel path, losing BOTH its
+     * per-bear stomach colour and its baby scaling.
+     */
+    @Override
+    public void render(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLightIn, int packedOverlayIn, int color) {
+        this.renderGummyBear(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+    }
+
     public void renderGummyBear(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, int packedColor) {
         float red = ColorUtil.unpackRed(packedColor);
         float green = ColorUtil.unpackGreen(packedColor);
@@ -259,6 +268,7 @@ public class GummyBearModel extends AdvancedEntityModel<LivingEntityRenderState>
     // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     @Override
     public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        this.young = state.isBaby;
         if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof GummyBearEntity acEntity) {
             this.setupAnim(acEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
         }

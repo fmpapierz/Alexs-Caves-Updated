@@ -33,6 +33,9 @@ public class GrottoceratopsModel extends AdvancedEntityModel<LivingEntityRenderS
     private final AdvancedModelBox tail2;
     private final AdvancedModelBox tail2Spike;
     private final AdvancedModelBox neck;
+    /** Set from LivingEntityRenderState#isBaby by the setupAnim bridge; the live draw path has no entity. */
+    private boolean young;
+
     private final AdvancedModelBox head;
     private final AdvancedModelBox jaw;
     private final AdvancedModelBox grassBunch;
@@ -301,10 +304,30 @@ public class GrottoceratopsModel extends AdvancedEntityModel<LivingEntityRenderS
         animator.resetKeyframe(5);
     }
 
+    /**
+     * The live draw path: LivingEntityRendererModelMixin routes Citadel models through render(), NOT through
+     * the legacy renderToBuffer below, so the baby transform has to be here or every baby draws adult-sized.
+     */
+    @Override
+    public void render(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLightIn, int packedOverlayIn, int color) {
+        if (!this.young) {
+            super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+            return;
+        }
+        float f = 1.5F;
+        head.setScale(f, f, f);
+        head.setShouldScaleChildren(true);
+        poseStack.pushPose();
+        poseStack.scale(0.5F, 0.5F, 0.5F);
+        poseStack.translate(0.0D, 1.5F, 0D);
+        super.render(poseStack, vertexConsumer, packedLightIn, packedOverlayIn, color);
+        poseStack.popPose();
+        head.setScale(1, 1, 1);
+    }
+
     public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer bufferIn, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
         int color = ColorUtil.packColor(red, green, blue, alpha);
-        // TODO(26.2-render): 'young' moved to the render state; wire baby scaling from LivingEntityRenderState#isBaby during the render pass
-        if (false) {
+        if (this.young) {
             float f = 1.5F;
             head.setScale(f, f, f);
             head.setShouldScaleChildren(true);
@@ -345,6 +368,7 @@ public class GrottoceratopsModel extends AdvancedEntityModel<LivingEntityRenderS
     // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     @Override
     public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
+        this.young = state.isBaby;
         if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof GrottoceratopsEntity acEntity) {
             this.setupAnim(acEntity, state.walkAnimationPos, state.walkAnimationSpeed, state.ageInTicks, state.yRot, state.xRot);
         }
