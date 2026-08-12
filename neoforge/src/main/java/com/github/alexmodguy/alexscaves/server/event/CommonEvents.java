@@ -391,7 +391,10 @@ public class CommonEvents {
         }
         for (ResourceKey<LevelStem> levelStemResourceKey : levelStems.registryKeySet()) {
             Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
-            if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
+            if (holderOptional.isEmpty()) {
+                continue;
+            }
+            if (holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
                 expandedBiomeSource.setResourceKeyMap(biomeMap);
                 // Seed the rarity sampler up front. ChunkStatusMixin only refreshes this while chunks are being
                 // generated, so anything that queries the biome source without generating -- /locate biome, the cave
@@ -408,6 +411,13 @@ public class CommonEvents {
                     expandedBiomeSource.expandBiomesWith(biomeHolders.build());
                 }
             }
+            // NeoForge already invalidates featuresPerStep for every LevelStem in ServerLifecycleHooks, before
+            // ServerAboutToStartEvent is posted, so in the normal flow this is a second no-op invalidate. It is not
+            // redundant though: this handler runs at EventPriority.LOWEST, so any other mod's listener has already
+            // run, and one that touches generator().validate() would re-cache a snapshot without AC's cave biomes -
+            // reproducing on NeoForge the index -1 crash Fabric hits. Invalidate last; do not call validate() after,
+            // that would re-memoize while later listeners can still mutate the biome source.
+            holderOptional.get().value().generator().refreshFeaturesPerStep();
         }
     }
 

@@ -24,3 +24,12 @@ accessible method net/minecraft/client/renderer/rendertype/RenderType create (Lj
 # RenderPipelines.register puts a pipeline on ShaderManager's precompile list. NeoForge exposes it via
 # RegisterRenderPipelinesEvent; Fabric has no API for it, so AlexsCavesFabricClient calls it directly.
 accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+
+# --- featuresPerStep snapshot refresh (see FabricBiomeInjection) ---
+# ChunkGenerator#featuresPerStep is a private final Suppliers.memoize over biomeSource.possibleBiomes().
+# The client forces that snapshot before the server thread exists (WorldOpenFlows on load, WorldCreationContext
+# on re-create), so AC's SERVER_STARTING expansion arrives too late, AC's features map to -1 and biome
+# decoration throws. NeoForge patches this platform-side with a Lazy + refreshFeaturesPerStep(); Fabric has no
+# such patch, so we rebuild the supplier ourselves the same way fabric-biome-api-v1 does.
+accessible field net/minecraft/world/level/chunk/ChunkGenerator featuresPerStep Ljava/util/function/Supplier;
+mutable field net/minecraft/world/level/chunk/ChunkGenerator featuresPerStep Ljava/util/function/Supplier;

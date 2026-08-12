@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.biome.BiomeSourceAccessor;
 import com.github.alexmodguy.alexscaves.server.level.biome.MultiNoiseBiomeSourceAccessor;
+import com.google.common.base.Suppliers;
 import com.google.common.collect.ImmutableSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
@@ -12,11 +13,14 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.FeatureSorter;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -51,7 +55,10 @@ public final class FabricBiomeInjection {
             }
             for (ResourceKey<LevelStem> levelStemResourceKey : levelStems.registryKeySet()) {
                 Optional<Holder.Reference<LevelStem>> holderOptional = levelStems.get(levelStemResourceKey);
-                if (holderOptional.isPresent() && holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
+                if (holderOptional.isEmpty()) {
+                    continue;
+                }
+                if (holderOptional.get().value().generator().getBiomeSource() instanceof BiomeSourceAccessor expandedBiomeSource) {
                     expandedBiomeSource.setResourceKeyMap(biomeMap);
                     // Seed the rarity sampler up front. ChunkStatusMixin only refreshes this while chunks are being
                     // generated, so anything that queries the biome source without generating -- /locate biome, the
@@ -74,7 +81,31 @@ public final class FabricBiomeInjection {
                         LOGGER.info("Alex's Caves (Fabric): injected {} cave biome(s) into the overworld biome source.", injected);
                     }
                 }
+                refreshFeaturesPerStep(holderOptional.get().value().generator());
             }
         });
+    }
+
+    /**
+     * Rebuilds {@code ChunkGenerator#featuresPerStep} so the next read sees the expanded {@code possibleBiomes} set.
+     *
+     * <p>The client can force that memoized snapshot before the server thread exists - on world load, and again on
+     * "Re-Create World" - and the same LevelStem objects are then handed to the server. A snapshot taken before AC
+     * expands the biome source makes AC's placed features resolve to index -1 in FeatureSorter's index mapping, and
+     * biome decoration throws IndexOutOfBoundsException. Plain fresh-create is the only path that never forces it
+     * early, which is why creating a world appeared to work while reloading it crashed.
+     *
+     * <p>NeoForge patches this platform-side (its field is a Lazy with a public refreshFeaturesPerStep()); Fabric has
+     * no such patch, so we rebuild the supplier the way fabric-biome-api-v1 does. Lazy and idempotent: nothing is
+     * evaluated here, and rebuilding with nothing expanded yields an identical list.
+     */
+    @SuppressWarnings("deprecation") // getBiomeGenerationSettings is deprecated but is exactly the
+                                     // generationSettingsGetter the vanilla constructor lambda captures
+    private static void refreshFeaturesPerStep(ChunkGenerator generator) {
+        generator.featuresPerStep = Suppliers.memoize(
+                () -> FeatureSorter.buildFeaturesPerStep(
+                        List.copyOf(generator.getBiomeSource().possibleBiomes()),
+                        biomeHolder -> generator.getBiomeGenerationSettings(biomeHolder).features(),
+                        true));
     }
 }
