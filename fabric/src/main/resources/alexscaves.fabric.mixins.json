@@ -18,6 +18,7 @@
     "client.ClientLevelEntityTickMixin",
     "client.EntityRideTickMixin",
     "client.FogRendererMixin",
+    "client.GuiRendererPictureInPictureMixin",
     "client.HudContextualBarMixin",
     "client.HudNukeFlashMixin",
     "client.ItemInHandRendererMixin",

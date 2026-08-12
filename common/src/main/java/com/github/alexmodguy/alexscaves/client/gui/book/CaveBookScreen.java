@@ -2,6 +2,8 @@ package com.github.alexmodguy.alexscaves.client.gui.book;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CaveBookModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.mixin.client.GuiGraphicsExtractorAccessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.CaveBookProgress;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -10,6 +12,10 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -228,21 +234,14 @@ public class CaveBookScreen extends Screen {
         float mouseLeanY = (mouseY - j) / (float) bookScale;
         this.hoveringPageLeft = mouseLeanX < -MOUSE_LEAN_THRESHOLD && canGoLeft();
         this.hoveringPageRight = mouseLeanX > MOUSE_LEAN_THRESHOLD && canGoRight();
-        // Keep animation state in sync so the model is positioned correctly once the draw is re-enabled.
-        BOOK_MODEL.setupAnim(null, openBookAmount, pageAngle, pageUp, -20 * (openBookAmount) - 10 * pageFlipBump, 0);
-        BOOK_MODEL.mouseOver(mouseLeanX, mouseLeanY, ageInTicks, flip, canGoLeft(), canGoRight());
-        // TODO(26.2-render): the book was drawn as a 3D model into the GUI via a PoseStack + MultiBufferSource buffer
-        //  source (NeoForgeRenderTypes.getUnlitTranslucent, Model#renderToBuffer, guiGraphics.flush()). MultiBufferSource
-        //  is removed in 26.2 (replaced by the SubmitNodeCollector pipeline) and the GUI no longer exposes a PoseStack.
-        //  This needs to be re-expressed as a picture-in-picture GUI render state (see GuiGraphicsExtractor#book /
-        //  GuiBookModelRenderState) or a custom PiP render state. Page contents (renderBookContents) are stubbed with it.
-        PoseStack poseStack = new PoseStack();
-        poseStack.translate(i + invOpenGuiAmount * i * 0.5F, j + 6 + 15 * pageFlipBump, 100.0F);
-        poseStack.mulPose(Axis.XP.rotationDegrees(90F));
-        poseStack.mulPose(Axis.ZN.rotationDegrees(180));
-        poseStack.mulPose(Axis.YN.rotationDegrees(50 * invOpenGuiAmount));
-        poseStack.scale(bookScale, bookScale, bookScale);
-        renderBookContents(poseStack, mouseX, mouseY, partialTick);
+        // 26.2 draws 3D content in a GUI by rendering it offscreen and blitting the result, so the whole book —
+        // model, pages and widgets — is submitted as a picture-in-picture state and drawn later, from
+        // ACBookRenderer.renderToTexture, which calls renderBook below. The state has to carry every animation
+        // value computed here, because that pass sees only the state.
+        ((GuiGraphicsExtractorAccessor) guiGraphics).ac_getGuiRenderState().addPicturesInPictureState(
+                new ACBookRenderState(this, openGuiAmount, openBookAmount, pageAngle, pageUp, pageFlipBump, flip,
+                        bookScale, mouseLeanX, mouseLeanY, ageInTicks, mouseX, mouseY, partialTick,
+                        0, 0, this.width, this.height));
         if(currentEntry != null){
             currentEntry.mouseOver(this, entryPageNumber, mouseLeanX, mouseLeanY);
         }
@@ -255,36 +254,60 @@ public class CaveBookScreen extends Screen {
         }
     }
 
-    private void renderBookContents(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+    /**
+     * Called from {@link ACBookRenderer} during the picture-in-picture pass. The PoseStack arrives centred on
+     * the screen with one unit per GUI pixel (and Z flipped, which is what makes the GUI's into-the-screen
+     * convention hold), so this applies the same transform the pre-26.2 screen did, minus its absolute centring
+     * and its GUI-depth translate.
+     */
+    public void renderBook(ACBookRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
+        float invOpenGuiAmount = 1F - state.openGuiAmount();
+        BOOK_MODEL.setupAnim(null, state.openBookAmount(), state.pageAngle(), state.pageUp(),
+                -20 * state.openBookAmount() - 10 * state.pageFlipBump(), 0);
+        BOOK_MODEL.mouseOver(state.mouseLeanX(), state.mouseLeanY(), state.ageInTicks(), state.flip(), canGoLeft(), canGoRight());
+        poseStack.pushPose();
+        poseStack.translate(invOpenGuiAmount * (this.width / 2F) * 0.5F, 6 + 15 * state.pageFlipBump(), 0.0F);
+        poseStack.mulPose(Axis.XP.rotationDegrees(90F));
+        poseStack.mulPose(Axis.ZN.rotationDegrees(180));
+        poseStack.mulPose(Axis.YN.rotationDegrees(50 * invOpenGuiAmount));
+        poseStack.scale(state.bookScale(), state.bookScale(), state.bookScale());
+        // The book model is a Citadel model: its vanilla root is empty, so submitModel would draw nothing.
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE),
+                BOOK_MODEL, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+        renderBookContents(state, poseStack, submitNodeCollector, state.mouseX(), state.mouseY(), state.partialTick());
+        poseStack.popPose();
+    }
+
+    private void renderBookContents(ACBookRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int mouseX, int mouseY, float partialTick) {
         boolean left = hoveringPageLeft || decrementingPage;
         boolean right = hoveringPageRight || incrementingPage;
-        float flip = prevFlipProgress + (flipProgress - prevFlipProgress) * partialTick;
+        float flip = state.flip();
         if (left) {
-            renderForPageType(leftPageRenderer, 2, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(leftPageRenderer, 2, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
         } else if (flip < 0.9F) {
-            renderForPageType(leftPageRenderer, 0, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(leftPageRenderer, 0, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
         }
         if (right) {
-            renderForPageType(rightPageRenderer, 3, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(rightPageRenderer, 3, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
         } else if (flip < 0.9F) {
-            renderForPageType(rightPageRenderer, 1, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(rightPageRenderer, 1, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
         }
         if (incrementingPage) {
-            renderForPageType(nextLeftPageRenderer, 2, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(nextLeftPageRenderer, 2, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
             if(flip > 0.1F){
-                renderForPageType(nextRightPageRenderer, 1, poseStack, mouseX, mouseY, partialTick);
+                renderForPageType(nextRightPageRenderer, 1, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
             }
         }
         if (decrementingPage) {
-            renderForPageType(prevRightPageRenderer, 3, poseStack, mouseX, mouseY, partialTick);
+            renderForPageType(prevRightPageRenderer, 3, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
             if(flip > 0.1F) {
-                renderForPageType(prevLeftPageRenderer, 0, poseStack, mouseX, mouseY, partialTick);
+                renderForPageType(prevLeftPageRenderer, 0, poseStack, submitNodeCollector, mouseX, mouseY, partialTick);
             }
         }
     }
 
     //"kind" - what kind of transform. 0 = left page, 1 = right page, 2 = right side of flipping page, 3 = left side of flipping page
-    private void renderForPageType(PageRenderer contents, int kind, PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+    private void renderForPageType(PageRenderer contents, int kind, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int mouseX, int mouseY, float partialTick) {
         poseStack.pushPose();
         BOOK_MODEL.translateToPage(poseStack, Math.min(kind, 2));
         switch (kind) {
@@ -309,9 +332,7 @@ public class CaveBookScreen extends Screen {
             poseStack.mulPose(Axis.YP.rotationDegrees(180F));
         }
         poseStack.scale(1F, 1F, 0.01F);
-        // TODO(26.2-render): pass a real SubmitNodeCollector once the book's picture-in-picture render path is wired up;
-        //  null is safe here because PageRenderer's draws are themselves stubbed (see PageRenderer).
-        contents.renderPage(this, poseStack, null, mouseX, mouseY, partialTick, kind >= 2);
+        contents.renderPage(this, poseStack, submitNodeCollector, mouseX, mouseY, partialTick, kind >= 2);
         poseStack.popPose();
     }
 

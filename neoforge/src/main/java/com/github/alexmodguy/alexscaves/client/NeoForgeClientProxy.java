@@ -49,6 +49,7 @@ public class NeoForgeClientProxy extends ClientProxy {
         modEventBus.addListener(this::registerParticleGroups);
         modEventBus.addListener(this::registerFluidModels);
         modEventBus.addListener(this::registerRenderPipelines);
+        modEventBus.addListener(this::registerPictureInPictureRenderers);
     }
 
     // Adds AC's custom RenderPipelines to the static precompile list so ShaderManager compiles (and validates)
@@ -88,6 +89,14 @@ public class NeoForgeClientProxy extends ClientProxy {
         // Shared, loader-agnostic renderer registration + client-init side effects. NeoForge exposes the vanilla
         // static registrars directly.
         ClientProxy.registerRenderers(EntityRenderers::register, BlockEntityRenderers::register);
+    }
+
+    // The cave book draws itself into an offscreen texture (picture-in-picture) and the GUI blits it, so its
+    // renderer has to be in GuiRenderer's pool. NeoForge has an event for that; Fabric has none and appends it
+    // with a GuiRenderer constructor mixin instead.
+    public void registerPictureInPictureRenderers(net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent event) {
+        event.register(com.github.alexmodguy.alexscaves.client.gui.book.ACBookRenderState.class,
+                com.github.alexmodguy.alexscaves.client.gui.book.ACBookRenderer::new);
     }
 
     public void registerParticleGroups(net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent event) {

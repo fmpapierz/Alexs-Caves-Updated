@@ -15,6 +15,7 @@
     "ClientLevelDataMixin",
     "ClientPacketListenerMixin",
     "EntityRenderDispatcherCameraMixin",
+    "GuiGraphicsExtractorAccessor",
     "EntityRenderStateMixin",
     "EntityRendererExtractMixin",
     "GameRendererAccessor",

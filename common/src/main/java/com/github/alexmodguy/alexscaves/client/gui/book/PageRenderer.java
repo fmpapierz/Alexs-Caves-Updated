@@ -3,9 +3,12 @@ package com.github.alexmodguy.alexscaves.client.gui.book;
 import com.github.alexmodguy.alexscaves.client.gui.book.widget.BookWidget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
 
 public class PageRenderer {
 
@@ -40,31 +43,35 @@ public class PageRenderer {
         this.entry = entry;
     }
 
-    // TODO(26.2-render): MultiBufferSource and Font#drawInBatch/drawInBatch8xOutline were removed in 26.2. Page text was
-    //  drawn into a GUI MultiBufferSource.BufferSource; this now needs the new SubmitNodeCollector / Font#prepareText
-    //  pipeline (see GuiGraphicsExtractor PiP render states). The layout/link math below is preserved; the actual text
-    //  and widget draws are stubbed until the book PiP render path is wired up. The CaveBookScreen caller currently
-    //  passes a null collector while its 3D book model draw is itself stubbed.
+    /**
+     * Font#drawInBatch and drawInBatch8xOutline are gone in 26.2; text is submitted like any other geometry,
+     * through {@code SubmitNodeCollector#submitText}, whose last argument is the 8x outline colour. Every colour
+     * here goes through {@link ARGB#opaque}: 26.2's Font lost its implicit alpha fixup, so a bare RGB constant
+     * has alpha 0 and draws fully transparent.
+     */
     protected void renderPage(CaveBookScreen screen, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int mouseX, int mouseY, float partialTicks, boolean onFlippingPage) {
         int pgNumber = getDisplayPageNumber();
+        Font font = Minecraft.getInstance().font;
 
         if(entry != null){
             if(pgNumber == 1 && !entry.getTranslatableTitle().isEmpty()){
                 Component title = Component.translatable(entry.getTranslatableTitle());
                 poseStack.pushPose();
-                int titleLength = Math.max(net.minecraft.client.Minecraft.getInstance().font.width(title), 1);
+                int titleLength = Math.max(font.width(title), 1);
                 float titleScale =  Math.min(135F / (float) titleLength, 2.5F);
                 poseStack.translate(65, 7 - 5 * titleScale, 0);
                 poseStack.scale(titleScale, titleScale, 1F);
                 poseStack.translate(-titleLength / 2F, 0, 0);
-                // TODO(26.2-render): font.drawInBatch8xOutline(title.getVisualOrderText(), 0, 0, 0XFFE7BF, 0XAA977F, ...)
+                submitNodeCollector.submitText(poseStack, 0, 0, title.getVisualOrderText(), false,
+                        Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.opaque(0XFFE7BF), 0, ARGB.opaque(0XAA977F));
                 poseStack.popPose();
             }
             if (!entry.getEntryText().isEmpty()) {
                 int startReadingAt = (pgNumber - 1) * CaveBookScreen.PAGE_SIZE_IN_LINES;
-                printLinesFromEntry(net.minecraft.client.Minecraft.getInstance().font, poseStack, submitNodeCollector, entry, startReadingAt);
+                printLinesFromEntry(font, poseStack, submitNodeCollector, entry, startReadingAt);
             }
-            // TODO(26.2-render): page-number text draw (font.drawInBatch(String.valueOf(pgNumber), ...))
+            submitNodeCollector.submitText(poseStack, 60, 155, Component.literal(String.valueOf(pgNumber)).getVisualOrderText(),
+                    false, Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.opaque(CaveBookScreen.TEXT_COLOR), 0, 0);
             for (BookWidget widget : entry.getWidgets()) {
                 if (widget.getDisplayPage() == pgNumber) {
                     widget.render(poseStack, submitNodeCollector, partialTicks, onFlippingPage);
@@ -78,13 +85,16 @@ public class PageRenderer {
             for (int i = startReadingAt; i < startReadingAt + CaveBookScreen.PAGE_SIZE_IN_LINES; i++) {
                 if (bookEntry.getEntryText().size() > i) {
                     String printLine = bookEntry.getEntryText().get(i);
-                    // TODO(26.2-render): font.drawInBatch(printLine, 0, (i - startReadingAt) * 10, TEXT_COLOR, ...)
+                    float y = (i - startReadingAt) * 10;
+                    submitNodeCollector.submitText(poseStack, 0, y, Component.literal(printLine).getVisualOrderText(), false,
+                            Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.opaque(CaveBookScreen.TEXT_COLOR), 0, 0);
                     for (BookLink bookLink : bookEntry.getEntryLinks()) {
                         if (bookLink.getLineNumber() == i) {
                             int fontWidth = font.width(printLine.substring(0, bookLink.getCharacterStartsAt()));
                             Component component = Component.literal(bookLink.getDisplayText()).withStyle(ChatFormatting.UNDERLINE);
                             int linkColor = bookLink.isEnabled() ? bookLink.isHovered() ? CaveBookScreen.TEXT_LINK_HOVER_COLOR : CaveBookScreen.TEXT_LINK_COLOR : CaveBookScreen.TEXT_LINK_LOCKED_COLOR;
-                            // TODO(26.2-render): font.drawInBatch(component, fontWidth, (i - startReadingAt) * 10, linkColor, ...)
+                            submitNodeCollector.submitText(poseStack, fontWidth, y, component.getVisualOrderText(), false,
+                                    Font.DisplayMode.POLYGON_OFFSET, LightCoordsUtil.FULL_BRIGHT, ARGB.opaque(linkColor), 0, 0);
                         }
                     }
                 }
