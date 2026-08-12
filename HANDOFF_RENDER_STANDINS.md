@@ -129,7 +129,7 @@ them. Restoring the book is its own body of work and is what unblocks sepia.
 
 | Area | Files | Shape of the work |
 |---|---|---|
-| `client/model` | 80 | Mostly *informational* — "wire into setupAnim(EntityRenderState)". The animation bridge already exists and was applied to 45 living models; these need auditing to separate stale comments from real gaps. |
+| `client/model` | 80 → **12** | **AUDITED AND CLOSED.** 79 of 80 were stale: every file carrying "wire into setupAnim(...)" already had that method, the comment sitting directly above the very bridge it claimed was missing. Rewritten in `7a29fffd`. 12 real markers remain, all the baby/`young` flag — see below. |
 | `client/render/entity` | 56 | Real. Dominated by ONE root cause: the render state does not carry per-entity data (alt skin, isScared, progress values). `ACEntityRenderHelper.source(state, X.class)` already solves this — largely a repeatable sweep. |
 | `client/render/entity/layer` | 15 | Real glow/overlay layers, same root cause. |
 | `mixin/client` | 10 | The hard parked mixins (camera, GameRenderer, LevelRenderer). |
@@ -158,6 +158,48 @@ What a port needs, in order:
    `Font#drawInBatch`/`drawInBatch8xOutline` are gone; text goes through the `Font` + submit pipeline.
 
 Estimate: a full session for the book alone. Do not start it as "filling in stubs" — it is a subsystem.
+
+### Baby dinosaurs render adult-sized — 7 models, one uniform fix
+
+Real and visible: every ageable AC mob draws its baby at full adult size. Seven models have the baby branch
+present but gated off behind a literal `if (false)`, left when `EntityModel.young` was removed:
+
+| Model | scale | translate |
+|---|---|---|
+| `RaycatModel`, `GrottoceratopsModel`, `VallumraptorModel` | 0.5 | (0, 1.5, 0) |
+| `RelicheirusModel`, `TremorsaurusModel` | 0.25 | (0, 4.5, 0) |
+| `SubterranodonModel` | 0.35 | (0, 2.75, 0.125) |
+| `TremorzillaModel` | (check in file) | |
+
+All seven share the identical body: `head.setScale(1.5)`, `setShouldScaleChildren(true)`, push, scale,
+translate, draw `parts()`, pop, `head.setScale(1,1,1)`.
+
+**The fix is not simply un-gating that `if`.** That branch lives in the legacy 8-arg `renderToBuffer` overload,
+which is now dead for normal rendering — `LivingEntityRendererModelMixin` redirects `submitModel` to
+`submitCustomGeometry` calling `BasicEntityModel#render(PoseStack, VertexConsumer, int, int, int)`. Only
+`DinosaurSpiritRenderer` still calls the 8-arg form. So each model needs, three small edits:
+
+1. `private boolean young;`
+2. In the existing `setupAnim(LivingEntityRenderState state)` bridge, **outside** its `instanceof` guard:
+   `this.young = state.isBaby;`
+3. An override of the LIVE path applying the same transform:
+   ```java
+   @Override
+   public void render(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) {
+       if (!this.young) { super.render(ps, vc, light, overlay, color); return; }
+       head.setScale(1.5F, 1.5F, 1.5F);
+       head.setShouldScaleChildren(true);
+       ps.pushPose();
+       ps.scale(S, S, S);
+       ps.translate(TX, TY, TZ);
+       super.render(ps, vc, light, overlay, color);
+       ps.popPose();
+       head.setScale(1, 1, 1);
+   }
+   ```
+   and change the legacy overload's `if (false)` to `if (this.young)` so the dinosaur spirit agrees.
+
+Mechanical once the first is done. Test by breeding or spawn-egging any dinosaur.
 
 Ten of the twelve block entity renderers ported in `5bb4b375` are also still unverified — only the nuclear furnace
 and hologram projector have been seen working. The systemic checks for those are unchanged:
