@@ -59,7 +59,12 @@ public class ConfectionOvenBlockEntity extends BlockEntity {
             entity.cooldown = -COOKING_TIME;
             DyeColor dyeColor = getDyeColorFromRockCandy(level, blockPos, state);
             if(dyeColor != null){
-                entity.gingerbreadTeamColor = dyeColor.getTextColor();
+                // RGB only, to match the random branch below. 26.2's DyeColor ARGB.opaque()s its text colour, so
+                // getTextColor now returns 0xFF______ where pre-26.2 it returned bare RGB. Nothing renders this
+                // yet (GingerbreadManRenderer.TeamOverlayLayer is still a TODO(26.2-render) stub) but the two
+                // branches must agree before it does: one opaque and one alpha-0 tint is exactly the bug that
+                // made the siren light's lens invisible.
+                entity.gingerbreadTeamColor = dyeColor.getTextColor() & 0xFFFFFF;
             }else{
                 entity.gingerbreadTeamColor = (int)(Math.random() * 0XFFFFFF);
             }

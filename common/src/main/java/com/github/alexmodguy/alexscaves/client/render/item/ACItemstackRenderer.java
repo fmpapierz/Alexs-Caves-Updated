@@ -169,7 +169,10 @@ public class ACItemstackRenderer {
                 poseStack.mulPose(Axis.XP.rotationDegrees(-180));
                 SIREN_LIGHT_MODEL.resetToDefaultPose();
                 layer(col, poseStack, RenderTypes.entityCutout(SIREN_LIGHT_TEXTURE), SIREN_LIGHT_MODEL, light, overlay, WHITE);
-                layer(col, poseStack, RenderTypes.entityTranslucent(SIREN_LIGHT_COLOR_TEXTURE), SIREN_LIGHT_MODEL, light, overlay, ARGB.colorFromFloat(0F, 1F, 0F, 1F));
+                // Opaque green. The pre-26.2 call was renderToBuffer(..., r=0, g=1, b=0, a=1); ARGB.colorFromFloat
+                // takes ALPHA FIRST, so transcribing those four floats in order gives alpha 0 - the lens layer
+                // drew perfectly transparent.
+                layer(col, poseStack, RenderTypes.entityTranslucent(SIREN_LIGHT_COLOR_TEXTURE), SIREN_LIGHT_MODEL, light, overlay, ARGB.colorFromFloat(1F, 0F, 1F, 0F));
                 poseStack.popPose();
             }
             case "copper_valve" -> {

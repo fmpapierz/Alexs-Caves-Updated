@@ -70,14 +70,26 @@ public class SirenLightBlockEntity extends BlockEntity {
     }
 
 
+    /**
+     * Stores an RGB colour; a negative value is the "never dyed" sentinel that {@link #getColor} turns into the
+     * default green.
+     *
+     * <p>The alpha mask is load-bearing. 26.2's {@code DyeColor} constructor runs its text colour through
+     * {@code ARGB.opaque}, so {@code DyeColor#getTextColor} now returns {@code 0xFF______} where pre-26.2 it
+     * returned bare RGB - every dye colour arrives with the sign bit set and would read straight back out as
+     * undyed. White is worse than the rest: {@code 0xFFFFFFFF} IS -1, so it also equals the initial value and
+     * this method would return false, refusing the interaction outright.
+     */
     public boolean setColor(int setTo) {
-        if (this.color == setTo) return false;
-        this.color = setTo;
+        int rgb = setTo & 0xFFFFFF;
+        if (this.color == rgb) return false;
+        this.color = rgb;
         this.setChanged();
         level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 2);
         return true;
     }
 
+    /** RGB, no alpha - callers that need to tint with it supply their own (see SirenLightBlockRenderer). */
     public int getColor() {
         return color < 0 ? 0X00FF00 : color;
     }

@@ -157,8 +157,11 @@ public class SirenLightBlock extends BaseEntityBlock {
 
     @Override
     public InteractionResult useItemOn(ItemStack heldItem, BlockState state, Level worldIn, BlockPos pos, Player player, InteractionHand handIn, BlockHitResult hit) {
+        // The component IS the 26.2 way to ask a dye item what colour it is: DyeItem lost getDyeColor(), and every
+        // vanilla dye is registered with .component(DataComponents.DYE, colour) (Items#DYE), which is what
+        // DyeItem's own sheep and sign paths read. Do not "restore" the pre-26.2 getDyeColor() call - it is gone.
         DyeColor heldDye = heldItem.get(DataComponents.DYE);
-        if (worldIn.getBlockEntity(pos) instanceof SirenLightBlockEntity sirenLightBlock && !player.isShiftKeyDown() && heldItem.getItem() instanceof DyeItem dyeItem && heldDye != null) {
+        if (worldIn.getBlockEntity(pos) instanceof SirenLightBlockEntity sirenLightBlock && !player.isShiftKeyDown() && heldItem.getItem() instanceof DyeItem && heldDye != null) {
             if (sirenLightBlock.setColor(heldDye.getTextColor())) {
                 player.playSound(SoundEvents.DYE_USE);
                 if (!player.getAbilities().instabuild)
