@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.client.render;
 import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -119,8 +120,23 @@ public final class ACEntityRenderHelper {
         submitLayer(col, poseStack, renderType, model, state, light, color, null, null);
     }
 
-    /** Layer submit with pose/visibility hooks run inside the deferred draw. See {@link #submit}. */
+    /**
+     * Layer submit with pose/visibility hooks run inside the deferred draw. See {@link #submit}.
+     *
+     * <p>The model is re-posed from {@code state} inside the deferred draw before {@code beforeRender} runs.
+     * That is not redundant with the posing {@code LivingEntityRenderer#submit} already did: the model is one
+     * shared instance, so by the time these deferred draws actually run, its fields hold whichever entity was
+     * submitted LAST. Two of the same mob in view would otherwise share one pose and one set of per-entity
+     * model flags.</p>
+     */
+    @SuppressWarnings("unchecked")
     public static void submitLayer(SubmitNodeCollector col, PoseStack poseStack, RenderType renderType, BasicEntityModel<?> model, LivingEntityRenderState state, int light, int color, Runnable beforeRender, Runnable afterRender) {
-        submit(col.order(1), poseStack, renderType, model, light, LivingEntityRenderer.getOverlayCoords(state, 0.0F), color, beforeRender, afterRender);
+        Runnable poseThenPrepare = () -> {
+            ((EntityModel<LivingEntityRenderState>) model).setupAnim(state);
+            if (beforeRender != null) {
+                beforeRender.run();
+            }
+        };
+        submit(col.order(1), poseStack, renderType, model, light, LivingEntityRenderer.getOverlayCoords(state, 0.0F), color, poseThenPrepare, afterRender);
     }
 }

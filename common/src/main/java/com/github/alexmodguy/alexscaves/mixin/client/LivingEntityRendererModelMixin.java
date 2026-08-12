@@ -34,9 +34,15 @@ public class LivingEntityRendererModelMixin {
                                        TextureAtlasSprite sprite, int outlineColor,
                                        ModelFeatureRenderer.CrumblingOverlay crumbling) {
         if (model instanceof BasicEntityModel<?> citadelModel) {
-            // Pose the model for this entity before capturing its geometry.
+            // Posed HERE so that anything reading the model between now and the draw — every RenderLayer, and
+            // renderers that sample a bone position — sees this entity's pose, exactly as vanilla does.
             ((EntityModel<EntityRenderState>) model).setupAnim((EntityRenderState) state);
             collector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
+                // And posed AGAIN here, because submitCustomGeometry DEFERS: the model is a single shared
+                // instance, so by draw time the field values above belong to whichever entity was submitted
+                // last. Without this, two of the same mob in view both render with the last one's pose and
+                // its per-entity model state — a baby and an adult both came out baby-sized.
+                ((EntityModel<EntityRenderState>) model).setupAnim((EntityRenderState) state);
                 PoseStack legacy = new PoseStack();
                 // set(Pose) carries the normal matrix and trustedNormals across too; copying only the pose
                 // matrix left every Citadel model lit through an identity normal matrix (no yaw response).
