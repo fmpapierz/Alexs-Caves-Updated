@@ -179,9 +179,10 @@ public class TeletorModel extends AdvancedEntityModel<LivingEntityRenderState> {
 
         Vector4f bodyOffsetVec = new Vector4f((float) in.x, (float) in.y, (float) in.z, 1.0F);
         bodyOffsetVec.mul(modelTranslateStack.last().pose());
-        Vec3 offset = new Vec3(bodyOffsetVec.x(), bodyOffsetVec.y(), bodyOffsetVec.z());
-        modelTranslateStack.popPose();
-        return offset;
+        // No popPose: nothing was ever pushed, and the stack is local and discarded here. The stray pop was
+        // carried over from 1.21.1, where PoseStack tolerated it; 26.2's popPose throws NoSuchElementException
+        // at depth zero, so it crashed the moment a Teletor with a trail or a weapon came into view.
+        return new Vec3(bodyOffsetVec.x(), bodyOffsetVec.y(), bodyOffsetVec.z());
     }
 
 }
