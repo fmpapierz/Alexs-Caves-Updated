@@ -2,24 +2,28 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GummyBearModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.GummyBearHeldMobLayer;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPossessionLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.GummyBearEntity;
+import com.github.alexmodguy.alexscaves.server.entity.util.GummyColors;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
+import java.util.function.Function;
 
-public class GummyBearRenderer extends MobRenderer<GummyBearEntity, LivingEntityRenderState, GummyBearModel> implements CustomBookEntityRenderer {
+public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearRenderer.RenderState, GummyBearModel> implements CustomBookEntityRenderer {
     public static final GummyBearModel OUTSIDE_MODEL = new GummyBearModel(0.0F);
     private static final Identifier TEXTURE_RED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_red.png");
     private static final Identifier TEXTURE_GREEN = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gummy_bear_green.png");
@@ -32,29 +36,57 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, LivingEntity
     public GummyBearRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new GummyBearModel(-1.8F), 0.85F);
         this.addLayer(new LayerOutside());
-        // TODO(26.2-render): ItemInHandLayer now requires S extends ArmedEntityRenderState and M implements ArmedModel<S>;
-        // GummyBear uses LivingEntityRenderState. Re-add once the model/renderer are migrated to the armed render-state.
+        // NOTE(26.2-render): the 1.21.1 ItemInHandLayer cannot be re-added. 26.2 declares
+        // ItemInHandLayer<S extends ArmedEntityRenderState, M extends EntityModel<S> & ArmedModel<S>> — note the
+        // INVARIANT EntityModel<S>. GummyBearModel is an AdvancedEntityModel<LivingEntityRenderState>, so S would
+        // have to be exactly LivingEntityRenderState, which cannot also extend ArmedEntityRenderState. Re-adding it
+        // needs GummyBearModel re-typed to EntityModel<GummyBearRenderer.RenderState> + ArmedModel<RenderState>
+        // (and RenderState extending ArmedEntityRenderState), which would in turn break LicowitchPossessionLayer's
+        // AdvancedEntityModel<LivingEntityRenderState> bound. Out of scope for this file.
         this.addLayer(new GummyBearHeldMobLayer(this));
-        this.addLayer(new LicowitchPossessionLayer<>(this, new GummyBearModel(0.0F), this::getOutsideTextureLocation));
+        // Raw on purpose: LicowitchPossessionLayer is still declared RenderLayer<LivingEntityRenderState, M>, so it
+        // cannot be parameterised against this renderer's own render state. Do not "fix" this to a diamond.
+        // The texture function is bound through an explicitly typed local because a method reference against a raw
+        // Function parameter would be typed by erasure (Function<Object, Object>) and would not compile.
+        Function<LivingEntityRenderState, Identifier> outsideTexture = this::getOutsideTextureLocation;
+        this.addLayer(new LicowitchPossessionLayer(this, new GummyBearModel(0.0F), outsideTexture));
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
-
-    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
-        // TODO(26.2-render): stomach color (r,g,b,alpha) came from the entity; copy into a custom render state and call model.setColor in the runtime pass
+    @Override
+    public void extractRenderState(GummyBearEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.stomachColor = ColorUtil.packColor(entity.getStomachRed(), entity.getStomachGreen(), entity.getStomachBlue(), entity.getStomachAlpha(partialTicks));
+        state.outsideTexture = textureForGummyColor(entity.getGummyColor());
+        state.heldMob = ACNestedEntityRenderer.extractNested(entity.getHeldMob(), partialTicks);
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
+    /**
+     * The per-entity stomach tint. 1.21.1 did this from {@code scale(mob, poseStack, partialTicks)} with
+     * {@code this.model.setColor(r, g, b, alpha)}, which multiplied into every vertex inside the model's own
+     * {@code renderToBuffer}. That cannot work in 26.2: {@code this.model} is one instance shared by every bear on
+     * screen and the Citadel draw is deferred by {@code submitCustomGeometry}, so a colour written onto the model
+     * during the submit pass would be the LAST bear's colour by the time anything drew. {@code getModelTint} is the
+     * 26.2 hook for exactly this — vanilla {@code ARGB.multiply}s it into the body draw's packed colour, which is
+     * the same multiply the old {@code renderToBuffer} performed, and it travels with the draw call.
+     */
+    @Override
+    protected int getModelTint(RenderState state) {
+        return state.stomachColor;
+    }
+
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
         return TEXTURE_INNARDS;
     }
 
-
     @Nullable
-    protected RenderType getRenderType(LivingEntityRenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
+    @Override
+    protected RenderType getRenderType(RenderState state, boolean isBodyVisible, boolean forceTransparent, boolean appearGlowing) {
         Identifier resourcelocation = this.getTextureLocation(state);
         if (forceTransparent) {
             return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
@@ -65,8 +97,34 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, LivingEntity
         }
     }
 
+    /**
+     * Kept on {@code LivingEntityRenderState} rather than narrowed to {@link RenderState} so it still works from
+     * outside this renderer: it is handed to {@link LicowitchPossessionLayer} as a
+     * {@code Function<LivingEntityRenderState, Identifier>}, and NotorRenderer's hologram path calls it with a state
+     * it did not create. States this renderer built carry the texture directly; anything else falls back to the
+     * source entity stored on the state by the extract mixin.
+     */
     public Identifier getOutsideTextureLocation(LivingEntityRenderState state) {
-        // TODO(26.2-render): pick texture from gummy color (RED/GREEN/YELLOW/BLUE/PINK) via a custom render state
+        if (state instanceof RenderState gummyState) {
+            return gummyState.outsideTexture;
+        }
+        GummyBearEntity entity = ACEntityRenderHelper.source(state, GummyBearEntity.class);
+        return entity == null ? TEXTURE_RED : textureForGummyColor(entity.getGummyColor());
+    }
+
+    private static Identifier textureForGummyColor(GummyColors gummyColor) {
+        switch (gummyColor) {
+            case RED:
+                return TEXTURE_RED;
+            case GREEN:
+                return TEXTURE_GREEN;
+            case YELLOW:
+                return TEXTURE_YELLOW;
+            case BLUE:
+                return TEXTURE_BLUE;
+            case PINK:
+                return TEXTURE_PINK;
+        }
         return TEXTURE_RED;
     }
 
@@ -75,19 +133,38 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, LivingEntity
         this.sepia = sepiaFlag;
     }
 
-    class LayerOutside extends RenderLayer<LivingEntityRenderState, GummyBearModel> {
+    public static class RenderState extends LivingEntityRenderState {
+        /** Packed ARGB stomach colour, extracted with the frame's partial tick (the alpha is interpolated). */
+        public int stomachColor = -1;
+        public Identifier outsideTexture = TEXTURE_RED;
+        public @Nullable ACNestedEntityRenderer.Nested heldMob;
+    }
 
+    class LayerOutside extends RenderLayer<RenderState, GummyBearModel> {
 
         public LayerOutside() {
             super(GummyBearRenderer.this);
         }
 
         @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
             if (!state.isInvisible) {
-                // TODO(26.2-render): old layer copied props to OUTSIDE_MODEL and re-ran setupAnim(entity,...); re-wire with model.setupAnim(state) in the runtime pass
-                Identifier outside = getOutsideTextureLocation(state);
-                submitNodeCollector.submitModel(OUTSIDE_MODEL, state, poseStack, sepia ? ACRenderTypes.getBookWidget(outside, true) : RenderTypes.entityTranslucent(outside), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), -1, null, state.outlineColor, null);
+                Identifier outside = GummyBearRenderer.this.getOutsideTextureLocation(state);
+                // 1.21.1's copyPropertiesTo(OUTSIDE_MODEL) copied young/riding/attackTime; 26.2's EntityModel has
+                // none of those and GummyBearModel keeps only 'young', so that is all there is left to copy. It is
+                // currently inert (nothing writes it, and the draw path is BasicEntityModel#render, which does not
+                // read it — see GummyBearModel's own marker); kept so the shell still matches the body if the model
+                // rewires it. Read here, where the parent model is posed for THIS state, not inside the lambda.
+                boolean young = this.getParentModel().young;
+                // OUTSIDE_MODEL is a single static instance shared by every bear on screen (and by NotorRenderer),
+                // and submitCustomGeometry defers the draw, so it has to be posed inside the deferred lambda —
+                // posing it here would leave every bear's shell drawn with the last bear's pose.
+                ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack,
+                        sepia ? ACRenderTypes.getBookWidget(outside, true) : RenderTypes.entityTranslucent(outside),
+                        OUTSIDE_MODEL, state, lightCoords, -1, () -> {
+                            OUTSIDE_MODEL.young = young;
+                            OUTSIDE_MODEL.setupAnim(state);
+                        }, null);
             }
         }
     }

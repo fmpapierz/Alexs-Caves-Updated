@@ -9,7 +9,6 @@ import com.github.alexmodguy.alexscaves.server.item.CandyCaneHookItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-// TODO(26.2-render): MultiBufferSource removed in 26.2; licorice string must be re-submitted via SubmitNodeCollector.
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.culling.Frustum;

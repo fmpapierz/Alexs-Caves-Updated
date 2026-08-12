@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
-public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> {
+public class WaveRenderer extends EntityRenderer<WaveEntity, WaveRenderer.RenderState> {
 
     private static final Identifier TEXTURE_0 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/wave_0.png");
     private static final Identifier TEXTURE_1 = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/wave_1.png");
@@ -34,12 +34,18 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
     }
 
     @Override
-    public EntityRenderState createRenderState() {
-        return new EntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
     @Override
-    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+    public void extractRenderState(WaveEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.activeWaveTicks = entity.activeWaveTicks;
+    }
+
+    @Override
+    public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         WaveEntity entity = ACEntityRenderHelper.source(state, WaveEntity.class);
         // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
         super.submit(state, poseStack, submitNodeCollector, camera);
@@ -49,13 +55,12 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
         if (entity.isInvisible()) {
             return;
         }
-        float partialTicks = ACEntityRenderHelper.partialTick();
-        // TODO(26.2-render): LevelRenderer.getLightColor was removed; wave used per-block packed light. Use full-bright.
-        int packedLight = 240;
+        float partialTicks = ACEntityRenderHelper.partialTick(state);
+        int packedLight = state.lightCoords;
         poseStack.pushPose();
         poseStack.translate(0.0D, (double) 1.5F, 0.0D);
         poseStack.mulPose(Axis.YN.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) + 180.0F));
-        float ageInTicks = entity.activeWaveTicks + partialTicks;
+        float ageInTicks = state.activeWaveTicks + partialTicks;
         float f = ageInTicks / 10F;
         poseStack.translate(0.0D, -0.1F + (1 - f) * -1, -(double) 0.5);
         poseStack.scale(1F, -(0.2F + f * 0.9F), 1F);
@@ -66,16 +71,20 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
         float colorR = (waterColorAt >> 16 & 255) / 255F;
         float colorG = (waterColorAt >> 8 & 255) / 255F;
         float colorB = (waterColorAt & 255) / 255F;
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getWaveTexture(entity.activeWaveTicks)), MODEL,
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getWaveTexture(state.activeWaveTicks)), MODEL,
                 packedLight, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB), poseModel);
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getOverlayTexture(entity.activeWaveTicks)), MODEL,
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getOverlayTexture(state.activeWaveTicks)), MODEL,
                 packedLight, OverlayTexture.NO_OVERLAY, -1, poseModel);
         poseStack.popPose();
     }
 
-    public Identifier getTextureLocation(EntityRenderState state) {
-        // TODO(26.2-render): pick texture from render state (was getWaveTexture(entity.activeWaveTicks))
-        return TEXTURE_0;
+    /**
+     * Not an override — {@code EntityRenderer} has no {@code getTextureLocation} in 26.2. Kept because the
+     * 1.21.1 original had it, and it is now honest: the frame index it used to read off the entity rides on
+     * the render state.
+     */
+    public Identifier getTextureLocation(RenderState state) {
+        return getWaveTexture(state.activeWaveTicks);
     }
 
     private Identifier getWaveTexture(int tickCount) {
@@ -104,5 +113,9 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
             default:
                 return OVERLAY_TEXTURE_3;
         }
+    }
+
+    public static class RenderState extends EntityRenderState {
+        public int activeWaveTicks;
     }
 }

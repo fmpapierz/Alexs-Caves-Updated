@@ -2,7 +2,9 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.DeepOneMageModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.DeepOneMageEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -11,12 +13,12 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nullable;
 
-public class DeepOneMageRenderer extends MobRenderer<DeepOneMageEntity, LivingEntityRenderState, DeepOneMageModel> implements CustomBookEntityRenderer{
+public class DeepOneMageRenderer extends MobRenderer<DeepOneMageEntity, DeepOneMageRenderer.RenderState, DeepOneMageModel> implements CustomBookEntityRenderer{
     public static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/deep_one_mage.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/deep_one/deep_one_mage_glow.png");
 
@@ -24,30 +26,39 @@ public class DeepOneMageRenderer extends MobRenderer<DeepOneMageEntity, LivingEn
     public DeepOneMageRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new DeepOneMageModel(), 0.45F);
         this.addLayer(new LayerGlow());
-        // TODO(26.2-render): re-add ItemInHandLayer. ItemInHandLayer<S, M> now requires
-        // S extends ArmedEntityRenderState; this renderer uses LivingEntityRenderState, so a custom
-        // ArmedEntityRenderState-based render state is needed before the held-item layer can be added.
-        // Old: this.addLayer(new ItemInHandLayer<>(this, renderManagerIn.getItemInHandRenderer()));
+        this.addLayer(new DeepOneRenderer.DeepOneItemInHandLayer<>(this));
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
     @Override
-    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
-        // TODO(26.2-render): translate up while summoning. Old logic (needs per-entity state):
-        //   if (mob.isSummoned()) matrixStack.translate(0, (bbHeight+1) * (1 - summonProgress), 0);
+    public void extractRenderState(DeepOneMageEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        // MobRenderer does not fill the held-item halves of an ArmedEntityRenderState (only HumanoidMobRenderer
+        // does), so the mage's own extract has to, or DeepOneItemInHandLayer would find both hands empty.
+        ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTicks);
+        state.summoned = entity.isSummoned();
+        state.summonProgress = entity.getSummonProgress(partialTicks);
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
+    @Override
+    protected void scale(RenderState state, PoseStack matrixStackIn) {
+        if (state.summoned) {
+            matrixStackIn.translate(0, (state.boundingBoxHeight + 1F) * (1F - state.summonProgress), 0);
+        }
+    }
+
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
         return TEXTURE_GLOW;
     }
 
     @Nullable
     @Override
-    protected RenderType getRenderType(LivingEntityRenderState state, boolean normal, boolean translucent, boolean outline) {
+    protected RenderType getRenderType(RenderState state, boolean normal, boolean translucent, boolean outline) {
         Identifier resourcelocation = this.getTextureLocation(state);
         if (translucent) {
             return RenderTypes.entityTranslucentCullItemTarget(resourcelocation);
@@ -63,16 +74,30 @@ public class DeepOneMageRenderer extends MobRenderer<DeepOneMageEntity, LivingEn
         this.sepia = sepiaFlag;
     }
 
-    class LayerGlow extends RenderLayer<LivingEntityRenderState, DeepOneMageModel> {
+    public static class RenderState extends ArmedEntityRenderState {
+        /** DeepOneBaseEntity#isSummoned() — conch-summoned deep ones rise out of the floor. */
+        public boolean summoned;
+        /** DeepOneBaseEntity#getSummonProgress(partialTick): 0 while still buried, 1 once fully risen. */
+        public float summonProgress;
+    }
+
+    class LayerGlow extends RenderLayer<RenderState, DeepOneMageModel> {
 
         public LayerGlow() {
             super(DeepOneMageRenderer.this);
         }
 
         @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
-            // TODO(26.2-render): draw the glow overlay (sepia ? ACRenderTypes.getBookWidget(TEXTURE,true)
-            // : ACRenderTypes.getGhostly(TEXTURE)) via the submit pipeline when the entity is not invisible.
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
+            if (!state.isInvisible) {
+                float alpha = 1.0F;
+                // Deliberately inverted against the body pass: the mage's body draws TEXTURE_GLOW through
+                // getTeslaBulb and this overlay draws the flat TEXTURE. Unlike its siblings' glow layers this
+                // one uses the state's own light, exactly as the 1.21.1 original used packedLightIn.
+                ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack,
+                        sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : ACRenderTypes.getGhostly(TEXTURE),
+                        this.getParentModel(), state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
+            }
         }
     }
 }

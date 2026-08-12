@@ -47,6 +47,9 @@
     "client.LivingEntityRendererModelMixin",
     "client.LivingEntityRenderStateMixin",
     "client.LivingEntityRendererExtractMixin",
+    "client.LivingEntityRendererLayersAccessor",
+    "client.LivingEntityRendererMixin",
+    "client.LivingEntityRendererPotionLayerMixin",
     "client.EntityRenderStateMixin",
     "client.EntityRendererExtractMixin",
     "client.EntityRenderDispatcherCameraMixin",
@@ -88,7 +91,6 @@
     "client.ClientLevelMixin",
     "client.GameRendererMixin",
     "client.ItemFrameRendererMixin",
-    "client.LevelRendererMixin",
-    "client.LivingEntityRendererMixin"
+    "client.LevelRendererMixin"
   ]
 }

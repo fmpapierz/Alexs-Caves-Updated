@@ -8,6 +8,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -109,7 +110,7 @@ public final class ACNestedEntityRenderer {
      * for per-draw model flags; a vanilla model poses itself inside {@code submitModel} and ignores them.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
-    public static void submitEntityModel(SubmitNodeCollector col, PoseStack poseStack, Model<?> model, EntityRenderState state,
+    public static void submitEntityModel(OrderedSubmitNodeCollector col, PoseStack poseStack, Model<?> model, EntityRenderState state,
                                          RenderType renderType, int light, int overlay, int color,
                                          @Nullable Runnable beforeRender, @Nullable Runnable afterRender) {
         if (model instanceof BasicEntityModel<?> citadelModel) {
