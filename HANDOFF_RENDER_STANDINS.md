@@ -123,6 +123,42 @@ works) and then draws nothing: the 3D book model in `CaveBookScreen`, all page t
 widget types (recipe, entity, entity box, image, item) are stubs — about 18 `TODO(26.2-render)` markers between
 them. Restoring the book is its own body of work and is what unblocks sepia.
 
+## The full stub inventory (surveyed 2026-08-11)
+
+**325 `TODO(26.2-render)` markers across 197 files** — 309 in `:common`, 16 in `:neoforge`, 0 in `:fabric`.
+
+| Area | Files | Shape of the work |
+|---|---|---|
+| `client/model` | 80 | Mostly *informational* — "wire into setupAnim(EntityRenderState)". The animation bridge already exists and was applied to 45 living models; these need auditing to separate stale comments from real gaps. |
+| `client/render/entity` | 56 | Real. Dominated by ONE root cause: the render state does not carry per-entity data (alt skin, isScared, progress values). `ACEntityRenderHelper.source(state, X.class)` already solves this — largely a repeatable sweep. |
+| `client/render/entity/layer` | 15 | Real glow/overlay layers, same root cause. |
+| `mixin/client` | 10 | The hard parked mixins (camera, GameRenderer, LevelRenderer). |
+| `client/gui/book` + `widget` | 8 | See below — a subsystem port, not stub-filling. |
+| everything else | ~28 | particles, item renderers, events, fog, sound. |
+
+### The cave book needs a picture-in-picture subsystem
+
+26.2 draws 3D content in a GUI by rendering to an offscreen texture and blitting it. The machinery is
+`net.minecraft.client.gui.render.pip.PictureInPictureRenderer<T extends PictureInPictureRenderState>`;
+`GuiBookModelRenderer` (the enchanting table book) is the exact analogue to copy.
+
+What a port needs, in order:
+
+1. **Access-widen `GuiGraphicsExtractor.guiRenderState`** (private). Submitting a PiP state means reaching
+   `GuiRenderState#addPicturesInPictureState`, and vanilla only exposes typed helpers (`book(...)`, `skin(...)`,
+   `entity(...)`) for its OWN state types. NeoForge AT + Fabric AW.
+2. An `ACBookModelRenderState` record implementing `PictureInPictureRenderState` (needs `x0/y0/x1/y1`, `scale`,
+   `scissorArea`, plus every animation value `CaveBookScreen` currently computes: openBookAmount, pageAngle,
+   pageUp, flip, mouse lean).
+3. An `ACBookModelRenderer extends PictureInPictureRenderer<...>` whose `renderToTexture` does what the old
+   `renderBookContents` did.
+4. **Registration is NeoForge-only** — `RegisterPictureInPictureRenderersEvent`. Fabric has no equivalent and
+   needs a mixin into `GuiRenderer`'s renderer pool. Same per-loader shape as `ACHologramTarget`'s factory.
+5. Only THEN can `PageRenderer` text and the five widgets be ported, because they all draw inside that pass.
+   `Font#drawInBatch`/`drawInBatch8xOutline` are gone; text goes through the `Font` + submit pipeline.
+
+Estimate: a full session for the book alone. Do not start it as "filling in stubs" — it is a subsystem.
+
 Ten of the twelve block entity renderers ported in `5bb4b375` are also still unverified — only the nuclear furnace
 and hologram projector have been seen working. The systemic checks for those are unchanged:
 
