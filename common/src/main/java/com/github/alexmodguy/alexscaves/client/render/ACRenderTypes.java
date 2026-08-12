@@ -77,9 +77,14 @@ public class ACRenderTypes {
         return RenderTypes.lightning();
     }
 
+    // Carries over the pre-26.2 submarine_lights type: POSITION_COLOR/QUADS, cull, no lightmap, sortOnUpload and the
+    // item-entity output target. Blend and depth-write deviate - see ACInternalShaders.SUBMARINE_LIGHTS.
+    private static final RenderType SUBMARINE_LIGHTS = RenderType.create("submarine_lights",
+            RenderSetup.builder(ACInternalShaders.SUBMARINE_LIGHTS).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .sortOnUpload().createRenderSetup());
+
     public static RenderType getSubmarineLights() {
-        // TODO(26.2-render): custom submarine_lights (lightning shader, item-entity target).
-        return RenderTypes.lightning();
+        return SUBMARINE_LIGHTS;
     }
 
     public static RenderType getGel(Identifier locationIn) {

@@ -149,8 +149,28 @@ public class ACInternalShaders {
 
     /** Every ported AC pipeline, for loader-specific registration (registration only adds them to the
      * precompile list so a broken shader fails loudly at resource load instead of mid-frame). */
+    // The submarine floodlight cone. Same reasoning as HOLOGRAM_LIGHTS: a single flat quad whose vertices already
+    // fade 255 -> 0, so additive reads as a beam where translucent reads as a near-opaque white triangle. Deliberate
+    // deviation from the pre-26.2 submarine_lights type, which was TRANSLUCENT_TRANSPARENCY + COLOR_DEPTH_WRITE.
+    // Depth write is off: under an additive blend the alpha-0 far end contributes no colour but would still stamp
+    // depth, turning the beam into an invisible occluder for bubbles and particles drawn later. Otherwise a
+    // state-for-state copy of vanilla's LIGHTNING pipeline. Reversed-Z, hence GREATER_THAN_OR_EQUAL.
+    public static final RenderPipeline SUBMARINE_LIGHTS = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/submarine_lights"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/rendertype_lightning"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+            .withCull(true)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .build();
+
     public static List<RenderPipeline> getPipelines() {
-        return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST);
+        return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST, SUBMARINE_LIGHTS);
     }
 
     @Nullable

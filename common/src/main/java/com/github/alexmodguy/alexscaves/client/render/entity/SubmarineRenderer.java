@@ -17,7 +17,9 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRenderState> {
 
@@ -60,9 +62,9 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
         //     - the water mask (MODEL.setupWaterMask + MODEL.getWaterMask()),
         //     - the floodlight cone (ACRenderTypes.getSubmarineLights + shine*Vertex raw VertexConsumer writes),
         //     - the first-person floodlights pass (renderSubFirstPerson, still stubbed below).
-        if (isFirstPersonFloodlightsMode(entity)) {
-            return;
-        }
+        // Was: bail out in first person with lights on, because a fullscreen post effect drew the sub instead via a
+        // second pass. That post effect and its second pass are both unported, so bailing just made the submarine
+        // vanish. Render it normally - the same path it already takes with the lights off.
         float partialTicks = ACEntityRenderHelper.partialTick();
         float ageInTicks = entity.tickCount + partialTicks;
         float submarineYaw = entity.getViewYRot(partialTicks);
@@ -97,7 +99,35 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
                         MODEL, light, OverlayTexture.NO_OVERLAY, -1);
             }
         }
-        // TODO(26.2-render, BASIC): water mask + floodlight cone rendered here in the original (see class-level TODO).
+        // TODO(26.2-render, BASIC): water mask still unported (see class-level TODO); water renders through the cabin.
+        if (entity.areLightsOn() && entity.isVehicle()) {
+            Entity first = entity.getFirstPassenger();
+            float xRot = 0;
+            float yRot = 0;
+            if (first instanceof Player firstPlayer) {
+                float headYaw = firstPlayer.yHeadRotO + (firstPlayer.getYHeadRot() - firstPlayer.yHeadRotO) * partialTicks;
+                xRot = firstPlayer.getViewXRot(partialTicks) + submarinePitch;
+                yRot = Mth.approachDegrees(submarineYaw, headYaw, 60);
+            }
+            final float length = 4.5F;
+            final float width = 0.45F;
+            poseStack.pushPose();
+            poseStack.translate(0, 0.75F, -2.4F);
+            poseStack.mulPose(Axis.YN.rotationDegrees(submarineYaw));
+            poseStack.mulPose(Axis.YP.rotationDegrees(yRot));
+            poseStack.mulPose(Axis.XN.rotationDegrees(90 - xRot));
+            poseStack.scale(3, 1, 1);
+            poseStack.translate(0, -1, 0F);
+            // submarine_lights is POSITION_COLOR, so the original's uv/overlay/uv2/normal calls were already no-ops
+            // (BufferBuilder returns -1 for elements absent from the format) and are dropped rather than lost.
+            submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getSubmarineLights(), (pose, vertexConsumer) -> {
+                vertexConsumer.addVertex(pose, 0.0F, 0.0F, 0.0F).setColor(255, 255, 255, 255);
+                vertexConsumer.addVertex(pose, -HALF_SQRT_3 * width, length, 0.0F).setColor(200, 235, 255, 0);
+                vertexConsumer.addVertex(pose, HALF_SQRT_3 * width, length, 0.0F).setColor(200, 235, 255, 0);
+                vertexConsumer.addVertex(pose, -HALF_SQRT_3 * width, length, 0.0F).setColor(200, 235, 255, 0);
+            });
+            poseStack.popPose();
+        }
         poseStack.popPose();
         poseStack.popPose();
     }
