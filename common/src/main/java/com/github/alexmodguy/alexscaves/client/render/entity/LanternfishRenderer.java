@@ -2,6 +2,7 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.LanternfishModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.LanternfishEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -44,7 +45,10 @@ public class LanternfishRenderer extends MobRenderer<LanternfishEntity, LivingEn
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
             float alpha = 1.0F;
-            submitNodeCollector.submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(TEXTURE_GLOW), lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0.0F), ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha), null, state.outlineColor, null);
+            // submitModel draws Model#root(), which is empty on a Citadel model — this layer compiled and drew
+            // nothing. Citadel geometry has to go through custom geometry.
+            ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack, RenderTypes.eyes(TEXTURE_GLOW),
+                    this.getParentModel(), state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
         }
     }
 }

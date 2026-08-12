@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
-public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, LivingEntityRenderState, GrottoceratopsModel> {
+public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, GrottoceratopsRenderer.RenderState, GrottoceratopsModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops.png");
     private static final Identifier TEXTURE_BABY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops_baby.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/grottoceratops_retro.png");
@@ -22,15 +22,28 @@ public class GrottoceratopsRenderer extends MobRenderer<GrottoceratopsEntity, Li
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
-    protected void scale(LivingEntityRenderState state, PoseStack matrixStackIn) {
+    @Override
+    public void extractRenderState(GrottoceratopsEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.texture = entity.getAltSkin() == 1 ? entity.isBaby() ? TEXTURE_RETRO_BABY : TEXTURE_RETRO
+                : entity.getAltSkin() == 2 ? entity.isBaby() ? TEXTURE_TECTONIC_BABY : TEXTURE_TECTONIC
+                : entity.isBaby() ? TEXTURE_BABY : TEXTURE;
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
-        // TODO(26.2-render): pick texture from render state (altSkin 0/1/2 + isBaby) — copy into a custom render state during extractRenderState
-        return TEXTURE;
+    @Override
+    protected void scale(RenderState state, PoseStack matrixStackIn) {
+    }
+
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
+        return state.texture;
+    }
+
+    public static class RenderState extends LivingEntityRenderState {
+        public Identifier texture = TEXTURE;
     }
 }

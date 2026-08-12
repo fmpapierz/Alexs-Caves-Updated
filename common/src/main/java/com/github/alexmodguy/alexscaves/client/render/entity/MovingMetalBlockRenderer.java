@@ -27,8 +27,9 @@ public class MovingMetalBlockRenderer extends EntityRenderer<MovingMetalBlockEnt
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         MovingMetalBlockEntity entity = ACEntityRenderHelper.source(state, MovingMetalBlockEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         for (MovingBlockData data : entity.getData()) {

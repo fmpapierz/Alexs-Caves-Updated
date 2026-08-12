@@ -2,14 +2,19 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.SubterranodonModel;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.SubterranodonRiderLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.SubterranodonEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
-public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, LivingEntityRenderState, SubterranodonModel> {
+import java.util.ArrayList;
+import java.util.List;
+
+public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, SubterranodonRenderer.RenderState, SubterranodonModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon.png");
     private static final Identifier TEXTURE_RETRO = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon_retro.png");
     private static final Identifier TEXTURE_TECTONIC = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/subterranodon_tectonic.png");
@@ -21,13 +26,38 @@ public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, Livi
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
-        // TODO(26.2-render): pick texture from render state (was entity.getAltSkin(): 1=retro, 2=tectonic).
-        return TEXTURE;
+    @Override
+    public void extractRenderState(SubterranodonEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.texture = entity.getAltSkin() == 1 ? TEXTURE_RETRO : entity.getAltSkin() == 2 ? TEXTURE_TECTONIC : TEXTURE;
+        state.passengers.clear();
+        state.flight = 0.0F;
+        state.flightRoll = 0.0F;
+        if (entity.isVehicle()) {
+            state.flight = entity.getFlyProgress(partialTicks) - entity.getHoverProgress(partialTicks);
+            state.flightRoll = state.flight * entity.getFlightRoll(partialTicks);
+            for (Entity passenger : entity.getPassengers()) {
+                ACNestedEntityRenderer.Nested nested = ACNestedEntityRenderer.extractNested(passenger, partialTicks);
+                if (nested != null) {
+                    state.passengers.add(nested);
+                }
+            }
+        }
+    }
+
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
+        return state.texture;
+    }
+
+    public static class RenderState extends LivingEntityRenderState {
+        public Identifier texture = TEXTURE;
+        public final List<ACNestedEntityRenderer.Nested> passengers = new ArrayList<>();
+        public float flight;
+        public float flightRoll;
     }
 }
-

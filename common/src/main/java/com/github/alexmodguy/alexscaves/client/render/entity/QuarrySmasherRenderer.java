@@ -5,11 +5,13 @@ import com.github.alexmodguy.alexscaves.client.model.BoundroidModel;
 import com.github.alexmodguy.alexscaves.client.model.QuarrySmasherModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.item.QuarrySmasherEntity;
 import com.github.alexmodguy.alexscaves.citadel.client.render.LightningBoltData;
 import com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -19,7 +21,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import com.github.alexmodguy.alexscaves.server.entity.util.PartEntity;
 import org.joml.Vector4f;
@@ -49,6 +51,7 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
         return new EntityRenderState();
     }
 
+    @Override
     public boolean shouldRender(QuarrySmasherEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
@@ -73,51 +76,104 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
         float ageInTicks = entity.tickCount + partialTicks;
         float inactive = entity.getInactiveProgress(partialTicks);
         float headStill = entity.getHeadGroundProgress(partialTicks);
+        // The old packedLightIn: EntityRenderer#extractRenderState already stores getPackedLightCoords here.
+        final int light = state.lightCoords;
 
         // Main quarry-smasher body: cutout base texture + glow eyes layer (fades in as the machine activates).
+        // Both models here are shared statics and submitCustomGeometry DEFERS the draw, so the pose is applied
+        // inside the deferred lambda -- posing up front would let every smasher on screen draw the last one's pose.
+        Runnable poseSmasher = () -> QUARRY_SMASHER_MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
         poseStack.pushPose();
         poseStack.translate(0.0D, 1.5F, 0.0D);
         poseStack.mulPose(Axis.XP.rotationDegrees(180));
-        QUARRY_SMASHER_MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        // TODO(26.2-render): getLightColor was removed; using full-bright (240) for the base layer.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), QUARRY_SMASHER_MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                light, OverlayTexture.NO_OVERLAY, -1, poseSmasher);
+        // The glow layer is full-bright in the 1.21.1 original too, so the 240 here is not a light-lookup stub.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_GLOW), QUARRY_SMASHER_MODEL,
-                240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1F - inactive, 1.0F, 1.0F, 1.0F));
+                240, OverlayTexture.NO_OVERLAY, ColorUtil.packColor(1.0F, 1.0F, 1.0F, 1F - inactive), poseSmasher);
         poseStack.popPose();
 
-        // Boundroid head part (the winch head that dangles above the body).
+        // Four lightning bolts from the corners of the mining area up to the arms. LightningRender#submit is the
+        // 26.2 replacement for the old render(partialTicks, poseStack, MultiBufferSource): it ticks the tracked
+        // bolts and submits each as custom geometry with the vanilla lightning render type.
+        if (!entity.isInactive() && entity.lastMiningArea != null) {
+            LightningRender lightningRender = getLightingRender(entity.getUUID());
+            Vec3 position = entity.getPosition(partialTicks);
+
+            // Bolt endpoints are absolute world coordinates, so undo the entity translation first.
+            poseStack.pushPose();
+            poseStack.translate(-position.x, -position.y, -position.z);
+            lightningRender.submit(partialTicks, poseStack, submitNodeCollector);
+            poseStack.popPose();
+
+            float armStickyOuty = 0.8F;
+            Vec3 corner1 = new Vec3(entity.lastMiningArea.minX + 0.5F, entity.lastMiningArea.minY + 0.5F, entity.lastMiningArea.minZ + 0.5F);
+            Vec3 corner2 = new Vec3(entity.lastMiningArea.maxX + 0.5F, entity.lastMiningArea.minY + 0.5F, entity.lastMiningArea.minZ + 0.5F);
+            Vec3 corner3 = new Vec3(entity.lastMiningArea.minX + 0.5F, entity.lastMiningArea.minY + 0.5F, entity.lastMiningArea.maxZ + 0.5F);
+            Vec3 corner4 = new Vec3(entity.lastMiningArea.maxX + 0.5F, entity.lastMiningArea.minY + 0.5F, entity.lastMiningArea.maxZ + 0.5F);
+
+            int segCount = Mth.clamp((int) Math.ceil(0.3F * corner1.horizontalDistance()), 3, 30);
+            LightningBoltData bolt1 = new LightningBoltData(LIGHTNING_BOLT_INFO, corner1, position.add(-0.7F, armStickyOuty, -0.7F), segCount)
+                    .size(0.3F)
+                    .lifespan(1)
+                    .spawn(LightningBoltData.SpawnFunction.CONSECUTIVE)
+                    .fade(LightningBoltData.FadeFunction.NONE);
+            LightningBoltData bolt2 = new LightningBoltData(LIGHTNING_BOLT_INFO, corner2, position.add(0.7F, armStickyOuty, -0.7F), segCount)
+                    .size(0.3F)
+                    .lifespan(1)
+                    .spawn(LightningBoltData.SpawnFunction.CONSECUTIVE)
+                    .fade(LightningBoltData.FadeFunction.NONE);
+            LightningBoltData bolt3 = new LightningBoltData(LIGHTNING_BOLT_INFO, corner3, position.add(-0.7F, armStickyOuty, 0.7F), segCount)
+                    .size(0.3F)
+                    .lifespan(1)
+                    .spawn(LightningBoltData.SpawnFunction.CONSECUTIVE)
+                    .fade(LightningBoltData.FadeFunction.NONE);
+            LightningBoltData bolt4 = new LightningBoltData(LIGHTNING_BOLT_INFO, corner4, position.add(0.7F, armStickyOuty, 0.7F), segCount)
+                    .size(0.3F)
+                    .lifespan(1)
+                    .spawn(LightningBoltData.SpawnFunction.CONSECUTIVE)
+                    .fade(LightningBoltData.FadeFunction.NONE);
+            if (!Minecraft.getInstance().isPaused()) {
+                lightningRender.update(1, bolt1, partialTicks);
+                lightningRender.update(2, bolt2, partialTicks);
+                lightningRender.update(3, bolt3, partialTicks);
+                lightningRender.update(4, bolt4, partialTicks);
+            }
+        }
+
+        // Boundroid head part (the winch head that dangles above the body) plus the chain hanging from it.
         if (entity.headPart != null && entity.tickCount > 0) {
             Vec3 boundroidTop = entity.headPart.getPosition(partialTicks).subtract(entity.getPosition(partialTicks));
 
+            Runnable poseBoundroid = () -> BOUNDROID_MODEL.animateForQuarry(ageInTicks, Math.max(headStill, inactive));
             poseStack.pushPose();
             poseStack.translate(boundroidTop.x, boundroidTop.y, boundroidTop.z);
             poseStack.translate(0.0D, 1.5F, 0.0D);
             poseStack.mulPose(Axis.XP.rotationDegrees(180));
-            BOUNDROID_MODEL.animateForQuarry(ageInTicks, Math.max(headStill, inactive));
-            // TODO(26.2-render): getLightColor was removed; using full-bright (240) for the boundroid head.
             ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE_BOUNDROID), BOUNDROID_MODEL,
-                    240, OverlayTexture.NO_OVERLAY, -1);
+                    light, OverlayTexture.NO_OVERLAY, -1, poseBoundroid);
             poseStack.popPose();
 
-            // TODO(26.2-render, basic): the hanging chain (BoundroidWinchRenderer.renderChain) is not yet
-            //  re-submitted through the 26.2 pipeline. renderChain still takes a MultiBufferSource-derived
-            //  VertexConsumer; porting it needs a submitCustomGeometry wrapper over the chain geometry.
-            //  chainTo/chainOffset math preserved here for the future pass:
-            //    Vec3 chainOffset = new Vec3(0, -0.75F, 0);
-            //    Vec3 chainTo = entity.getPosition(partialTicks).add(chainOffset)
-            //            .subtract(entity.headPart.getPosition(partialTicks).add(0, -0.25F, 0));
+            Vec3 chainOffset = new Vec3(0, -0.75F, 0);
+            final Vec3 chainTo = entity.getPosition(partialTicks).add(chainOffset).subtract(entity.headPart.getPosition(partialTicks).add(0, -0.25F, 0));
+            poseStack.pushPose();
+            poseStack.translate(boundroidTop.x - chainOffset.x, boundroidTop.y - chainOffset.y, boundroidTop.z - chainOffset.z);
+            // Raw chain quads rather than a model, so submitCustomGeometry directly. 26.2 renamed
+            // entityCutoutNoCull to entityCutout (entityCutoutCull is the culled variant).
+            submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TEXTURE_CHAIN), (p, vertexConsumer) -> {
+                PoseStack ps = new PoseStack();
+                // Copies pose, normal AND trustedNormals; a bare pose copy leaves an identity normal matrix.
+                ps.last().set(p);
+                BoundroidWinchRenderer.renderChain(chainTo, ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
+            });
+            poseStack.popPose();
         }
-
-        // TODO(26.2-render, basic): the four lightning bolts (LightningRender) from the mining-area corners to
-        //  the arms are omitted. LightningRender.render/update take a MultiBufferSource and mutate per-entity
-        //  (lightningRenderMap) state; both the bolt update loop and the draw must move onto the submit pipeline
-        //  / extractRenderState. LIGHTNING_BOLT_INFO, LIGHTNING mapping, lastMiningArea corner math, and
-        //  getLightingRender(uuid) are retained above for that future pass.
 
         if (entity.isRemoved() && lightningRenderMap.containsKey(entity.getUUID())) {
             lightningRenderMap.remove(entity.getUUID());
         }
+
+        super.submit(state, poseStack, submitNodeCollector, camera);
     }
 
     private LightningRender getLightingRender(UUID uuid) {

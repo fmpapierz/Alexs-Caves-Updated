@@ -13,4 +13,13 @@ public interface ACRenderStateSourceEntity {
     Entity ac_getSourceEntityRaw();
 
     void ac_setSourceEntityRaw(Entity entity);
+
+    /**
+     * The partial tick this state was extracted with. Vanilla 26.2 does not carry one — {@code
+     * EntityRenderState.partialTick} is a NeoForge patch and does not exist on the Fabric/vanilla classpath,
+     * so {@code :common} cannot use it. Read this instead, via {@link ACEntityRenderHelper#partialTick}.
+     */
+    float ac_getSourcePartialTickRaw();
+
+    void ac_setSourcePartialTickRaw(float partialTick);
 }

@@ -2,6 +2,7 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.RadgillModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.living.RadgillEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 public class RadgillRenderer extends MobRenderer<RadgillEntity, LivingEntityRenderState, RadgillModel> {
@@ -43,7 +45,9 @@ public class RadgillRenderer extends MobRenderer<RadgillEntity, LivingEntityRend
 
         @Override
         public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
-            // TODO(26.2-render): re-submit the glow-eyes layer (RenderType.eyes(TEXTURE_EYES)) via submitNodeCollector.submitModel.
+            // -1 (opaque white), as the 1.21.1 original passed: its local `alpha` was computed but unused.
+            ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack, RenderTypes.eyes(TEXTURE_EYES),
+                    this.getParentModel(), state, lightCoords, -1);
         }
     }
 }

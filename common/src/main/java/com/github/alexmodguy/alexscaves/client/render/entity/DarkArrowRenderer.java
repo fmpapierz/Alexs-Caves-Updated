@@ -34,8 +34,9 @@ public class DarkArrowRenderer extends EntityRenderer<DarkArrowEntity, EntityRen
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         DarkArrowEntity entity = ACEntityRenderHelper.source(state, DarkArrowEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -50,9 +51,11 @@ public class DarkArrowRenderer extends EntityRenderer<DarkArrowEntity, EntityRen
         }
         float ageInTicks = entity.tickCount + partialTicks;
         float alpha = Math.min(ageInTicks / 4F, 1F) * (1.0F - entity.getFadeOut(partialTicks));
-        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        // MODEL is a shared static and submitCustomGeometry DEFERS: posing it here instead of inside the draw
+        // would make every dark arrow in view render with the last one's pose.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, entity.getArrowRed(partialTicks), 0.0F, 0.0F));
+                240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(alpha, entity.getArrowRed(partialTicks), 0.0F, 0.0F),
+                () -> MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F));
         poseStack.popPose();
     }
 

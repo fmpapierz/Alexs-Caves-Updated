@@ -29,8 +29,9 @@ public class ThrownWasteDrumEntityRenderer extends EntityRenderer<ThrownWasteDru
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         ThrownWasteDrumEntity entity = ACEntityRenderHelper.source(state, ThrownWasteDrumEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -52,14 +53,22 @@ public class ThrownWasteDrumEntityRenderer extends EntityRenderer<ThrownWasteDru
             poseStack.mulPose(Axis.ZP.rotationDegrees((float) (ageInTicks * 25)));
         }
         poseStack.translate(-0.5D, -0.5D, -0.5D);
-        // TODO(26.2-render): original tinted the block RGB by progress (heat-up); submitMovingBlock renders untinted.
+        // NOTE(26.2-render): the heat-up tint is LOST and cannot be expressed here. The 1.21.1 renderer walked
+        // the drum's BakedModel quads itself and multiplied each by (r = 1 - progress * 0.5, g = 1 + progress,
+        // b = 1 - progress, each clamped to 0..1), reddening the drum as it swelled. 26.2 deleted
+        // BlockRenderDispatcher; a block-carrying entity renderer goes through
+        // SubmitNodeCollector#submitMovingBlock, whose only colour argument is the OUTLINE colour --
+        // MovingBlockFeatureRenderer takes each quad's colour from the block lighter and never multiplies in a
+        // base tint. The sibling path, submitBlockModel, hard-codes its base tintColor to -1 inside
+        // SubmitNodeCollection and its int[] tintLayers only reach quads with a tintIndex, which this model has
+        // none of. Restoring the tint means hand-rolling a ModelBlockRenderer + BlockQuadOutput draw inside
+        // submitCustomGeometry and recolouring each QuadInstance vertex; that belongs in
+        // ACEntityRenderHelper.submitBlock, which is outside this file. The drum draws untinted until then.
         ACEntityRenderHelper.submitBlock(submitNodeCollector, poseStack, ACBlockRegistry.WASTE_DRUM.get().defaultBlockState(), entity, state.outlineColor);
         poseStack.popPose();
         poseStack.popPose();
     }
 
-    // TODO(26.2-render): EntityRenderer#getTextureLocation was removed in 26.2; texture is now bound via the
-    //   render type passed to the SubmitNodeCollector. Kept as a plain helper for the eventual render pass.
     public Identifier getTextureLocation(EntityRenderState state) {
         return TextureAtlas.LOCATION_BLOCKS;
     }

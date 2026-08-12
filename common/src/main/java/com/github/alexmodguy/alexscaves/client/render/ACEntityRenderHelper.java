@@ -39,6 +39,18 @@ public final class ACEntityRenderHelper {
     }
 
     /**
+     * The partial tick this render state was extracted with — the replacement for the pre-26.2 {@code
+     * partialTicks} argument of {@code render(...)}.
+     *
+     * <p>Do NOT reach for {@code EntityRenderState.partialTick}: that field is a <b>NeoForge patch</b> and is
+     * absent from the vanilla classpath {@code :common} compiles against, so it breaks the Fabric build. It is
+     * carried on the AC duck instead, stored by {@code EntityRendererExtractMixin}.</p>
+     */
+    public static float partialTick(EntityRenderState state) {
+        return state instanceof ACRenderStateSourceEntity src ? src.ac_getSourcePartialTickRaw() : partialTick();
+    }
+
+    /**
      * Submits one moving-block draw at the current {@code poseStack} (the 26.2 replacement for the old
      * BlockRenderDispatcher.renderSingleBlock in a block-carrying entity renderer, mirroring vanilla
      * FallingBlockRenderer). Only RenderShape.MODEL blocks draw (26.2 dropped ENTITYBLOCK_ANIMATED).

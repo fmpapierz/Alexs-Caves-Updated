@@ -13,6 +13,9 @@ public class EntityRenderStateMixin implements ACRenderStateSourceEntity {
     @Unique
     private Entity alexscaves$sourceEntityRaw;
 
+    @Unique
+    private float alexscaves$sourcePartialTickRaw;
+
     @Override
     public Entity ac_getSourceEntityRaw() {
         return this.alexscaves$sourceEntityRaw;
@@ -21,5 +24,15 @@ public class EntityRenderStateMixin implements ACRenderStateSourceEntity {
     @Override
     public void ac_setSourceEntityRaw(Entity entity) {
         this.alexscaves$sourceEntityRaw = entity;
+    }
+
+    @Override
+    public float ac_getSourcePartialTickRaw() {
+        return this.alexscaves$sourcePartialTickRaw;
+    }
+
+    @Override
+    public void ac_setSourcePartialTickRaw(float partialTick) {
+        this.alexscaves$sourcePartialTickRaw = partialTick;
     }
 }

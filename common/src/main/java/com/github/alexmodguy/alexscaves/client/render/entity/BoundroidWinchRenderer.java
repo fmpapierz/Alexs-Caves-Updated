@@ -2,6 +2,9 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.BoundroidWinchModel;
+import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
+import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.BoundroidWinchEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -9,9 +12,12 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -19,7 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, LivingEntityRenderState, BoundroidWinchModel> {
+public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, BoundroidWinchRenderer.RenderState, BoundroidWinchModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch.png");
     private static final Identifier TEXTURE_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/boundroid_winch_glow.png");
     private static final Identifier TEXTURE_CHAIN = Identifier.parse("minecraft:textures/block/chain.png");
@@ -31,8 +37,18 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Li
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
+
+    @Override
+    public void extractRenderState(BoundroidWinchEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        // The dangling chain is entity-derived; the model-space part of it (getChainPosition) can only be read
+        // once the model has been posed, so it is finished off in submit().
+        state.chainRenderFrom = entity.getPosition(partialTicks);
+        state.chainFrom = entity.getChainFrom(partialTicks);
+        state.chainTo = entity.getChainTo(partialTicks);
     }
 
     @Override
@@ -51,14 +67,39 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Li
     }
 
     @Override
-    protected void setupRotations(LivingEntityRenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
-        // TODO(26.2-render): was upside-down translate/rotate guard (isEntityUpsideDown).
-        super.setupRotations(state, poseStack, bodyRot, entityScale);
+    protected void setupRotations(RenderState state, PoseStack poseStack, float bodyRot, float entityScale) {
+        // The 1.21.1 original replaced setupRotations outright (it never called super), so the winch applies no
+        // body-yaw rotation at all -- only the Dinnerbone/Grumm flip. Kept verbatim, including the original's
+        // un-scaled bounding-box height (vanilla 26.2 divides by entityScale here; the mod did not).
+        if (state.isUpsideDown) {
+            poseStack.translate(0.0F, state.boundingBoxHeight + 0.1F, 0.0F);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        }
     }
 
-    // TODO(26.2-render): the dangling chain (renderChain) used to be drawn in render(); it is
-    // entity-derived (getChainTo/getChainFrom/model.getChainPosition) and must be re-submitted
-    // through the submit pipeline. renderChain(...) is retained below for that future pass.
+    @Override
+    public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        super.submit(state, poseStack, submitNodeCollector, camera);
+        // Mirrors the original render(): the chain is drawn after super, at the un-rotated entity origin, and
+        // getChainPosition reads the pose super.submit just applied (LivingEntityRenderer#submit -> setupAnim).
+        Vec3 translateFrom = state.chainRenderFrom;
+        Vec3 modelOffset = this.getModel().getChainPosition(new Vec3(0, 0.1F, 0));
+        Vec3 chainTo = state.chainTo.subtract(translateFrom);
+        Vec3 chainFrom = state.chainFrom.add(modelOffset).subtract(translateFrom).subtract(chainTo);
+        int lightCoords = state.lightCoords;
+        int overlayHurtEffect = LivingEntityRenderer.getOverlayCoords(state, this.getWhiteOverlayProgress(state));
+        poseStack.pushPose();
+        poseStack.translate(chainTo.x, chainTo.y, chainTo.z);
+        // 26.2 renamed entityCutoutNoCull to entityCutout (entityCutoutCull is the culled variant), so this is the
+        // render type the original used. The chain is raw quads rather than a model, so it goes through
+        // submitCustomGeometry directly instead of ACEntityRenderHelper.
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TEXTURE_CHAIN), (pose, buffer) -> {
+            PoseStack chainStack = new PoseStack();
+            chainStack.last().set(pose);
+            renderChain(chainFrom, chainStack, buffer, lightCoords, overlayHurtEffect);
+        });
+        poseStack.popPose();
+    }
 
     private double modifyVecAngle(double dimension) {
         float abs = (float) Math.abs(dimension);
@@ -66,7 +107,7 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Li
     }
 
     @Override
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
+    public Identifier getTextureLocation(RenderState state) {
         return TEXTURE;
     }
 
@@ -97,15 +138,26 @@ public class BoundroidWinchRenderer extends MobRenderer<BoundroidWinchEntity, Li
         poseStack.popPose();
     }
 
-    class LayerGlow extends RenderLayer<LivingEntityRenderState, BoundroidWinchModel> {
+    public static class RenderState extends LivingEntityRenderState {
+        /** Interpolated entity position, i.e. the original's {@code translateFrom}. */
+        public Vec3 chainRenderFrom = Vec3.ZERO;
+        /** World-space {@code BoundroidWinchEntity#getChainFrom}. */
+        public Vec3 chainFrom = Vec3.ZERO;
+        /** World-space {@code BoundroidWinchEntity#getChainTo}. */
+        public Vec3 chainTo = Vec3.ZERO;
+    }
+
+    class LayerGlow extends RenderLayer<RenderState, BoundroidWinchModel> {
 
         public LayerGlow() {
             super(BoundroidWinchRenderer.this);
         }
 
         @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
-            // TODO(26.2-render): submit pulsing glow overlay (ACRenderTypes.getEyesAlphaEnabled(TEXTURE_GLOW)) with time-based alpha
+        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
+            float alpha = (float) (1F + Math.sin(state.ageInTicks * 0.1F + 2F)) * 0.1F + 0.5F;
+            ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_GLOW),
+                    this.getParentModel(), state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
         }
     }
 }

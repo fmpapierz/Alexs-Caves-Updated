@@ -35,6 +35,7 @@ public class MineGuardianAnchorRenderer extends EntityRenderer<MineGuardianAncho
         return new EntityRenderState();
     }
 
+    @Override
     public boolean shouldRender(MineGuardianAnchorEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
@@ -52,22 +53,28 @@ public class MineGuardianAnchorRenderer extends EntityRenderer<MineGuardianAncho
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         MineGuardianAnchorEntity entity = ACEntityRenderHelper.source(state, MineGuardianAnchorEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
-        // TODO(26.2-render): original drew with the pipeline's packedLight; getLightColor was removed, use full-bright.
-        final int light = 240;
+        // The old packedLightIn: EntityRenderer#extractRenderState already stores getPackedLightCoords here.
+        final int light = state.lightCoords;
+
+        // MODEL is shared by every anchor on screen and submitCustomGeometry defers the draw, so the pose is
+        // re-applied inside the deferred lambda. It is also applied eagerly because getChainPosition below
+        // reads the posed model.
+        Runnable poseAnchor = () -> MODEL.setupAnim(entity, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
 
         // --- anchor model ---
         poseStack.pushPose();
         poseStack.translate(0.0D, (double) 1.35F, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot())));
         poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot()) + 180));
-        MODEL.setupAnim(entity, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F);
+        poseAnchor.run();
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), MODEL,
-                light, OverlayTexture.NO_OVERLAY, -1);
+                light, OverlayTexture.NO_OVERLAY, -1, poseAnchor);
         poseStack.popPose();
 
         // --- hanging chain ---
@@ -79,8 +86,8 @@ public class MineGuardianAnchorRenderer extends EntityRenderer<MineGuardianAncho
         poseStack.translate(chainTo.x, chainTo.y, chainTo.z);
         submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TEXTURE_CHAIN), (p, vertexConsumer) -> {
             PoseStack ps = new PoseStack();
-            ps.last().pose().set(p.pose());
-            ps.last().normal().set(p.normal());
+            // Copies pose, normal AND trustedNormals; a bare pose copy leaves an identity normal matrix.
+            ps.last().set(p);
             BoundroidWinchRenderer.renderChain(chainFrom, ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
         });
         poseStack.popPose();

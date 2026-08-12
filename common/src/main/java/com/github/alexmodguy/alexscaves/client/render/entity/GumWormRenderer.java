@@ -9,8 +9,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 
-public class GumWormRenderer extends MobRenderer<GumWormEntity, LivingEntityRenderState, GumWormModel> {
+public class GumWormRenderer extends MobRenderer<GumWormEntity, GumWormRenderer.RenderState, GumWormModel> {
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/gum_worm.png");
 
     public GumWormRenderer(EntityRendererProvider.Context renderManagerIn) {
@@ -18,8 +19,14 @@ public class GumWormRenderer extends MobRenderer<GumWormEntity, LivingEntityRend
     }
 
     @Override
-    public LivingEntityRenderState createRenderState() {
-        return new LivingEntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
+
+    @Override
+    public void extractRenderState(GumWormEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.viewXRot = entity.getViewXRot(partialTicks);
     }
 
     @Override
@@ -28,15 +35,14 @@ public class GumWormRenderer extends MobRenderer<GumWormEntity, LivingEntityRend
     }
 
     @Override
-    protected void setupRotations(LivingEntityRenderState state, PoseStack poseStack, float bodyRot, float scale) {
+    protected void setupRotations(RenderState state, PoseStack poseStack, float bodyRot, float scale) {
         if (this.isShaking(state)) {
-            bodyRot += (float)(Math.cos(state.ageInTicks * 3.25D) * Math.PI * (double)0.4F);
+            bodyRot += (float)(Math.cos(Mth.floor(state.ageInTicks) * 3.25D) * Math.PI * (double)0.4F);
         }
 
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyRot));
         poseStack.translate(0F, 1F, 0);
-        // TODO(26.2-render): use entity getViewXRot (pitch) from a custom render state; state.xRot is head pitch only
-        poseStack.mulPose(Axis.XP.rotationDegrees(-state.xRot));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-state.viewXRot));
         poseStack.translate(0F, -1F, 0);
 
         if (state.isUpsideDown) {
@@ -45,7 +51,17 @@ public class GumWormRenderer extends MobRenderer<GumWormEntity, LivingEntityRend
         }
     }
 
-    public Identifier getTextureLocation(LivingEntityRenderState state) {
+    @Override
+    public Identifier getTextureLocation(RenderState state) {
         return TEXTURE;
+    }
+
+    public static class RenderState extends LivingEntityRenderState {
+        /**
+         * {@link GumWormEntity#getViewXRot(float)} — the worm's interpolated dig pitch. The vanilla
+         * {@code state.xRot} is {@code Entity#getXRot(partialTicks)}, i.e. lerped from {@code xRotO}, and the
+         * worm never writes {@code xRotO}; its pitch lives in {@code digPitch}/{@code prevDigPitch}.
+         */
+        public float viewXRot;
     }
 }

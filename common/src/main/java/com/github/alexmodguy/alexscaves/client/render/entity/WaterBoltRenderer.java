@@ -41,8 +41,9 @@ public class WaterBoltRenderer extends EntityRenderer<WaterBoltEntity, EntityRen
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         WaterBoltEntity entity = ACEntityRenderHelper.source(state, WaterBoltEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -57,13 +58,15 @@ public class WaterBoltRenderer extends EntityRenderer<WaterBoltEntity, EntityRen
         poseStack.translate(0.0D, (double) 0.25F, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 180.0F));
         poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
+        // MODEL is a shared static and submitCustomGeometry defers the draw, so the pose is re-applied inside
+        // each draw; posing here would make every bolt in view render with the last one's pose.
+        Runnable poseModel = () -> MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
         // ACRenderTypes.getBubbledNoCull still exists in 26.2 and returns a RenderType;
         // ColorUtil.packColor(r,g,b,1) -> ARGB.colorFromFloat(a,r,g,b) with alpha first; -1 = white opaque.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getBubbledNoCull(TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB));
+                240, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB), poseModel);
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getBubbledNoCull(OVERLAY_TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                240, OverlayTexture.NO_OVERLAY, -1, poseModel);
         poseStack.popPose();
 
         // ---- trail quads (ported: entity.getTrailPosition / hasTrail, manual VertexConsumer geometry) ----

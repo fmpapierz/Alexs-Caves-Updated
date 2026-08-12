@@ -32,8 +32,9 @@ public class FloaterRenderer extends EntityRenderer<FloaterEntity, EntityRenderS
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         FloaterEntity entity = ACEntityRenderHelper.source(state, FloaterEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -42,10 +43,11 @@ public class FloaterRenderer extends EntityRenderer<FloaterEntity, EntityRenderS
         poseStack.pushPose();
         poseStack.translate(0.0D, (double) 1.5F, 0.0D);
         poseStack.mulPose(Axis.XP.rotationDegrees(180));
-        FLOATER_MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        // TODO(26.2-render): original used the passed-in packedLightIn; use full-bright until state light is threaded.
+        // FLOATER_MODEL is shared by every floater on screen and submitCustomGeometry defers the draw, so the
+        // propellor spin has to be re-applied inside the deferred lambda rather than here.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getGhostly(TEXTURE), FLOATER_MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, -1,
+                () -> FLOATER_MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F));
         poseStack.popPose();
     }
 

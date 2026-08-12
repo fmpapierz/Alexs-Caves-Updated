@@ -31,8 +31,9 @@ public class MeltedCaramelRenderer extends EntityRenderer<MeltedCaramelEntity, E
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         MeltedCaramelEntity entity = ACEntityRenderHelper.source(state, MeltedCaramelEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();

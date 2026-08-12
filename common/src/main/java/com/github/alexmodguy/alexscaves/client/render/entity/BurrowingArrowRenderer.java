@@ -33,8 +33,9 @@ public class BurrowingArrowRenderer extends EntityRenderer<BurrowingArrowEntity,
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         BurrowingArrowEntity entity = ACEntityRenderHelper.source(state, BurrowingArrowEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -48,11 +49,11 @@ public class BurrowingArrowRenderer extends EntityRenderer<BurrowingArrowEntity,
             float f10 = -Mth.sin(shake * 3.0F) * shake;
             poseStack.mulPose(Axis.ZP.rotationDegrees(f10));
         }
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
-        // Original used the per-render lighting param; LevelRenderer.getLightColor was removed in 26.2.
-        // TODO(26.2-render): thread real block/sky light from the render state; using full-bright for now.
+        // MODEL is shared by every burrowing arrow on screen and submitCustomGeometry defers the draw, so the
+        // pose has to be re-applied inside the deferred lambda rather than here.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, -1,
+                () -> MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F));
         poseStack.popPose();
     }
 

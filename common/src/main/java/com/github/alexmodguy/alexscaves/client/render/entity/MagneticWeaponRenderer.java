@@ -47,8 +47,9 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         MagneticWeaponEntity entity = ACEntityRenderHelper.source(state, MagneticWeaponEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();

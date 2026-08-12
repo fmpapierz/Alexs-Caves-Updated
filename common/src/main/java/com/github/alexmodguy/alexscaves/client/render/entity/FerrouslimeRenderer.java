@@ -3,19 +3,23 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.FerrouslimeModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.living.FerrouslimeEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 public class FerrouslimeRenderer extends EntityRenderer<FerrouslimeEntity, EntityRenderState> implements CustomBookEntityRenderer {
 
@@ -38,15 +42,13 @@ public class FerrouslimeRenderer extends EntityRenderer<FerrouslimeEntity, Entit
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         FerrouslimeEntity entity = ACEntityRenderHelper.source(state, FerrouslimeEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
-        float partialTicks = ACEntityRenderHelper.partialTick();
-        // TODO(26.2-render): the original used the packed light passed into render(); the 26.2 submit
-        // path does not surface it here, so we fall back to full-bright. Wire in state light when the
-        // custom render state carries it.
-        int light = 240;
+        float partialTicks = ACEntityRenderHelper.partialTick(state);
+        int light = state.lightCoords;
 
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         poseStack.pushPose();
@@ -64,14 +66,16 @@ public class FerrouslimeRenderer extends EntityRenderer<FerrouslimeEntity, Entit
             renderHead(entity, partialTicks, poseStack, submitNodeCollector, light);
             poseStack.popPose();
         }
+        float gelSize = entity.getSlimeSize(partialTicks) - 0.2F;
+        poseStack.pushPose();
+        if (sepia || entity.isFakeEntity()) {
+            submitGel(submitNodeCollector, poseStack, ACRenderTypes.getBookWidget(TEXTURE_GEL, sepia), entity, gelSize, light);
+        } else {
+            submitGel(submitNodeCollector, poseStack, ACRenderTypes.getGel(TEXTURE_GEL), entity, gelSize, light);
+            submitGelSpikes(submitNodeCollector, poseStack, ACRenderTypes.getGelTriangles(TEXTURE_GEL), entity, partialTicks, gelSize, light);
+        }
         poseStack.popPose();
-
-        // TODO(26.2-render): the translucent gel cube (renderGel) and animated gel spikes (renderGelSpikes)
-        // were built from raw VertexConsumer.addVertex() cube/triangle faces via ACRenderTypes.getGel /
-        // getGelTriangles (or getBookWidget when sepia/fake). That procedural geometry needs a custom
-        // submitCustomGeometry draw that reproduces those quads directly (ACEntityRenderHelper.submit only
-        // re-renders a BasicEntityModel), plus the hurt-flash tint from entity.hurtTime/deathTime. Left as a
-        // basic port for now — see git history (9cf97b2) for the full renderGel/renderGelSpikes helpers.
+        poseStack.popPose();
     }
 
     private void renderHead(FerrouslimeEntity entity, float partialTicks, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int packedLight) {
@@ -80,14 +84,71 @@ public class FerrouslimeRenderer extends EntityRenderer<FerrouslimeEntity, Entit
         float headPitch = Mth.rotLerp(partialTicks, entity.xRotO, entity.getXRot());
         poseStack.pushPose();
         poseStack.mulPose(Axis.ZP.rotationDegrees(180));
-        FERROUSLIME_MODEL.setupAnim(entity, 0, 0, entity.tickCount + partialTicks, headYaw, headPitch);
-        // TODO(26.2-render): sepia (book widget) render types are not ported here; always uses the world
-        // render types. NO_OVERLAY replaces the original hurt-overlay coords.
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), FERROUSLIME_MODEL,
-                packedLight, OverlayTexture.NO_OVERLAY, -1);
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.eyes(TEXTURE_EYES), FERROUSLIME_MODEL,
-                packedLight, OverlayTexture.NO_OVERLAY, -1);
+        // FERROUSLIME_MODEL is a shared static AND this renderer draws several heads per slime, so the pose has
+        // to be re-applied inside every deferred draw — otherwise all heads collapse onto the last one's pose.
+        Runnable poseModel = () -> FERROUSLIME_MODEL.setupAnim(entity, 0, 0, entity.tickCount + partialTicks, headYaw, headPitch);
+        int overlay = overlayCoords(entity);
+        RenderType bodyType = sepia ? ACRenderTypes.getBookWidget(TEXTURE, true) : RenderTypes.entityCutout(TEXTURE);
+        RenderType eyesType = sepia ? ACRenderTypes.getBookWidget(TEXTURE_EYES, true) : RenderTypes.eyes(TEXTURE_EYES);
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, bodyType, FERROUSLIME_MODEL, packedLight, overlay, -1, poseModel);
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, eyesType, FERROUSLIME_MODEL, packedLight, overlay, -1, poseModel);
         poseStack.popPose();
+    }
+
+    /** The translucent gel cube around the heads. Raw quads, so it goes straight to submitCustomGeometry. */
+    private void submitGel(SubmitNodeCollector submitNodeCollector, PoseStack poseStack, RenderType renderType, FerrouslimeEntity entity, float size, int packedLight) {
+        int overlay = overlayCoords(entity);
+        int hurtColor = entity.hurtTime > 0 || entity.deathTime > 0 ? 10 : 255;
+        float cubeStart = size * -0.5F;
+        float cubeEnd = size * 0.5F;
+        float textureScale = cubeEnd - cubeStart;
+        submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
+            Matrix4f cubeAt = pose.pose();
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeStart, cubeEnd, cubeStart, cubeEnd, cubeEnd, cubeEnd, cubeEnd, cubeEnd, textureScale);
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeStart, cubeEnd, cubeEnd, cubeStart, cubeStart, cubeStart, cubeStart, cubeStart, textureScale);
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeEnd, cubeEnd, cubeEnd, cubeStart, cubeStart, cubeEnd, cubeEnd, cubeStart, textureScale);
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeStart, cubeStart, cubeStart, cubeEnd, cubeStart, cubeEnd, cubeEnd, cubeStart, textureScale);
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeStart, cubeEnd, cubeStart, cubeStart, cubeStart, cubeStart, cubeEnd, cubeEnd, textureScale);
+            renderCubeFace(vertexConsumer, cubeAt, overlay, hurtColor, packedLight, cubeStart, cubeEnd, cubeEnd, cubeEnd, cubeEnd, cubeEnd, cubeStart, cubeStart, textureScale);
+        });
+    }
+
+    /** The spikes that shoot out of the gel while attacking. Each is one triangle, at its own rotation. */
+    private void submitGelSpikes(SubmitNodeCollector submitNodeCollector, PoseStack poseStack, RenderType renderType, FerrouslimeEntity entity, float partialTicks, float size, int packedLight) {
+        float length = (size + 1) * entity.getAttackProgress(partialTicks);
+        if (length <= 0) {
+            return;
+        }
+        int overlay = overlayCoords(entity);
+        int hurtColor = entity.hurtTime > 0 || entity.deathTime > 0 ? 10 : 255;
+        float offset = size * 0.25F;
+        float width = size * 0.25F;
+        for (int i = 0; i < 8; i++) {
+            poseStack.pushPose();
+            poseStack.mulPose(Axis.YP.rotationDegrees(i * 45));
+            poseStack.mulPose(Axis.XP.rotationDegrees(20 * (float) Math.sin(i * 2.3F + (entity.tickCount + partialTicks) * 0.4F)));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(20 * (float) Math.sin(i * 2.3F + (entity.tickCount + partialTicks) * 0.4F)));
+            submitNodeCollector.submitCustomGeometry(poseStack, renderType, (pose, vertexConsumer) -> {
+                Matrix4f cubeAt = pose.pose();
+                vertexConsumer.addVertex(cubeAt, 0, 0, offset + length).setColor(255, hurtColor, hurtColor, 255).setUv(0, 0).setOverlay(overlay).setLight(packedLight).setNormal(0.0F, -1.0F, 0.0F);
+                vertexConsumer.addVertex(cubeAt, 0, width, offset).setColor(255, hurtColor, hurtColor, 255).setUv(width, length).setOverlay(overlay).setLight(packedLight).setNormal(0.0F, -1.0F, 0.0F);
+                vertexConsumer.addVertex(cubeAt, 0, -width, offset).setColor(255, hurtColor, hurtColor, 255).setUv(0, length).setOverlay(overlay).setLight(packedLight).setNormal(0.0F, -1.0F, 0.0F);
+            });
+            poseStack.popPose();
+        }
+    }
+
+    private static void renderCubeFace(VertexConsumer vertexConsumer, Matrix4f matrix4f, int overlayCoords, int hurtColor, int packedLightIn,
+                                       float f1, float f2, float f3, float f4, float f5, float f6, float f7, float f8, float textureScale) {
+        vertexConsumer.addVertex(matrix4f, f1, f3, f5).setColor(255, hurtColor, hurtColor, 255).setUv(0, textureScale).setOverlay(overlayCoords).setLight(packedLightIn).setNormal(0.0F, -1.0F, 0.0F);
+        vertexConsumer.addVertex(matrix4f, f2, f3, f6).setColor(255, hurtColor, hurtColor, 255).setUv(textureScale, textureScale).setOverlay(overlayCoords).setLight(packedLightIn).setNormal(0.0F, -1.0F, 0.0F);
+        vertexConsumer.addVertex(matrix4f, f2, f4, f7).setColor(255, hurtColor, hurtColor, 255).setUv(textureScale, 0).setOverlay(overlayCoords).setLight(packedLightIn).setNormal(0.0F, -1.0F, 0.0F);
+        vertexConsumer.addVertex(matrix4f, f1, f4, f8).setColor(255, hurtColor, hurtColor, 255).setUv(0, 0).setOverlay(overlayCoords).setLight(packedLightIn).setNormal(0.0F, -1.0F, 0.0F);
+    }
+
+    /** The 1.21.1 code used LivingEntityRenderer.getOverlayCoords(entity, 0F); in 26.2 that takes a render state, which a non-living renderer has none of. */
+    private static int overlayCoords(FerrouslimeEntity entity) {
+        return OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
     }
 
     public Identifier getTextureLocation(EntityRenderState state) {

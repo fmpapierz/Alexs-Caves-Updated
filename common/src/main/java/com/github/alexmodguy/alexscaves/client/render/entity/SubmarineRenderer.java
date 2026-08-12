@@ -1,8 +1,10 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedModelBox;
 import com.github.alexmodguy.alexscaves.client.model.SubmarineModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,7 +23,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRenderState> {
+import java.util.ArrayList;
+import java.util.List;
+
+public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, SubmarineRenderer.RenderState> {
 
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/submarine/submarine.png");
     private static final Identifier TEXTURE_EXPOSED = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/submarine/submarine_exposed.png");
@@ -43,29 +48,37 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
     }
 
     @Override
-    public EntityRenderState createRenderState() {
-        return new EntityRenderState();
+    public RenderState createRenderState() {
+        return new RenderState();
     }
 
     @Override
-    public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+    public void extractRenderState(SubmarineEntity entity, RenderState state, float partialTicks) {
+        super.extractRenderState(entity, state, partialTicks);
+        state.passengers.clear();
+        for (Entity passenger : entity.getPassengers()) {
+            ACNestedEntityRenderer.Nested nested = ACNestedEntityRenderer.extractNested(passenger, partialTicks);
+            if (nested != null) {
+                state.passengers.add(nested);
+            }
+        }
+    }
+
+    @Override
+    public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         SubmarineEntity entity = ACEntityRenderHelper.source(state, SubmarineEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
-        // BASIC port (STEP 5 "very complex" case): renders the main submarine model with its base hull texture,
-        // damage overlay, buttons (sonar flash) and glow eyes, with the core transform + water rocking + setupAnim.
-        // TODO(26.2-render, BASIC): the following extra layers from the 1.21.1 renderSubmarine are NOT yet ported and
-        //   remain to be re-expressed via the submit pipeline / a custom Submarine render state:
-        //     - passengers (rendered through the entity render dispatcher, with the release/blockRenderingEntity dance),
-        //     - the water mask (MODEL.setupWaterMask + MODEL.getWaterMask()),
-        //     - the floodlight cone (ACRenderTypes.getSubmarineLights + shine*Vertex raw VertexConsumer writes),
-        //     - the first-person floodlights pass (renderSubFirstPerson, still stubbed below).
-        // Was: bail out in first person with lights on, because a fullscreen post effect drew the sub instead via a
-        // second pass. That post effect and its second pass are both unported, so bailing just made the submarine
-        // vanish. Render it normally - the same path it already takes with the lights off.
-        float partialTicks = ACEntityRenderHelper.partialTick();
+        // The 1.21.1 renderer bailed out in first person with the lights on, because a fullscreen post effect
+        // drew the submarine instead via a second pass (renderSubFirstPerson). That second pass has no 26.2
+        // equivalent yet — see the note on renderSubFirstPerson — so bailing would just make the submarine
+        // vanish. It renders here in every camera mode instead, the same path it already took with the lights
+        // off, which is also why the floodlight cone below has lost the original's !isFirstPersonFloodlightsMode
+        // guard.
+        float partialTicks = ACEntityRenderHelper.partialTick(state);
         float ageInTicks = entity.tickCount + partialTicks;
         float submarineYaw = entity.getViewYRot(partialTicks);
         float submarinePitch = entity.getViewXRot(partialTicks);
@@ -79,27 +92,43 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
             poseStack.mulPose(Axis.XP.rotationDegrees((float) (Math.sin(ageInTicks * 0.1F + 1.3F) * 0.5F)));
         }
         poseStack.pushPose();
-        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
-        // TODO(26.2-render, BASIC): passengers rendered here in the original (see class-level TODO).
-        // full-bright light; the original used the caller-supplied lightIn (LevelRenderer.getLightColor, removed in 26.2).
-        int light = 240;
+        // MODEL is a shared static and submitCustomGeometry defers the draw, so the pose is re-applied inside
+        // each draw rather than once here — otherwise two submarines in view both take the last one's pose.
+        Runnable poseModel = () -> MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        int light = state.lightCoords;
+        for (ACNestedEntityRenderer.Nested passenger : state.passengers) {
+            poseStack.pushPose();
+            poseStack.translate(0, 0.65F, -0.75F);
+            poseStack.mulPose(Axis.XN.rotationDegrees(180F));
+            poseStack.mulPose(Axis.YN.rotationDegrees(360 - submarineYaw));
+            passenger.submit(poseStack, submitNodeCollector);
+            poseStack.popPose();
+        }
         // Base hull.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(getSubmarineBaseTexture(entity)),
-                MODEL, light, OverlayTexture.NO_OVERLAY, -1);
+                MODEL, light, OverlayTexture.NO_OVERLAY, -1, poseModel);
         // Damage overlay.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getSubmarineDamageTexture(entity)),
-                MODEL, light, OverlayTexture.NO_OVERLAY, -1);
+                MODEL, light, OverlayTexture.NO_OVERLAY, -1, poseModel);
         if (entity.getDamageLevel() <= 3) {
             // Buttons (sonar flash fades the alpha).
             ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getEyesAlphaEnabled(TEXTURE_BUTTONS),
-                    MODEL, light, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(entity.getSonarFlashAmount(partialTicks), 1.0F, 1.0F, 1.0F));
+                    MODEL, light, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(entity.getSonarFlashAmount(partialTicks), 1.0F, 1.0F, 1.0F), poseModel);
             if (entity.areLightsOn() && entity.isVehicle()) {
                 // Glow eyes.
                 ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.eyes(TEXTURE_GLOW),
-                        MODEL, light, OverlayTexture.NO_OVERLAY, -1);
+                        MODEL, light, OverlayTexture.NO_OVERLAY, -1, poseModel);
             }
         }
-        // TODO(26.2-render, BASIC): water mask still unported (see class-level TODO); water renders through the cabin.
+        // The water mask writes depth only, so the ocean does not draw through the cabin windows. It is one box,
+        // not the whole model, and — like every Citadel draw — has to be posed inside the deferred lambda.
+        AdvancedModelBox waterMask = MODEL.getWaterMask();
+        submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getSubmarineMask(), (pose, vertexConsumer) -> {
+            MODEL.setupWaterMask(entity, partialTicks);
+            PoseStack ps = new PoseStack();
+            ps.last().set(pose);
+            waterMask.render(ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY, -1);
+        });
         if (entity.areLightsOn() && entity.isVehicle()) {
             Entity first = entity.getFirstPassenger();
             float xRot = 0;
@@ -137,15 +166,19 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
         return player.isPassengerOfSameVehicle(entity) && Minecraft.getInstance().options.getCameraType().isFirstPerson() && entity.areLightsOn();
     }
 
-    // Preserved for external callers (GameRendererMixin first-person floodlights pass). Body stubbed for compile-first.
-    // TODO(26.2-render): MultiBufferSource was removed in 26.2; param widened to Object so the (separately-migrated)
-    //   GameRendererMixin caller compiles. Retype to the real buffer/collector type when wiring the floodlights pass.
+    /**
+     * NOTE(26.2-render): the 1.21.1 renderer drew the submarine a SECOND time from {@code GameRenderer.renderLevel}
+     * when the camera was inside it with the lights on, so the cabin could be composited over the first-person
+     * view. That pass cannot be rebuilt as-is: it needs a {@code MultiBufferSource} at a point in
+     * {@code GameRenderer.renderLevel} where 26.2 offers no {@code SubmitNodeCollector} — the level's collector
+     * is owned by {@code LevelRenderer} and is closed by then.
+     *
+     * <p>It is also no longer needed for the submarine to be visible: {@link #submit} has dropped the
+     * first-person bail-out, so the ordinary entity pass draws the hull and the floodlight cone in every camera
+     * mode. What is lost is only that the original composited the cabin ON TOP of everything else. If that look
+     * is wanted back, the hook to build is a level-render submit hook, not this method.</p>
+     */
     public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack, Object source) {
-        // TODO(26.2-render): first-person floodlights/submarine pass. Was:
-        //   renderSubmarine(entity, partialTicks, poseStack, source,
-        //                   LevelRenderer.getLightColor(entity.level(), entity.blockPosition()), false);
-        //   LevelRenderer.getLightColor was removed in 26.2 - use LevelRenderer.getLightColor's replacement
-        //   (light probe / LightCoordsUtil) when re-implementing.
     }
 
     private static Identifier getSubmarineDamageTexture(SubmarineEntity entity) {
@@ -180,5 +213,9 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, EntityRen
 
     public Identifier getTextureLocation(EntityRenderState state) {
         return TEXTURE;
+    }
+
+    public static class RenderState extends EntityRenderState {
+        public final List<ACNestedEntityRenderer.Nested> passengers = new ArrayList<>();
     }
 }

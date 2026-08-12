@@ -41,8 +41,9 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         WaveEntity entity = ACEntityRenderHelper.source(state, WaveEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         if (entity.isInvisible()) {
@@ -58,15 +59,17 @@ public class WaveRenderer extends EntityRenderer<WaveEntity, EntityRenderState> 
         float f = ageInTicks / 10F;
         poseStack.translate(0.0D, -0.1F + (1 - f) * -1, -(double) 0.5);
         poseStack.scale(1F, -(0.2F + f * 0.9F), 1F);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
+        // MODEL is a shared static and submitCustomGeometry defers the draw, so the pose has to be re-applied
+        // inside each draw or every wave in view renders with the last one's.
+        Runnable poseModel = () -> MODEL.setupAnim(entity, 0.0F, 0.0F, ageInTicks, 0.0F, 0.0F);
         int waterColorAt = entity.level().getBiome(entity.blockPosition()).value().getWaterColor();
         float colorR = (waterColorAt >> 16 & 255) / 255F;
         float colorG = (waterColorAt >> 8 & 255) / 255F;
         float colorB = (waterColorAt & 255) / 255F;
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getWaveTexture(entity.activeWaveTicks)), MODEL,
-                packedLight, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB));
+                packedLight, OverlayTexture.NO_OVERLAY, ARGB.colorFromFloat(1.0F, colorR, colorG, colorB), poseModel);
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(getOverlayTexture(entity.activeWaveTicks)), MODEL,
-                packedLight, OverlayTexture.NO_OVERLAY, -1);
+                packedLight, OverlayTexture.NO_OVERLAY, -1, poseModel);
         poseStack.popPose();
     }
 

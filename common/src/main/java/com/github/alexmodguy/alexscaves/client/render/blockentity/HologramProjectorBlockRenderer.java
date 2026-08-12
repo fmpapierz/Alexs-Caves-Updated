@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.blockentity;
 
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.HologramProjectorBlockEntity;
 import com.github.alexmodguy.alexscaves.server.misc.ACMath;
@@ -41,8 +42,8 @@ import java.util.UUID;
  * 26.2 submit-pipeline rewrite. The pre-26.2 renderer batched all projectors into a level-render hook
  * (renderEntireBatch) so a Citadel post chain could composite a HOLOGRAM_OUTPUT buffer; the baked hologram
  * pipeline draws the effect per-geometry straight to main, so each projector now just submits from its own BER.
- * Non-player display entities (NotorRenderer.renderEntityInHologram) are still stubbed - those projectors show
- * only the light pad and cone.
+ * A projector bound to something with no {@code LivingEntityRenderer} (an item, a boat) still shows only the
+ * light pad and cone, exactly as the pre-26.2 original did.
  */
 public class HologramProjectorBlockRenderer<T extends HologramProjectorBlockEntity> implements BlockEntityRenderer<T, HologramProjectorBlockRenderer.HologramProjectorRenderState> {
 
@@ -245,16 +246,14 @@ public class HologramProjectorBlockRenderer<T extends HologramProjectorBlockEnti
         poseStack.popPose();
     }
 
-    // Model and state are handed to submitModel as a matched pair from the same dispatcher lookup, so the
-    // unchecked cast is sound; submitModel calls setupAnim(state) at DRAW time, which is why the state must not
-    // be touched after this point. Deliberately NOT submitModelPart: that wraps the part in a Model.Simple whose
-    // setupAnim is a no-op, so it would draw whatever pose the shared model happened to be left in by the real
-    // entity's own render this frame.
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    // Model and state are a matched pair from the same dispatcher lookup. Both are handed to
+    // submitEntityModel, which poses the model at DRAW time — which is why the state must not be touched after
+    // this point — and which routes a Citadel model through custom geometry: plain submitModel renders
+    // Model#root(), empty on every AC model, so a mob display entity drew nothing at all.
     private static void submitDisplayModel(SubmitNodeCollector collector, HologramProjectorRenderState state, PoseStack poseStack) {
-        collector.submitModel((Model) state.displayModel, state.displayEntityState, poseStack,
+        ACNestedEntityRenderer.submitEntityModel(collector, poseStack, state.displayModel, state.displayEntityState,
                 ACRenderTypes.getHologram(state.displayTexture), LightCoordsUtil.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, -1, null, EntityRenderState.NO_OUTLINE, null);
+                OverlayTexture.NO_OVERLAY, -1, null, null);
     }
 
     private static PlayerInfo getPlayerInfo(UUID uuid) {

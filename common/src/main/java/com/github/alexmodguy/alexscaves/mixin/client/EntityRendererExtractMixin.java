@@ -22,6 +22,9 @@ public class EntityRendererExtractMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void ac_storeSourceEntityRaw(Entity entity, EntityRenderState state, float partialTick, CallbackInfo ci) {
         ((ACRenderStateSourceEntity) state).ac_setSourceEntityRaw(entity);
+        // Vanilla 26.2 has no partialTick on the render state (NeoForge patches one in, which :common cannot
+        // see), so carry it ourselves rather than re-sampling the delta tracker mid-frame.
+        ((ACRenderStateSourceEntity) state).ac_setSourcePartialTickRaw(partialTick);
     }
 
     /**

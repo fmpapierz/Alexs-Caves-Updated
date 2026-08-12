@@ -40,8 +40,9 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
 
         SpinningPeppermintEntity entity = ACEntityRenderHelper.source(state, SpinningPeppermintEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();

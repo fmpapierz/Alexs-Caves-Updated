@@ -60,9 +60,8 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
         AlexsCavesBoat.Type boatType = acBoat.getACBoatType();
         ACBoatModel model = modelMap.get(boatType);
         Identifier texture = textureMap.get(boatType);
-        // TODO(26.2-render): original used the pipeline-provided packedLightIn; LevelRenderer.getLightColor
-        // was removed in 26.2, so use full-bright until per-entity light is threaded through the state.
-        int light = 240;
+        // The old packedLightIn: EntityRenderer#extractRenderState already stores getPackedLightCoords here.
+        final int light = state.lightCoords;
 
         // yaw was passed in as entityYaw in the old render(); the render state does not carry it, so lerp
         // the entity's own body yaw (matches the value the render pipeline computed as entityYaw).
@@ -96,21 +95,26 @@ public class AlexsCavesBoatRenderer<T extends Boat & AlexsCavesBoat> extends Ent
         }
 
         // setupAnim is declared on the concrete boat models (not on ACBoatModel), so dispatch on the concrete type.
-        if (model instanceof PewenBoatModel pewen) {
-            pewen.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
-        } else if (model instanceof ThornwoodBoatModel thornwood) {
-            thornwood.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
-        }
+        // It must run INSIDE the deferred geometry lambda: the per-type models are shared by every boat of that
+        // type on screen, and submitCustomGeometry defers the draw, so posing here would let all of them draw
+        // with the last boat's paddle animation.
+        Runnable poseBoat = () -> {
+            if (model instanceof PewenBoatModel pewen) {
+                pewen.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
+            } else if (model instanceof ThornwoodBoatModel thornwood) {
+                thornwood.setupAnim(entity, partialTicks, 0.0F, -0.1F, 0.0F, 0.0F);
+            }
+        };
 
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(texture), model,
-                light, OverlayTexture.NO_OVERLAY, -1);
+                light, OverlayTexture.NO_OVERLAY, -1, poseBoat);
 
         if (!entity.isUnderWater()) {
             AdvancedModelBox waterMask = model.getWaterMask();
             submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.waterMask(), (p, vertexConsumer) -> {
                 PoseStack ps = new PoseStack();
-                ps.last().pose().set(p.pose());
-                ps.last().normal().set(p.normal());
+                // Copies pose, normal AND trustedNormals; a bare pose copy leaves an identity normal matrix.
+                ps.last().set(p);
                 waterMask.render(ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
             });
         }

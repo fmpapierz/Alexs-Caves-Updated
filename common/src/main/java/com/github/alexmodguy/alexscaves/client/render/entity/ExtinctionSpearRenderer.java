@@ -33,8 +33,9 @@ public class ExtinctionSpearRenderer extends EntityRenderer<ExtinctionSpearEntit
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         ExtinctionSpearEntity entity = ACEntityRenderHelper.source(state, ExtinctionSpearEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -43,10 +44,12 @@ public class ExtinctionSpearRenderer extends EntityRenderer<ExtinctionSpearEntit
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 180F));
         poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot()) + 90.0F));
         poseStack.translate(0.0D, (double) 0.25F, 0.0D);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
-        // TODO(26.2-render): light was 240 (full-bright) in the 1.21.1 port; kept verbatim.
+        // 240 is verbatim from the 1.21.1 original, which ignored packedLightIn and drew the spear full-bright.
+        // MODEL is shared by every extinction spear on screen and submitCustomGeometry defers the draw, so the
+        // pose has to be re-applied inside the deferred lambda rather than here.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                240, OverlayTexture.NO_OVERLAY, -1,
+                () -> MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F));
         poseStack.popPose();
     }
 

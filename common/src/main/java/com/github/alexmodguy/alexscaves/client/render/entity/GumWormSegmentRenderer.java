@@ -40,6 +40,7 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
         return new EntityRenderState();
     }
 
+    @Override
     public boolean shouldRender(GumWormSegmentEntity entity, Frustum camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) {
             return true;
@@ -57,14 +58,13 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         GumWormSegmentEntity entity = ACEntityRenderHelper.source(state, GumWormSegmentEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
-        // TODO(26.2-render): LevelRenderer.getLightColor was removed; original used the passed packedLightIn.
-        // Use full-bright like the DarkArrowRenderer exemplar until the state light is threaded through.
-        final int light = 240;
+        final int light = state.lightCoords;
         final int overlay = getOverlayCoords(entity, 0.0F);
 
         Entity frontAttachedEntity = entity.getFrontEntity();
@@ -76,10 +76,13 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
         poseStack.mulPose(Axis.YN.rotationDegrees(yRotLerp));
         poseStack.mulPose(Axis.XP.rotationDegrees(xRotLerp + 180));
         poseStack.translate(0.0D, (double) -0.5F, 0.0D);
-        MODEL.setGumVisible(frontAttachedEntity != null, backAttachedEntity != null);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
+        // MODEL is a shared static instance and submitCustomGeometry defers the draw, so every segment on
+        // screen would otherwise render with the LAST segment's pose. Pose it inside the deferred lambda.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(getTextureLocation(entity)), MODEL,
-                light, overlay, -1);
+                light, overlay, -1, () -> {
+                    MODEL.setGumVisible(frontAttachedEntity != null, backAttachedEntity != null);
+                    MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
+                });
         poseStack.popPose();
         if (frontAttachedEntity != null) {
             Vec3 centeredHeight = new Vec3(0, entity.getBbHeight() * 0.5F, 0);
@@ -102,8 +105,7 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
             // The connector quad is raw geometry (not a Citadel model), so submit it directly as custom geometry.
             submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TEXTURE_CONNECTOR), (pose, vertexConsumer) -> {
                 PoseStack ps = new PoseStack();
-                ps.last().pose().set(pose.pose());
-                ps.last().normal().set(pose.normal());
+                ps.last().set(pose);
                 renderGum(gumTo, ps, vertexConsumer, light, overlay);
             });
             poseStack.popPose();

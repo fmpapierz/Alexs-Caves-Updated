@@ -1,13 +1,17 @@
 package com.github.alexmodguy.alexscaves.client.render;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 
@@ -94,6 +98,29 @@ public final class ACNestedEntityRenderer {
         dispatcher.submit(state, camera, 0.0D, 0.0D, 0.0D, poseStack, submitNodeCollector);
         if (id != null) {
             ClientProxy.blockedEntityRenders.add(id);
+        }
+    }
+
+    /**
+     * Submits an arbitrary entity's model with a render type of the caller's choosing — what the hologram and
+     * possession effects need, since they replace the model's own render type. Handles both kinds of model:
+     * a Citadel model has to go through custom geometry (its vanilla root is empty), and because that defers,
+     * its pose is applied at draw time. {@code beforeRender}/{@code afterRender} run around the Citadel draw
+     * for per-draw model flags; a vanilla model poses itself inside {@code submitModel} and ignores them.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void submitEntityModel(SubmitNodeCollector col, PoseStack poseStack, Model<?> model, EntityRenderState state,
+                                         RenderType renderType, int light, int overlay, int color,
+                                         @Nullable Runnable beforeRender, @Nullable Runnable afterRender) {
+        if (model instanceof BasicEntityModel<?> citadelModel) {
+            ACEntityRenderHelper.submit(col, poseStack, renderType, citadelModel, light, overlay, color, () -> {
+                if (beforeRender != null) {
+                    beforeRender.run();
+                }
+                ((EntityModel<EntityRenderState>) model).setupAnim(state);
+            }, afterRender);
+        } else {
+            col.submitModel((Model) model, state, poseStack, renderType, light, overlay, color, null, EntityRenderState.NO_OUTLINE, null);
         }
     }
 

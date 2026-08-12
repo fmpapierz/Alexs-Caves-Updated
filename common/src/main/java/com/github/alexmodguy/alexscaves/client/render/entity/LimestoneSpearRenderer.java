@@ -33,8 +33,9 @@ public class LimestoneSpearRenderer extends EntityRenderer<LimestoneSpearEntity,
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         LimestoneSpearEntity entity = ACEntityRenderHelper.source(state, LimestoneSpearEntity.class);
+        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+        super.submit(state, poseStack, submitNodeCollector, camera);
         if (entity == null) {
-            super.submit(state, poseStack, submitNodeCollector, camera);
             return;
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
@@ -43,11 +44,11 @@ public class LimestoneSpearRenderer extends EntityRenderer<LimestoneSpearEntity,
         poseStack.mulPose(Axis.YP.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 180F));
         poseStack.mulPose(Axis.XP.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot()) + 90.0F));
         poseStack.translate(0.0D, (double) 0.25F, 0.0D);
-        MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F);
-        // Original used LevelRenderer light via packedLightIn; 26.2 submit path uses full-bright.
-        // TODO(26.2-render): thread the render state's packed light through instead of 240.
+        // MODEL is shared by every limestone spear on screen and submitCustomGeometry defers the draw, so the
+        // pose has to be re-applied inside the deferred lambda rather than here.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityCutout(TEXTURE), MODEL,
-                240, OverlayTexture.NO_OVERLAY, -1);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, -1,
+                () -> MODEL.setupAnim(entity, 0.0F, 0.0F, entity.tickCount + partialTicks, 0.0F, 0.0F));
         poseStack.popPose();
     }
 
