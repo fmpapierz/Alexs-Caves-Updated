@@ -14,6 +14,7 @@ public class ACServerConfig {
     public final Supplier<Integer> caveBiomeMeanSeparation;
     public final Supplier<Double> caveBiomeWidthRandomness;
     public final Supplier<Double> caveBiomeSpacingRandomness;
+    public final Supplier<Integer> caveBiomeLocateRadius;
     public final Supplier<Boolean> warnGenerationIncompatibility;
     public final Supplier<Double> caveCreatureSpawnCountModifier;
     public final Supplier<Integer> pathfindingThreads;
@@ -56,6 +57,7 @@ public class ACServerConfig {
         caveBiomeMeanSeparation = builder.defineInt("cave_biome_mean_separation", "Average separation (in blocks) between each Alex's Caves cave biome.", "cave_biome_mean_separation", 900, 50, Integer.MAX_VALUE);
         caveBiomeWidthRandomness = builder.defineDouble("cave_biome_width_randomness", "How irregularly shaped Alex's Caves cave biomes can generate. 0 = all biomes nearly circular. 1 = biomes completely squiggly in shape.", "cave_biome_width_randomness", 0.15D, 0, 1D);
         caveBiomeSpacingRandomness = builder.defineDouble("cave_biome_spacing_randomness", "Average spacing in between Alex's Caves cave biomes. 0 = all biomes nearly perfectly equidistant. 1 = biomes completely randomly spread out, sometimes next to eachother.", "cave_biome_spacing_randomness", 0.45D, 0, 1D);
+        caveBiomeLocateRadius = builder.defineInt("cave_biome_locate_radius", "How far (in blocks) '/locate biome' searches when every biome it could match is an Alex's Caves biome. Vanilla's limit is 6400, which AC biomes routinely generate beyond. The search blocks the server thread, so the sample grid is coarsened along with the radius to keep the cost near vanilla's; the effective radius is therefore capped at 250 times half of cave_biome_mean_width.", "cave_biome_locate_radius", 32000, 6400, 1000000);
         warnGenerationIncompatibility = builder.defineBool("warn_generation_incompatibility", "Whether to warn users when a server starts if an incompatible generation mod is detected.", "warn_generation_incompatibility", true);
         builder.pop();
         builder.push("mob-spawning");

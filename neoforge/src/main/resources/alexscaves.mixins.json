@@ -6,6 +6,7 @@
   "refmap": "alexscaves.refmap.json",
   "mixins": [
     "LivingEntityCitadelDataMixin",
+    "LocateCommandMixin",
     "NoiseGeneratorSettingsMixin",
     "AbstractArrowMixin",
     "AbstractMinecartMixin",
