@@ -148,6 +148,15 @@ public class NuclearFurnaceComponentBlock extends Block implements WorldlyContai
         return true;
     }
 
+    // Assembling the 2x2x2 takes nine separate writes and every intermediate state is illegal: NuclearFurnaceBlock's
+    // canSurvive wants all seven neighbours already active, and this block's canSurvive wants the furnace already
+    // present. Writing with UPDATE_NEIGHBORS runs a shape update against the half-built structure, updateShape turns
+    // the block to air, and Block#updateOrDestroy destroys it WITH drops - so the whole thing falls out as 8
+    // components. Forge masked this for player placement only, by capturing block snapshots across setPlacedBy and
+    // replaying them afterwards; vanilla, Fabric, and any path reaching BlockItem#place without useOn get no such
+    // deferral. Suppress the shape updates during the build and emit them once the structure is complete.
+    private static final int MULTIBLOCK_BUILD_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
     public static void activateNeighbors(LevelAccessor levelAccessor, BlockPos cornerPos, boolean active) {
         BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
         for (int x = 0; x <= 1; x++) {
@@ -156,19 +165,39 @@ public class NuclearFurnaceComponentBlock extends Block implements WorldlyContai
                     mutableBlockPos.set(cornerPos.getX() + x, cornerPos.getY() + y, cornerPos.getZ() + z);
                     BlockState state = levelAccessor.getBlockState(mutableBlockPos);
                     if (state.is(ACBlockRegistry.NUCLEAR_FURNACE_COMPONENT.get())) {
-                        levelAccessor.setBlock(mutableBlockPos, ACBlockRegistry.NUCLEAR_FURNACE_COMPONENT.get().defaultBlockState().setValue(ACTIVE, active), 3);
+                        levelAccessor.setBlock(mutableBlockPos, ACBlockRegistry.NUCLEAR_FURNACE_COMPONENT.get().defaultBlockState().setValue(ACTIVE, active), MULTIBLOCK_BUILD_FLAGS);
                     }
                 }
             }
         }
     }
 
+    // Emit the updates the build pass suppressed, now that the structure is whole. All eight members, not just the
+    // corner: a component's collision shape changes when it goes active, and blocks outside the multiblock need to
+    // see that.
+    private static void updateFurnaceStructure(LevelAccessor levelAccessor, BlockPos cornerPos) {
+        BlockPos.MutableBlockPos mutableBlockPos = new BlockPos.MutableBlockPos();
+        for (int x = 0; x <= 1; x++) {
+            for (int y = 0; y <= 1; y++) {
+                for (int z = 0; z <= 1; z++) {
+                    mutableBlockPos.set(cornerPos.getX() + x, cornerPos.getY() + y, cornerPos.getZ() + z);
+                    BlockPos pos = mutableBlockPos.immutable();
+                    BlockState blockState = levelAccessor.getBlockState(pos);
+                    blockState.updateNeighbourShapes(levelAccessor, pos, Block.UPDATE_CLIENTS);
+                    levelAccessor.updateNeighborsAt(pos, blockState.getBlock());
+                }
+            }
+        }
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos blockPos, BlockState state, @Nullable LivingEntity living, ItemStack itemStack) {
         BlockPos corner = getCornerForFurnace(level, blockPos, false);
         if (corner != null && isCornerForFurnace(level, corner, true, false)) {
             Direction facing = living == null ? Direction.NORTH : living.getDirection().getOpposite();
-            level.setBlockAndUpdate(corner, ACBlockRegistry.NUCLEAR_FURNACE.get().defaultBlockState().setValue(NuclearFurnaceBlock.FACING, facing));
+            level.setBlock(corner, ACBlockRegistry.NUCLEAR_FURNACE.get().defaultBlockState().setValue(NuclearFurnaceBlock.FACING, facing), MULTIBLOCK_BUILD_FLAGS);
             activateNeighbors(level, corner, true);
+            updateFurnaceStructure(level, corner);
         }
     }
 
