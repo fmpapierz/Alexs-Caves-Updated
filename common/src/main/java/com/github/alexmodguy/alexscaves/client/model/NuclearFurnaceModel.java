@@ -49,7 +49,7 @@ public class NuclearFurnaceModel extends AdvancedEntityModel<EntityRenderState> 
         return ImmutableList.of(root, main, waste);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float rot, float criticality, float ageInTicks, float waste, float unused){
         this.resetToDefaultPose();
         this.main.rotateAngleY = (float) Math.toRadians(rot);

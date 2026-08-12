@@ -40,7 +40,7 @@ public class CandyCaneHookModel extends AdvancedEntityModel<EntityRenderState> {
         this.updateDefaultPose();
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(CandyCaneHookEntity entity, float splashProgress, float conversionProgress, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

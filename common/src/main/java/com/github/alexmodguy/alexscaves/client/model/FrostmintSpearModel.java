@@ -51,7 +51,7 @@ public class FrostmintSpearModel extends AdvancedEntityModel<EntityRenderState> 
         return ImmutableList.of(spear, cube_r1, cube_r2, cube_r3);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(FrostmintSpearEntity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

@@ -77,7 +77,7 @@ public class CaveBookModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(root);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float openAmount, float pageAngle, float pageUp, float bookRotateX, float bookRotateY) {
         this.resetToDefaultPose();
         float close = 1F - openAmount;

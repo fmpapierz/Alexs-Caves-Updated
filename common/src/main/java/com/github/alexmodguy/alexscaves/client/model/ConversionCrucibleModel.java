@@ -99,7 +99,7 @@ public class ConversionCrucibleModel extends AdvancedEntityModel<EntityRenderSta
         this.sauce.showModel = !hide;
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float splashProgress, float conversionProgress, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float f1 = (float)Math.sin(splashProgress * Math.PI * 3F + ageInTicks * 0.3F) * 0.15F + 0.85F;

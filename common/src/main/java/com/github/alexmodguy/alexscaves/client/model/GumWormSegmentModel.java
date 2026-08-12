@@ -52,7 +52,7 @@ public class GumWormSegmentModel extends AdvancedEntityModel<LivingEntityRenderS
         this.gum_back.showModel = back;
     }
 
-    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(GumWormSegmentEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float partialTicks = ageInTicks - entity.tickCount;

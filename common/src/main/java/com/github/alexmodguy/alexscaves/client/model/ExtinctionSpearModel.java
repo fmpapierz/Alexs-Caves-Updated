@@ -47,7 +47,7 @@ public class ExtinctionSpearModel extends AdvancedEntityModel<EntityRenderState>
         return ImmutableList.of(spear, spear2);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(ExtinctionSpearEntity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         if(entity.isWiggling()){

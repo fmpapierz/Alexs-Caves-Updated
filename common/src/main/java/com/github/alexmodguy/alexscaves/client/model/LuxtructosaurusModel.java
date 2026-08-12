@@ -92,7 +92,7 @@ public class LuxtructosaurusModel extends SauropodBaseModel {
 
     }
 
-    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass; calls SauropodBaseModel helper
+    // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.; calls SauropodBaseModel helper
     public void setupAnim(SauropodBaseEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         super.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         this.walk(jaw, 0.05F, 0.1F, true, 1F, -0.1F, ageInTicks, 1);

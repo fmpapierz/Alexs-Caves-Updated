@@ -26,7 +26,7 @@ public class QuarryGrinderModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(spinner);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float spin, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         spinner.rotateAngleX -= spin * 0.5F;

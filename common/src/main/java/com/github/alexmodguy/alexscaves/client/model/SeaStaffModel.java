@@ -77,7 +77,7 @@ public class SeaStaffModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(bone, cube_r1, cube_r2, cube_r3, cube_r4, sClaw, bClaw);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float limbSwing, float explode, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
 

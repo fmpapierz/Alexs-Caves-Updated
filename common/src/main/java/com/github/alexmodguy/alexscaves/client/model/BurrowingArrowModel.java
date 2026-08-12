@@ -70,7 +70,7 @@ public class BurrowingArrowModel extends AdvancedEntityModel<EntityRenderState> 
 		return ImmutableList.of(main);
 	}
 
-	// TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+	// Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
 	public void setupAnim(BurrowingArrowEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 		this.resetToDefaultPose();
 		float burrow = entity.getDiggingAmount(ageInTicks - entity.tickCount);

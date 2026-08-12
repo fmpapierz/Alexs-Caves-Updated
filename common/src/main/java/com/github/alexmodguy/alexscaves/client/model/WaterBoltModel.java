@@ -56,7 +56,7 @@ public class WaterBoltModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(bb_main);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(WaterBoltEntity waterBoltEntity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         float stretch = Math.min(20F, ageInTicks) / 20F;

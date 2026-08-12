@@ -27,7 +27,7 @@ public class ACBoatChestModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(chest);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float v, float v1, float v2, float v3, float v4) {
         this.resetToDefaultPose();
     }

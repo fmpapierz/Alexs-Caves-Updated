@@ -82,7 +82,7 @@ public class ThornwoodBoatModel extends ACBoatModel {
 
 
 
-    // TODO(26.2-render): wire into setupAnim(BoatRenderState) during the render pass; parent ACBoatModel still references Boat
+    // Animation bridge: setupAnim(BoatRenderState) reads the source entity off the render state and calls the legacy helper below.; parent ACBoatModel still references Boat
     public void setupAnim(Boat entity, float partialTicks, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         setupPaddleAnims(entity, paddle_left, paddle_right, partialTicks);

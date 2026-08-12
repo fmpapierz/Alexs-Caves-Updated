@@ -311,7 +311,7 @@ public class DeepOneKnightModel extends AdvancedEntityModel<LivingEntityRenderSt
     }
 
 
-    // TODO(26.2-render): wire into setupAnim(LivingEntityRenderState) during the render pass
+    // Animation bridge: setupAnim(LivingEntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     @Override
     public void setupAnim(net.minecraft.client.renderer.entity.state.LivingEntityRenderState state) {
         if (state instanceof com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource src && src.ac_getSourceEntity() instanceof DeepOneKnightEntity acEntity) {

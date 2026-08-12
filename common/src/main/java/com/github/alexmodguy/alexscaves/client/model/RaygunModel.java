@@ -85,7 +85,7 @@ public class RaygunModel extends AdvancedEntityModel<EntityRenderState> {
         this.updateDefaultPose();
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float useAmount, float ageInTicks, float unused, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
     }

@@ -92,7 +92,7 @@ public class ShotGumModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(shot_gum);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float shootProgress, float gumballsLeft, float crankAngle, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         gum_layer4.showModel = gumballsLeft > 0;

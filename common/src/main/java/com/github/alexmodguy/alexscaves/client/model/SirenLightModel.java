@@ -34,7 +34,7 @@ public class SirenLightModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(main);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float rotation, float f, float f1, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         this.siren.rotateAngleY += Math.toRadians(rotation);

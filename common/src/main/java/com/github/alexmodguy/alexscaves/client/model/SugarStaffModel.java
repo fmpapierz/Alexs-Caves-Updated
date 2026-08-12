@@ -41,7 +41,7 @@ public class SugarStaffModel extends AdvancedEntityModel<EntityRenderState> {
         return ImmutableList.of(staff, mint);
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.
     public void setupAnim(Entity entity, float unused1, float unused2, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         mint.bob(0.2F, 0.5F, false, ageInTicks, 1);

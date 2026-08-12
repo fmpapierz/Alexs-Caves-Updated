@@ -85,7 +85,7 @@ public class PewenBoatModel extends ACBoatModel {
         return water_mask;
     }
 
-    // TODO(26.2-render): wire into setupAnim(EntityRenderState) during the render pass; ACBoatModel.setupPaddleAnims is a helper
+    // Animation bridge: setupAnim(EntityRenderState) reads the source entity off the render state and calls the legacy helper below.; ACBoatModel.setupPaddleAnims is a helper
     public void setupAnim(Boat entity, float partialTicks, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.resetToDefaultPose();
         setupPaddleAnims(entity, paddle_left, paddle_right, partialTicks);
