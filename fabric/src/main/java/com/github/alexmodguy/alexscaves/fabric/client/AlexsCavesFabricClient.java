@@ -47,20 +47,28 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // AC's hologram draws into its own render target (see ACHologramTarget). Vanilla has no stencil path at
         // all -- no RenderTarget.useStencil, no 6-arg TextureTarget -- so main is always D32_FLOAT here and a
         // plain depth target matches it. NeoForge needs the stencil-aware ctor instead, hence the factory.
-        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.setFactory((name, width, height) ->
-                new com.mojang.blaze3d.pipeline.TextureTarget(name, width, height, true,
-                        com.mojang.blaze3d.GpuFormat.RGBA8_UNORM));
+        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.TargetFactory targetFactory =
+                (name, width, height) -> new com.mojang.blaze3d.pipeline.TextureTarget(name, width, height, true,
+                        com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.setFactory(targetFactory);
+        com.github.alexmodguy.alexscaves.client.render.ACPostTarget.setFactory(targetFactory);
         // Size/clear the target and take main's depth after the opaque pass, before the translucent pass the
         // hologram's render types draw in. NeoForge uses RenderLevelStageEvent.AfterOpaqueFeatures.
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.AFTER_SOLID_FEATURES.register(
-                context -> com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.beginFrame());
+                context -> {
+                    com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.beginFrame();
+                    com.github.alexmodguy.alexscaves.client.render.ACPostTarget.beginFrameAll();
+                });
         // Composite. NeoForge uses RenderLevelStageEvent.AfterLevel, which fires outside the frame graph;
         // Fabric has no post-frame-graph event, so END_MAIN is the closest available point. CAVEAT: under
         // Fabulous graphics the transparency chain has not yet flattened its targets into main at END_MAIN, so
         // the hologram may composite under translucent terrain there. Fast/Fancy are unaffected (no chain).
         // Fixing that properly needs a GameRenderer mixin around the doEntityOutline call site.
         net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(
-                context -> com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.composite());
+                context -> {
+                    com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.composite();
+                    com.github.alexmodguy.alexscaves.client.render.ACPostTarget.compositeAll();
+                });
 
         // Custom RenderPipelines onto ShaderManager's precompile list (NeoForge: RegisterRenderPipelinesEvent;
         // Fabric has no API, so the private RenderPipelines.register is access-widened). Client entrypoints run

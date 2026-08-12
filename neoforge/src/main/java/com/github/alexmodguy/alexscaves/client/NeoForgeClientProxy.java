@@ -77,10 +77,12 @@ public class NeoForgeClientProxy extends ClientProxy {
         // destination depth formats differ. So the hologram target has to be built to match main. The 6-arg
         // ctor and RenderTarget.useStencil are NeoForge patches and do not exist on Fabric, which is why this
         // is supplied per loader.
-        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.setFactory((name, width, height) ->
-                new com.mojang.blaze3d.pipeline.TextureTarget(name, width, height, true,
+        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.TargetFactory targetFactory =
+                (name, width, height) -> new com.mojang.blaze3d.pipeline.TextureTarget(name, width, height, true,
                         net.minecraft.client.Minecraft.getInstance().gameRenderer.mainRenderTarget().useStencil,
-                        com.mojang.blaze3d.GpuFormat.RGBA8_UNORM));
+                        com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+        com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.setFactory(targetFactory);
+        com.github.alexmodguy.alexscaves.client.render.ACPostTarget.setFactory(targetFactory);
         modEventBus.addListener(ClientLayerRegistry::addLayers);
         modEventBus.addListener(this::bakeModels);
         // Shared, loader-agnostic renderer registration + client-init side effects. NeoForge exposes the vanilla

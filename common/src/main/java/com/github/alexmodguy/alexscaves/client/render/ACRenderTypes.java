@@ -10,13 +10,20 @@ import net.minecraft.resources.Identifier;
 
 import java.util.function.Function;
 
-// TODO(26.2-render): The entire custom RenderType machinery (RenderStateShard / ShaderStateShard /
-// OutputStateShard / RenderType.CompositeState / RenderType.create(name, format, mode, ...)) was removed in
-// 26.2 in favor of the RenderPipeline + RenderSetup system (see net.minecraft.client.renderer.rendertype.RenderSetup
-// and com.mojang.blaze3d.pipeline.RenderPipeline). The mod's bespoke shaders (ferrouslime gel, hologram,
-// irradiated/blue-irradiated, bubbled, sepia, red-ghost, purple-witch) plus their post-effect output targets
-// must be rebuilt as RenderPipelines and registered through that new API. For COMPILE-FIRST every factory below
-// delegates to the closest stock RenderTypes.* equivalent so callers link; correct visuals are a later runtime pass.
+// Alex's Caves' custom render types.
+//
+// 26.2 removed the RenderStateShard / ShaderStateShard / OutputStateShard / CompositeState machinery these were
+// built from. A type is now RenderType.create(name, RenderSetup) over a RenderPipeline: the PIPELINE carries
+// everything baked at compile time (shader, defines, blend, depth, cull, vertex format, topology) and lives in
+// ACInternalShaders, while the SETUP carries what is bound per draw (textures, lightmap/overlay, output target,
+// layering, sort-on-upload, outline). Anything that differs only per texture is memoized, as vanilla does.
+//
+// Every factory below is a real port. The reference is the 1.21.1 source recovered from git (a4415fd1), not the
+// 1.20.1 tree -- this port descends from the 1.21.1 branch and several types differ between them.
+//
+// Two output targets are AC's own private buffers, for effects whose look is a POST pass over the silhouette
+// rather than the silhouette itself: HOLOGRAM_OUTPUT (see ACHologramTarget) and the irradiated / purple witch
+// pair (see ACPostTarget).
 public class ACRenderTypes {
 
     /**
@@ -132,24 +139,58 @@ public class ACRenderTypes {
         return SUBMARINE_LIGHTS;
     }
 
+    /** Both AC post targets, wired the same way HOLOGRAM_OUTPUT is: markUsed() arms the composite. */
+    private static final OutputTarget IRRADIATED_OUTPUT = new OutputTarget("alexscaves:irradiated_target", () -> {
+        ACPostTarget.IRRADIATED.markUsed();
+        return ACPostTarget.IRRADIATED.supplier().get();
+    });
+
+    private static final OutputTarget PURPLE_WITCH_OUTPUT = new OutputTarget("alexscaves:purple_witch_target", () -> {
+        ACPostTarget.PURPLE_WITCH.markUsed();
+        return ACPostTarget.PURPLE_WITCH.supplier().get();
+    });
+
+    private static final Function<Identifier, RenderType> GEL = Util.memoize(texture ->
+            RenderType.create("ferrouslime_gel", RenderSetup.builder(ACInternalShaders.FERROUSLIME_GEL)
+                    .withTexture("Sampler0", texture)
+                    .useLightmap().useOverlay().sortOnUpload()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
+
     public static RenderType getGel(Identifier locationIn) {
-        // TODO(26.2-render): custom ferrouslime_gel shader.
-        return RenderTypes.entityTranslucent(locationIn);
+        return GEL.apply(locationIn);
     }
 
-    public static RenderType getRadiationGlow(Identifier locationIn) {
-        // TODO(26.2-render): custom radiation_glow (irradiated shader + IRRADIATED_OUTPUT post target).
-        return RenderTypes.entityTranslucentEmissive(locationIn);
-    }
-
-    public static RenderType getBlueRadiationGlow(Identifier locationIn) {
-        // TODO(26.2-render): custom blue_radiation_glow (blue-irradiated shader + IRRADIATED_OUTPUT post target).
-        return RenderTypes.entityTranslucentEmissive(locationIn);
-    }
+    private static final Function<Identifier, RenderType> GEL_TRIANGLES = Util.memoize(texture ->
+            RenderType.create("ferrouslime_gel_triangles", RenderSetup.builder(ACInternalShaders.FERROUSLIME_GEL_TRIANGLES)
+                    .withTexture("Sampler0", texture)
+                    .useLightmap().useOverlay()
+                    .createRenderSetup()));
 
     public static RenderType getGelTriangles(Identifier locationIn) {
-        // TODO(26.2-render): custom ferrouslime_gel TRIANGLES topology (stock factory is QUADS).
-        return RenderTypes.entityTranslucent(locationIn);
+        return GEL_TRIANGLES.apply(locationIn);
+    }
+
+    private static final Function<Identifier, RenderType> RADIATION_GLOW = Util.memoize(texture ->
+            RenderType.create("radiation_glow", RenderSetup.builder(ACInternalShaders.IRRADIATED)
+                    .withTexture("Sampler0", texture).setOutputTarget(IRRADIATED_OUTPUT)
+                    .useLightmap().sortOnUpload()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
+
+    public static RenderType getRadiationGlow(Identifier locationIn) {
+        return RADIATION_GLOW.apply(locationIn);
+    }
+
+    private static final Function<Identifier, RenderType> BLUE_RADIATION_GLOW = Util.memoize(texture ->
+            RenderType.create("blue_radiation_glow", RenderSetup.builder(ACInternalShaders.BLUE_IRRADIATED)
+                    .withTexture("Sampler0", texture).setOutputTarget(IRRADIATED_OUTPUT)
+                    .useLightmap().sortOnUpload()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
+
+    public static RenderType getBlueRadiationGlow(Identifier locationIn) {
+        return BLUE_RADIATION_GLOW.apply(locationIn);
     }
 
     private static final RenderType SUBMARINE_MASK = RenderType.create("submarine_mask",
@@ -202,34 +243,82 @@ public class ACRenderTypes {
         return RenderTypes.text(locationIn);
     }
 
+    private static final Function<Identifier, RenderType> BOOK_WIDGET_SEPIA = Util.memoize(texture ->
+            RenderType.create("book_widget", RenderSetup.builder(ACInternalShaders.SEPIA)
+                    .withTexture("Sampler0", texture)
+                    .useLightmap().useOverlay()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
+
+    /** Outside the book this was always plain entity translucent, as pre-26.2. */
     public static RenderType getBookWidget(Identifier locationIn, boolean sepia) {
-        // TODO(26.2-render): sepia branch used custom sepia shader; both now fall back to translucent.
-        return RenderTypes.entityTranslucent(locationIn);
+        return sepia ? BOOK_WIDGET_SEPIA.apply(locationIn) : RenderTypes.entityTranslucent(locationIn);
     }
+
+    private static final Function<Identifier, RenderType> BUBBLED_CULL = Util.memoize(texture ->
+            RenderType.create("bubbled_cull", RenderSetup.builder(ACInternalShaders.BUBBLED_CULL)
+                    .withTexture("Sampler0", texture).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .useLightmap().useOverlay().sortOnUpload()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
 
     public static RenderType getBubbledCull(Identifier locationIn) {
-        // TODO(26.2-render): custom bubbled_cull shader (item-entity target).
-        return RenderTypes.entityTranslucent(locationIn);
+        return BUBBLED_CULL.apply(locationIn);
     }
+
+    private static final Function<Identifier, RenderType> BUBBLED_NO_CULL = Util.memoize(texture ->
+            RenderType.create("bubbled_no_cull", RenderSetup.builder(ACInternalShaders.BUBBLED_NO_CULL)
+                    .withTexture("Sampler0", texture).setOutputTarget(OutputTarget.ITEM_ENTITY_TARGET)
+                    .useLightmap().useOverlay()
+                    .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
+                    .createRenderSetup()));
 
     public static RenderType getBubbledNoCull(Identifier locationIn) {
-        // TODO(26.2-render): custom bubbled_no_cull shader (item-entity target, no cull).
-        return RenderTypes.entityTranslucent(locationIn);
+        return BUBBLED_NO_CULL.apply(locationIn);
     }
+
+    /**
+     * The raygun ray and the tremorzilla beam are the energy swirl again, but with a choice of output: into the
+     * irradiated buffer when the radiation glow is on (so the beam grows an aura), or straight to the item-entity
+     * target when it is off. Neither has a live caller yet -- RaygunRenderHelper and TremorzillaRenderer#renderBeam
+     * are both still TODO(26.2-render) -- so this is the type they will need, not a path anything walks today.
+     */
+    private static final Function<Identifier, RenderType> RAYGUN_RAY = Util.memoize(texture ->
+            energySwirlBeam("raygun_ray", ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT_TRIANGLES, texture, false));
+
+    private static final Function<Identifier, RenderType> RAYGUN_RAY_IRRADIATED = Util.memoize(texture ->
+            energySwirlBeam("raygun_ray", ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT_TRIANGLES, texture, true));
 
     public static RenderType getRaygunRay(Identifier locationIn, boolean irradiated) {
-        // TODO(26.2-render): custom raygun_ray (energy-swirl TRIANGLES, optional IRRADIATED_OUTPUT).
-        return RenderTypes.energySwirl(locationIn, 0.0F, 0.0F);
+        return (irradiated ? RAYGUN_RAY_IRRADIATED : RAYGUN_RAY).apply(locationIn);
     }
+
+    private static final Function<Identifier, RenderType> TREMORZILLA_BEAM = Util.memoize(texture ->
+            energySwirlBeam("tremorzilla_beam", ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT, texture, false));
+
+    private static final Function<Identifier, RenderType> TREMORZILLA_BEAM_IRRADIATED = Util.memoize(texture ->
+            energySwirlBeam("tremorzilla_beam", ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT, texture, true));
 
     public static RenderType getTremorzillaBeam(Identifier locationIn, boolean irradiated) {
-        // TODO(26.2-render): custom tremorzilla_beam (energy-swirl, optional IRRADIATED_OUTPUT).
-        return RenderTypes.energySwirl(locationIn, 0.0F, 0.0F);
+        return (irradiated ? TREMORZILLA_BEAM_IRRADIATED : TREMORZILLA_BEAM).apply(locationIn);
     }
 
+    private static RenderType energySwirlBeam(String name, com.mojang.blaze3d.pipeline.RenderPipeline pipeline,
+                                              Identifier texture, boolean irradiated) {
+        return RenderType.create(name, RenderSetup.builder(pipeline)
+                .withTexture("Sampler0", texture)
+                .setOutputTarget(irradiated ? IRRADIATED_OUTPUT : OutputTarget.ITEM_ENTITY_TARGET)
+                .useLightmap().sortOnUpload()
+                .createRenderSetup());
+    }
+
+    private static final Function<Identifier, RenderType> PURPLE_WITCH = Util.memoize(texture ->
+            RenderType.create("purple_witch", RenderSetup.builder(ACInternalShaders.PURPLE_WITCH)
+                    .withTexture("Sampler0", texture).setOutputTarget(PURPLE_WITCH_OUTPUT)
+                    .sortOnUpload().createRenderSetup()));
+
     public static RenderType getPurpleWitch(Identifier locationIn) {
-        // TODO(26.2-render): custom purple_witch (purple-witch shader + PURPLE_WITCH_OUTPUT post target).
-        return RenderTypes.entityTranslucent(locationIn);
+        return PURPLE_WITCH.apply(locationIn);
     }
 
     public static RenderType getWatcherAppearance(Identifier locationIn) {

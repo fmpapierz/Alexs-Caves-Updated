@@ -38,6 +38,8 @@ public class ClientEvents {
     @SubscribeEvent
     public void hologramTargetBeginFrame(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures event) {
         com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.beginFrame();
+        // Same moment, same reasons, for the radiation glow's and purple witch's buffers (see ACPostTarget).
+        com.github.alexmodguy.alexscaves.client.render.ACPostTarget.beginFrameAll();
     }
 
     // Composite AFTER the whole level render, which is where vanilla blits its own entity-outline target from
@@ -46,6 +48,7 @@ public class ClientEvents {
     @SubscribeEvent
     public void hologramTargetComposite(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterLevel event) {
         com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.composite();
+        com.github.alexmodguy.alexscaves.client.render.ACPostTarget.compositeAll();
     }
 
     // TODO(26.2-render): RenderLivingEvent in 26.2 no longer exposes the LivingEntity

@@ -15,12 +15,24 @@ import net.minecraft.resources.Identifier;
 import javax.annotation.Nullable;
 import java.util.List;
 
-// TODO(26.2-render): net.minecraft.client.renderer.ShaderInstance was removed in 26.2. Custom mod shaders are now
-// RenderPipelines (com.mojang.blaze3d.pipeline.RenderPipeline). The hologram pair below is the first ported pipeline;
-// the remaining fields are still Object stubs awaiting their own port. Ported pipelines are eager static finals
-// (a pipeline is an immutable description; compilation happens in ShaderManager / lazily on first draw), registered
-// for precompilation on NeoForge via RegisterRenderPipelinesEvent and on Fabric via the access-widened
-// RenderPipelines.register, both iterating getPipelines().
+// Every custom render pipeline Alex's Caves draws with.
+//
+// 26.2 removed net.minecraft.client.renderer.ShaderInstance and the whole RenderStateShard machinery the pre-26.2
+// types were built from; a mod shader is now a com.mojang.blaze3d.pipeline.RenderPipeline paired with a
+// RenderSetup (see ACRenderTypes). Pipelines are eager static finals -- a pipeline is an immutable description,
+// and compilation happens in ShaderManager, lazily on first draw -- and every one of them is listed in
+// getPipelines(), which NeoForge registers via RegisterRenderPipelinesEvent and Fabric via the access-widened
+// RenderPipelines.register. That registration only adds them to the precompile list, which is the point: a broken
+// shader then fails at resource load rather than mid-frame.
+//
+// Three things bite repeatedly when porting one of these:
+//   * REVERSED-Z. Depth compares are GREATER_THAN_OR_EQUAL; a carried-over LEQUAL fails every fragment and the
+//     draw vanishes while still compiling.
+//   * ADDITIVE vs TRANSLUCENT. Geometry whose vertices already fade to alpha 0 wants additive; geometry whose
+//     alpha is an opacity wants translucent. Getting this backwards is silent and was the single most common
+//     defect in the stand-ins these replaced.
+//   * vanilla's pipeline SNIPPETS (MATRICES_FOG_SNIPPET, ENTITY_SNIPPET, ...) are private on the real classpath
+//     whatever the decompiled reference shows, so the bind group layouts they contribute are spelled out here.
 public class ACInternalShaders {
 
     // Both hologram pipelines bake the old shaders/program/hologram.fsh post pass into the geometry's own
@@ -362,82 +374,187 @@ public class ACInternalShaders {
             .withDepthStencilState(DepthStencilState.DEFAULT)
             .build();
 
+    // ------------------------------------------------------------------------------------------------------
+    // AC's own GLSL. Everything above reuses a vanilla shader; these six do not.
+    // ------------------------------------------------------------------------------------------------------
+
+    /**
+     * Ferrouslime's gel, and the same thing as TRIANGLES for its procedural blob geometry.
+     *
+     * <p>Only the VERTEX stage is AC's: {@code core/gel.vsh} crawls each vertex along a sine of its own position
+     * and is otherwise vanilla's {@code core/entity.vsh} for this exact define set, so the fragment stage is
+     * vanilla's {@code core/entity.fsh} unchanged. Pairing a mod vertex shader with a vanilla fragment shader is
+     * legal and vanilla does it too (HOLOGRAM_BLIT), but it does mean the two must agree about the defines --
+     * hence no PER_FACE_LIGHTING, no EMISSIVE and no NO_OVERLAY here, matching what core/gel.vsh emits.
+     */
+    public static final RenderPipeline FERROUSLIME_GEL = wobblingEntity("ferrouslime_gel", "core/gel", PrimitiveTopology.QUADS);
+
+    /** {@link #FERROUSLIME_GEL} as TRIANGLES: the pre-26.2 ferrouslime_gel_triangles type. */
+    public static final RenderPipeline FERROUSLIME_GEL_TRIANGLES = wobblingEntity("ferrouslime_gel_triangles", "core/gel", PrimitiveTopology.TRIANGLES);
+
+    /**
+     * The bubbled types, for the water bolt and things seen through disturbed water. Same construction as
+     * {@link #FERROUSLIME_GEL} with a different wobble; cull is the only difference between the two variants,
+     * and depth write is off (the pre-26.2 types set COLOR_WRITE, i.e. colour but not depth).
+     */
+    public static final RenderPipeline BUBBLED_CULL = bubbled("bubbled_cull", true);
+
+    /** {@link #BUBBLED_CULL} with back faces kept. */
+    public static final RenderPipeline BUBBLED_NO_CULL = bubbled("bubbled_no_cull", false);
+
+    private static RenderPipeline wobblingEntity(String name, String vertexShader, PrimitiveTopology topology) {
+        return wobblingEntity(name, vertexShader, topology, true, true);
+    }
+
+    private static RenderPipeline bubbled(String name, boolean cull) {
+        return wobblingEntity(name, "core/bubbled", PrimitiveTopology.QUADS, cull, false);
+    }
+
+    private static RenderPipeline wobblingEntity(String name, String vertexShader, PrimitiveTopology topology,
+                                                 boolean cull, boolean writeDepth) {
+        return RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/" + name))
+                .withVertexShader(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, vertexShader))
+                .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+                .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+                .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER2)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+                .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withCull(cull)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(topology)
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, writeDepth))
+                .build();
+    }
+
+    /**
+     * The cave book's sepia print. Both stages are AC's, but neither is exotic: {@code core/unlit_tint.vsh}
+     * strips lighting and {@code core/sepia.fsh} applies a colour matrix.
+     */
+    public static final RenderPipeline SEPIA = unlitTint("sepia", "core/sepia", BlendFunction.TRANSLUCENT, null);
+
+    /**
+     * The radiation glow, and its blue variant, which differ only by a shader define.
+     *
+     * <p>These draw into AC's private irradiated buffer rather than straight to the screen -- see
+     * {@link ACPostTarget} -- because the effect is the BLUR of the silhouette, not the silhouette. Drawn to main
+     * they would be flat green cut-outs of the mob.
+     */
+    public static final RenderPipeline IRRADIATED = unlitTint("irradiated", "core/irradiated", BlendFunction.TRANSLUCENT, null);
+
+    /** {@link #IRRADIATED} in cyan; one define apart. */
+    public static final RenderPipeline BLUE_IRRADIATED = unlitTint("blue_irradiated", "core/irradiated", BlendFunction.TRANSLUCENT, "BLUE_IRRADIATED");
+
+    /**
+     * Licowitch's possession halo. Additive (the pre-26.2 type set LIGHTNING_TRANSPARENCY, SRC_ALPHA/ONE), into
+     * AC's private purple-witch buffer.
+     *
+     * <p>The vertex format is ENTITY, not the POSITION_COLOR_TEX_LIGHTMAP the 1.21.1 type declared. That
+     * declaration did not match what either caller actually writes -- LicowitchRenderer goes through submitModel
+     * and SugarStaffHexRenderer emits position/colour/uv/overlay/light/normal, both entity-format -- and 26.2
+     * builds the vertex buffer from the pipeline's declared format, so the mismatch is no longer survivable.
+     */
+    public static final RenderPipeline PURPLE_WITCH = unlitTint("purple_witch", "core/purple_witch", BlendFunction.LIGHTNING, null);
+
+    private static RenderPipeline unlitTint(String name, String fragmentShader, BlendFunction blend, @Nullable String define) {
+        RenderPipeline.Builder builder = RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/" + name))
+                .withVertexShader(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "core/unlit_tint"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, fragmentShader))
+                .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+                .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+                .withBindGroupLayout(BindGroupLayouts.FOG)
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                .withColorTargetState(new ColorTargetState(blend))
+                .withCull(false)
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+                .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                .withDepthStencilState(DepthStencilState.DEFAULT);
+        if (define != null) {
+            builder.withShaderDefine(define);
+        }
+        return builder.build();
+    }
+
+    /**
+     * Adds a finished {@link ACPostTarget} buffer over the scene. Identical to {@link #HOLOGRAM_BLIT} -- see there
+     * for why the composite is additive and why it deliberately carries no depth state at all -- but kept
+     * separate so the two have distinct pipeline identities.
+     */
+    public static final RenderPipeline POST_TARGET_BLIT = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/post_target_blit"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/blit_screen"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+            .withColorTargetState(new ColorTargetState(java.util.Optional.of(BlendFunction.ADDITIVE),
+                    GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build();
+
+    /**
+     * The separable blur AC's post chains run over their own buffers, one pipeline per axis per radius.
+     *
+     * <p>Vanilla's own {@code post/box_blur} is unusable from a mod: it takes its axis and radius from a
+     * BlurConfig UBO and its texture size from a SamplerInfo UBO, and neither has a BindGroupLayout constant to
+     * bind against -- only vanilla's PostChain fills them in. {@code post/ac_blur.fsh} is that shader with both
+     * blocks replaced by compile-time defines and a {@code textureSize()}, which is what makes these four
+     * fixed-configuration pipelines necessary. Radius 32 is the irradiated chain's, 12 the purple witch's.
+     */
+    public static final RenderPipeline BLUR_32_HORIZONTAL = blur("blur_32_horizontal", 32.0F, false);
+
+    public static final RenderPipeline BLUR_32_VERTICAL = blur("blur_32_vertical", 32.0F, true);
+
+    public static final RenderPipeline BLUR_12_HORIZONTAL = blur("blur_12_horizontal", 12.0F, false);
+
+    public static final RenderPipeline BLUR_12_VERTICAL = blur("blur_12_vertical", 12.0F, true);
+
+    private static RenderPipeline blur(String name, float radius, boolean vertical) {
+        RenderPipeline.Builder builder = RenderPipeline.builder()
+                .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/" + name))
+                .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+                .withFragmentShader(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "post/ac_blur"))
+                .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+                .withShaderDefine("BLUR_RADIUS", radius)
+                .withColorTargetState(new ColorTargetState(java.util.Optional.empty(),
+                        GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+                .withPrimitiveTopology(PrimitiveTopology.TRIANGLES);
+        if (vertical) {
+            builder.withShaderDefine("BLUR_VERTICAL");
+        }
+        return builder.build();
+    }
+
+    /**
+     * The irradiated chain's final wobble, which is what makes the aura shimmer instead of sitting still.
+     * {@code post/bumpy.fsh} needs GLOBALS for GameTime.
+     */
+    public static final RenderPipeline POST_TARGET_BUMPY = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/post_target_bumpy"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/screenquad"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "post/bumpy"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.IN_SAMPLER)
+            .withColorTargetState(new ColorTargetState(java.util.Optional.empty(),
+                    GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build();
+
     /** Every ported AC pipeline, for loader-specific registration (registration only adds them to the
      * precompile list so a broken shader fails loudly at resource load instead of mid-frame). */
     public static List<RenderPipeline> getPipelines() {
         return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST,
                 ADDITIVE_LIGHT_QUADS, TRANSLUCENT_LIGHT_QUADS, EYES_ALPHA,
                 ENERGY_SWIRL_TRANSLUCENT, ENERGY_SWIRL_TRANSLUCENT_TRIANGLES,
-                ENTITY_TRANSLUCENT_UNLIT, SUBMARINE_MASK);
-    }
-
-    @Nullable
-    private static Object renderTypeFerrouslimeGelShader;
-    @Nullable
-    private static Object renderTypeIrradiatedShader;
-    @Nullable
-    private static Object renderTypeBlueIrradiatedShader;
-    @Nullable
-    private static Object renderTypeBubbledShader;
-    @Nullable
-    private static Object renderTypeSepiaShader;
-    @Nullable
-    private static Object renderTypeSepiaOutlineShader;
-    @Nullable
-    private static Object renderTypePurpleWitchShader;
-
-    @Nullable
-    public static Object getRenderTypeFerrouslimeGelShader() {
-        return renderTypeFerrouslimeGelShader;
-    }
-
-    public static void setRenderTypeFerrouslimeGelShader(Object instance) {
-        renderTypeFerrouslimeGelShader = instance;
-    }
-
-    @Nullable
-    public static Object getRenderTypeIrradiatedShader() {
-        return renderTypeIrradiatedShader;
-    }
-
-    public static void setRenderTypeIrradiatedShader(Object instance) {
-        renderTypeIrradiatedShader = instance;
-    }
-
-    @Nullable
-    public static Object getRenderTypeBlueIrradiatedShader() {
-        return renderTypeBlueIrradiatedShader;
-    }
-
-    public static void setRenderTypeBlueIrradiatedShader(Object instance) {
-        renderTypeBlueIrradiatedShader = instance;
-    }
-
-    @Nullable
-    public static Object getRenderTypeBubbledShader() {
-        return renderTypeBubbledShader;
-    }
-
-    public static void setRenderTypeBubbledShader(Object instance) {
-        renderTypeBubbledShader = instance;
-    }
-
-    @Nullable
-    public static Object getRenderTypeSepiaShader() {
-        return renderTypeSepiaShader;
-    }
-
-    public static void setRenderTypeSepiaShader(Object instance) {
-        renderTypeSepiaShader = instance;
-    }
-
-    @Nullable
-    public static Object getRenderTypePurpleWitchShader() {
-        return renderTypePurpleWitchShader;
-    }
-
-    public static void setRenderTypePurpleWitchShader(Object instance) {
-        renderTypePurpleWitchShader = instance;
+                ENTITY_TRANSLUCENT_UNLIT, SUBMARINE_MASK,
+                FERROUSLIME_GEL, FERROUSLIME_GEL_TRIANGLES, BUBBLED_CULL, BUBBLED_NO_CULL,
+                SEPIA, IRRADIATED, BLUE_IRRADIATED, PURPLE_WITCH,
+                POST_TARGET_BLIT, POST_TARGET_BUMPY,
+                BLUR_32_HORIZONTAL, BLUR_32_VERTICAL, BLUR_12_HORIZONTAL, BLUR_12_VERTICAL);
     }
 
 }
