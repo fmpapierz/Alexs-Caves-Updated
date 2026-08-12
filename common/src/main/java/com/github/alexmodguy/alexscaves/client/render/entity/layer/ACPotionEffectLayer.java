@@ -68,6 +68,13 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
         LivingEntity living = ACEntityRenderHelper.source(state, LivingEntity.class);
+        com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("potionLayer/submit",
+                "entity=" + (living == null ? "NULL-SOURCE" : living.getType().toString())
+                        + " irradiated=" + (living != null && living.hasEffect(ACEffectRegistry.IRRADIATED))
+                        + " bubbled=" + (living != null && living.hasEffect(ACEffectRegistry.BUBBLED))
+                        + " darkness=" + (living != null && living.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE))
+                        + " sugarRush=" + (living != null && living.hasEffect(ACEffectRegistry.SUGAR_RUSH))
+                        + " glowCfg=" + AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get());
         if (living == null) {
             return;
         }
@@ -105,6 +112,8 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
         if (living.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get() && living.isAlive()) {
             poseStack.pushPose();
             float alpha = DarknessIncarnateEffect.getIntensity(living, partialTicks, 25F);
+            com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("potionLayer/darkness",
+                    "intensity=" + alpha + " texture=" + parentTexture);
             ACNestedEntityRenderer.submitEntityModel(submitNodeCollector.order(1), poseStack, model, state,
                     RenderTypes.entityTranslucent(parentTexture), 0, overlay,
                     ColorUtil.packColor(0.0F, 0.0F, 0.0F, alpha), null, null);

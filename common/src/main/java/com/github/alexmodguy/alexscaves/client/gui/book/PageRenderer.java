@@ -52,6 +52,7 @@ public class PageRenderer {
     protected void renderPage(CaveBookScreen screen, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int mouseX, int mouseY, float partialTicks, boolean onFlippingPage) {
         int pgNumber = getDisplayPageNumber();
         Font font = Minecraft.getInstance().font;
+        com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("book/renderPage", "pg=" + pgNumber + " entry=" + (entry == null ? "NULL" : "ok") + " lines=" + (entry == null ? -1 : entry.getEntryText().size()) + " widgets=" + (entry == null ? -1 : entry.getWidgets().length));
 
         if(entry != null){
             if(pgNumber == 1 && !entry.getTranslatableTitle().isEmpty()){
