@@ -41,8 +41,7 @@ Working the transform chain through: a block item ends up a 0.25-block cube cent
 leaving about **42% of the cube below the surface**. 1.20.1 computes the same numbers. Flat items look right
 because `item/generated`'s `fixed` transform is scale 1 and the sprite is a 1-pixel slab centred on the origin.
 
-**Still to do:** confirm by eye against that 42% prediction. If it looks materially deeper, the reasoning above is
-wrong somewhere and it is worth re-opening.
+**CONFIRMED by eye 2026-08-11.** It looks right in game. Not a regression; do not "fix" the 1.02 offset.
 
 ### 3. Shader stand-ins — ALL 22 PORTED (`9769c7b1`, `409a859a`, `f1362c6f`)
 
@@ -85,25 +84,44 @@ That proves the GLSL is valid and the bind groups are right. It does **not** pro
 
 ### What still needs eyes
 
-**Highest risk first:**
+**CONFIRMED WORKING by eye 2026-08-11:**
 
-1. **The nuclear furnace glow, and everything else on `getEyesAlphaEnabled`.** It now uses an `EQUAL` depth test,
-   which is what pins a glow decal to the surface it belongs to (vanilla uses the same idiom for armour decals).
-   If the base and glow passes do not produce bit-identical depth, the glow **vanishes entirely** rather than
-   looking slightly off — and this type feeds ~15 call sites (raygun, galena gauntlet, resistor shield, submarine
-   buttons, a dozen mob glow layers), so a failure is global and obvious. One-line fix if so.
-2. Siren light + dye, **including white specifically** (the case that failed hardest).
-3. Abyssal altar against the 42% prediction above.
-4. The blend fixes: tesla bulb orb, siren light cones, crucible liquid/hexes/ghost item, and the beam shell
-   fading rather than cutting out.
-5. Live GLSL paths: Licowitch possession (purple witch), water bolt (bubbled), cave book (sepia).
-6. **Fabric**, for the submarine — its first-person hook is a NeoForge event on one side and a mixin on the other,
-   so it is genuinely two code paths. Not yet run this session.
+1. **The `EQUAL` depth test on `getEyesAlphaEnabled`** — the highest-risk change in the whole batch. It pins a glow
+   decal to the surface it belongs to (vanilla uses the same idiom for armour decals), but if the base and glow
+   passes did not produce bit-identical depth the glow would **vanish entirely** rather than look slightly off.
+   The nuclear furnace glow draws, so it holds — and that clears all ~15 call sites at once (raygun, galena
+   gauntlet, resistor shield, submarine buttons, a dozen mob glow layers).
+   Note the furnace glow is **not green** and is not supposed to be: it is five per-state textures
+   (`nuclear_furnace_*_glow.png`) whose colour is painted in, with nothing tinting them.
+2. Siren light + dye.
+3. Abyssal altar.
+4. The blend fixes: tesla bulb orb, siren light cones, crucible.
 
-**Built but untravelled**, because their renderers are still `TODO(26.2-render)` stubs — the types are correct but
-nothing draws with them yet: `getRadiationGlow` / `getBlueRadiationGlow` (`ACPotionEffectLayer`, `RaycatRenderer`),
-`getRaygunRay` (`RaygunRenderHelper`), `getTremorzillaBeam` (`TremorzillaRenderer#renderBeam`, still inside a
-block comment), `getGel` / `getGelTriangles` (`FerrouslimeRenderer`).
+**Still unverified:**
+
+- **Fabric, for the submarine.** The Fabric client boots and compiles all 21 pipelines clean (its registration path
+  is the access-widened `RenderPipelines.register`, not NeoForge's event, so that much is genuinely cross-checked),
+  but nobody has ridden a submarine on it. Its first-person hook is a NeoForge event on one side and a mixin on
+  the other — genuinely two code paths.
+- Ten of the twelve block entity renderers from `5bb4b375` (see the systemic checks below).
+
+**Built but untravelled** — the types are correct but nothing draws with them, because the callers are still
+`TODO(26.2-render)` stubs. Do not read "I could not see the effect" as "the render type is broken":
+
+| Type | Why nothing draws | How to actually reach it |
+|---|---|---|
+| `getRadiationGlow` / `getBlueRadiationGlow` | `ACPotionEffectLayer`, `RaycatRenderer` stubbed | — |
+| `getRaygunRay` | `RaygunRenderHelper` stubbed | — |
+| `getTremorzillaBeam` | `TremorzillaRenderer#renderBeam` still inside a block comment | — |
+| `getGel` / `getGelTriangles` | `FerrouslimeRenderer` stubbed | — |
+| `getBookWidget(sepia)` | called live from ~10 entity renderers, but ONLY when `sepia` is true, i.e. when drawn **inside the cave book** — and every draw in the book is stubbed (see below) | — |
+| `getPurpleWitch` | `LicowitchRenderer`'s use sits behind `float progress = 0.0F; if (progress > 0.0F)` — a stub for the TELEPORTING DOUBLE, not possession | **sugar staff hex** (`SugarStaffHexRenderer` calls it for real) |
+| `getBubbledNoCull` | reachable | **water bolt**, the projectile a Deep One Mage throws |
+
+**The cave book renders nothing at all, and this is not a sepia problem.** Opening it blurs the screen (that part
+works) and then draws nothing: the 3D book model in `CaveBookScreen`, all page text in `PageRenderer`, and all five
+widget types (recipe, entity, entity box, image, item) are stubs — about 18 `TODO(26.2-render)` markers between
+them. Restoring the book is its own body of work and is what unblocks sepia.
 
 Ten of the twelve block entity renderers ported in `5bb4b375` are also still unverified — only the nuclear furnace
 and hologram projector have been seen working. The systemic checks for those are unchanged:
