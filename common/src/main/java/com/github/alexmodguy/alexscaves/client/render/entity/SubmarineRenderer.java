@@ -206,6 +206,13 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         EntityRenderState state = dispatcher.extractEntity(entity, partialTicks);
         state.passengerOffset = null;
+        // EntityRenderDispatcher#submit draws three things around the renderer itself that the 1.21.1 composite
+        // never did, because that called renderSubmarine directly rather than going through the dispatcher.
+        // Left alone they would all land in the middle of the first-person view: the shadow blob (shadowRadius
+        // is 1.0F on this renderer) hanging in mid-air, the burning overlay, and the name tag.
+        state.shadowPieces.clear();
+        state.displayFireAnimation = false;
+        state.nameTag = null;
         compositePass = true;
         try {
             dispatcher.submit(state, camera, 0.0D, 0.0D, 0.0D, poseStack, submitNodeCollector);
