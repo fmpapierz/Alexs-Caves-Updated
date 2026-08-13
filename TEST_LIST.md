@@ -1,5 +1,92 @@
 # In-game test list
 
+---
+
+# QUICK PASS — exact commands, ~15 minutes
+
+Everything below is new in this session and has never been seen working. Run these first; the long list after is
+the full regression sweep.
+
+Setup once:
+
+```
+/gamerule doMobSpawning false
+/gamerule mobGriefing false
+/difficulty normal
+/time set midnight
+/gamemode creative
+```
+
+### 1. Two-of-a-kind (catches a whole class of bug at once)
+
+```
+/summon alexscaves:raycat ~2 ~ ~
+/summon alexscaves:raycat ~4 ~ ~ {Age:-24000}
+```
+**Expect:** one adult, one HALF-SIZE baby, side by side. If BOTH are baby-sized or both adult, the shared-model
+deferred-state bug is back — stop and report.
+
+### 2. Gummy bear — held item AND held mob (two different features)
+
+```
+/summon alexscaves:gummy_bear ~3 ~ ~
+/item replace entity @e[type=alexscaves:gummy_bear,limit=1] weapon.mainhand with minecraft:diamond_sword
+```
+**Expect:** the bear visibly holds a sword in its hand. That is `ACItemInHandLayer`.
+
+For the held MOB (a separate layer), let it grab something:
+```
+/summon minecraft:pig ~3 ~ ~
+```
+then wait for the bear to pick the pig up and eat it. **Expect:** the pig appears IN the bear's grip, drawn ONCE
+— if you can see a second copy of it standing on the ground, the double-draw suppression is broken.
+
+### 3. Cave book widgets (the part you saw blank)
+
+Open the cave book and page through until you hit pages with pictures, item icons, mob previews or recipe grids.
+**Expect:** all four widget types now draw, in sepia. Blank rectangles where a picture should be = still broken.
+
+### 4. Bubbled first person (brand new, never rendered in this port)
+
+```
+/effect give @s alexscaves:bubbled 60
+```
+**Expect:** a bubble skin over the whole screen plus an inner sheen that drifts as you look around. Then press
+**F5** — in third person you should also see the water-shell cube around your body.
+
+### 5. Nuclear bomb heat tint
+
+```
+/summon alexscaves:nuclear_bomb ~3 ~ ~
+```
+**Expect:** as it arms it visibly REDDENS and brightens. Static grey = the tint is not being applied.
+
+### 6. Magnetron (the heaviest renderer)
+
+```
+/summon alexscaves:magnetron ~5 ~ ~
+```
+**Expect:** a body assembled from floating blocks, with red and blue lightning arcing between its joints, and
+a pulsing red/blue glow. Walk around it — the shading should respond to the angle.
+
+### 7. Name tag + lead on a non-living entity
+
+```
+/summon alexscaves:submarine ~3 ~ ~ {CustomName:'"test"'}
+```
+**Expect:** the name renders above it. This is the `super.submit` fix.
+
+### 8. AI regressions (server-side, fixed but unverified)
+
+```
+/summon minecraft:villager ~5 ~ ~
+/summon alexscaves:tremorsaurus ~7 ~ ~
+```
+**Expect:** the tremorsaurus attacks the villager, and grabs it in its jaws. Same idea for the Forsaken
+(`/summon alexscaves:forsaken`) — it should PICK UP a mob, not just hit it.
+
+---
+
 Covers this session's work (entity renderers, baby models, the cave book) and everything from the previous
 sessions that has never been confirmed by eye. Ordered so you can do it in one or two sittings.
 
