@@ -11,6 +11,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.resources.Identifier;
 
 public class NuclearBombRenderer extends EntityRenderer<NuclearBombEntity, EntityRenderState> {
@@ -42,20 +45,13 @@ public class NuclearBombRenderer extends EntityRenderer<NuclearBombEntity, Entit
         poseStack.pushPose();
         poseStack.scale(expandScale, expandScale - progress * 0.3F, expandScale);
         poseStack.translate(-0.5D, 0.0D, -0.5D);
-        // NOTE(26.2-render): the heat-up tint AND the full-bright light are LOST and cannot be expressed here.
-        // The 1.21.1 renderer walked the bomb's BakedModel quads itself, drawing them at a hard-coded light of
-        // 240 and multiplying each by (r = 1 - progress * 0.5, g = 1 + progress, b = 1 - progress, each clamped
-        // to 0..1), so the bomb visibly glowed red as it armed. 26.2 deleted BlockRenderDispatcher; a
-        // block-carrying entity renderer goes through SubmitNodeCollector#submitMovingBlock, which takes
-        // neither a tint nor a light: its only colour argument is the OUTLINE colour, and
-        // MovingBlockFeatureRenderer derives every quad's colour and light from the MovingBlockRenderState's
-        // own light engine at the entity's block position. The sibling path, submitBlockModel, does take a
-        // light but hard-codes its base tintColor to -1 inside SubmitNodeCollection, and its int[] tintLayers
-        // only reach quads carrying a tintIndex, which this model has none of. Restoring either means
-        // hand-rolling a ModelBlockRenderer + BlockQuadOutput draw inside submitCustomGeometry and rewriting
-        // each QuadInstance's per-vertex colour and light; that belongs in ACEntityRenderHelper.submitBlock,
-        // which is outside this file. The bomb draws untinted and world-lit until then.
-        ACEntityRenderHelper.submitBlock(submitNodeCollector, poseStack, ACBlockRegistry.NUCLEAR_BOMB.get().defaultBlockState(), entity, state.outlineColor);
+        // The heat-up tint: the bomb reddens as it arms, at full-bright, exactly as the 1.21.1 renderer did by
+        // walking the baked quads itself (r = 1 - progress*0.5, g = 1 + progress, b = 1 - progress, light 240).
+        ACEntityRenderHelper.submitBlockTinted(submitNodeCollector, poseStack,
+                ACBlockRegistry.NUCLEAR_BOMB.get().defaultBlockState(), entity,
+                ARGB.colorFromFloat(1.0F, Mth.clamp(1.0F - progress * 0.5F, 0.0F, 1.0F),
+                        Mth.clamp(1.0F + progress, 0.0F, 1.0F), Mth.clamp(1.0F - progress, 0.0F, 1.0F)),
+                LightCoordsUtil.FULL_BRIGHT);
         poseStack.popPose();
         poseStack.popPose();
     }

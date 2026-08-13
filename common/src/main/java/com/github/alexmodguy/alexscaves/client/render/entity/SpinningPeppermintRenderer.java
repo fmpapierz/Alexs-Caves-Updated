@@ -76,13 +76,18 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         ItemStackRenderState renderState = new ItemStackRenderState();
         this.itemModelResolver.updateForTopItem(renderState, entity.peppermintRenderStack, ItemDisplayContext.GROUND,
                 entity.level(), entity, entity.getId());
-        renderState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        // The 1.21.1 primary pass drew with the red overlay UNCONDITIONALLY -- that constant red flash is what
+        // makes a thrown peppermint read as hot, and the port had replaced it with NO_OVERLAY.
+        renderState.submit(poseStack, submitNodeCollector, state.lightCoords,
+                OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(true)), state.outlineColor);
 
-        // NOTE(26.2-render): the 1.21.1 original also drew a second full-red hurt-overlay pass of the same model
-        // through ACRenderTypes.getPurpleWitch(TextureAtlas.LOCATION_BLOCKS). That custom render type is still a
-        // stub in 26.2 and the ItemStackRenderState submit pipeline has no hook for an extra per-item render-type
-        // pass, so the red overlay tint is intentionally omitted until getPurpleWitch is wired up. The primary
-        // item model (above) now renders correctly.
+        // NOTE(26.2-render): the original then drew the SAME model a second time through
+        // ACRenderTypes.getPurpleWitch(TextureAtlas.LOCATION_BLOCKS) as an aura pass. getPurpleWitch is a real,
+        // working render type now (it is what the sugar staff hex draws with), so the blocker is no longer the
+        // type -- it is that ItemStackRenderState#submit draws with the ITEM's own render types and offers no
+        // hook to re-draw it with one of ours. Doing it means resolving the item model's quads and emitting them
+        // through submitCustomGeometry, the same shape as ACEntityRenderHelper.submitBlockTinted does for a
+        // block. Worth doing; not done here.
 
         poseStack.popPose();
     }

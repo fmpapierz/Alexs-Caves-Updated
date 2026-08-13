@@ -6,6 +6,7 @@ import com.github.alexmodguy.alexscaves.server.entity.item.ThrownWasteDrumEntity
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -53,18 +54,13 @@ public class ThrownWasteDrumEntityRenderer extends EntityRenderer<ThrownWasteDru
             poseStack.mulPose(Axis.ZP.rotationDegrees((float) (ageInTicks * 25)));
         }
         poseStack.translate(-0.5D, -0.5D, -0.5D);
-        // NOTE(26.2-render): the heat-up tint is LOST and cannot be expressed here. The 1.21.1 renderer walked
-        // the drum's BakedModel quads itself and multiplied each by (r = 1 - progress * 0.5, g = 1 + progress,
-        // b = 1 - progress, each clamped to 0..1), reddening the drum as it swelled. 26.2 deleted
-        // BlockRenderDispatcher; a block-carrying entity renderer goes through
-        // SubmitNodeCollector#submitMovingBlock, whose only colour argument is the OUTLINE colour --
-        // MovingBlockFeatureRenderer takes each quad's colour from the block lighter and never multiplies in a
-        // base tint. The sibling path, submitBlockModel, hard-codes its base tintColor to -1 inside
-        // SubmitNodeCollection and its int[] tintLayers only reach quads with a tintIndex, which this model has
-        // none of. Restoring the tint means hand-rolling a ModelBlockRenderer + BlockQuadOutput draw inside
-        // submitCustomGeometry and recolouring each QuadInstance vertex; that belongs in
-        // ACEntityRenderHelper.submitBlock, which is outside this file. The drum draws untinted until then.
-        ACEntityRenderHelper.submitBlock(submitNodeCollector, poseStack, ACBlockRegistry.WASTE_DRUM.get().defaultBlockState(), entity, state.outlineColor);
+        // The heat-up tint: the drum reddens as it swells, exactly as the 1.21.1 renderer did by walking the
+        // baked quads itself (r = 1 - progress*0.5, g = 1 + progress, b = 1 - progress).
+        ACEntityRenderHelper.submitBlockTinted(submitNodeCollector, poseStack,
+                ACBlockRegistry.WASTE_DRUM.get().defaultBlockState(), entity,
+                ARGB.colorFromFloat(1.0F, Mth.clamp(1.0F - progress * 0.5F, 0.0F, 1.0F),
+                        Mth.clamp(1.0F + progress, 0.0F, 1.0F), Mth.clamp(1.0F - progress, 0.0F, 1.0F)),
+                state.lightCoords);
         poseStack.popPose();
         poseStack.popPose();
     }
