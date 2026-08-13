@@ -81,7 +81,6 @@
     "client.LightTextureMixin",
     "client.LiquidBlockRendererMixin",
     "client.LocalPlayerMixin",
-    "client.MapRendererMapInstanceMixin",
     "client.MinecraftMixin",
     "client.HumanoidModelPoseArmMixin",
     "client.LivingEntityRendererSetupRotationsMixin",

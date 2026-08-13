@@ -33,7 +33,6 @@
     "LivingEntityRendererPotionLayerMixin",
     "LivingEntityRendererSetupRotationsMixin",
     "LocalPlayerMixin",
-    "MapRendererMapInstanceMixin",
     "MinecartSoundInstanceMixin",
     "MinecraftMixin",
     "OptionsMixin",

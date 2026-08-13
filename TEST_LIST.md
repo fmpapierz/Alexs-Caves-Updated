@@ -20,6 +20,12 @@ Setup once:
 /gamemode creative
 ```
 
+> **⚠️ Switch to `/gamemode survival` for anything that asks a mob to attack YOU.** A creative player is
+> invulnerable, `LivingEntity#canBeSeenAsEnemy` is false for an invulnerable entity, and every targeting goal
+> runs through `TargetingConditions`, so **no AC mob will ever target a creative player** — not by proximity and
+> not even after you hit it. This is vanilla behaviour, not an AC bug, and it is almost certainly why the three
+> "AI regressions" below looked broken. Creative is fine for everything else.
+
 ### 1. Two-of-a-kind (catches a whole class of bug at once)
 
 ```
@@ -32,17 +38,22 @@ deferred-state bug is back — stop and report.
 ### 2. Gummy bear — held item AND held mob (two different features)
 
 ```
-/summon alexscaves:gummy_bear ~3 ~ ~
+/summon alexscaves:gummy_bear ~3 ~ ~ {GummyColor:0}
 /item replace entity @e[type=alexscaves:gummy_bear,limit=1] weapon.mainhand with minecraft:diamond_sword
 ```
 **Expect:** the bear visibly holds a sword in its hand. That is `ACItemInHandLayer`.
 
-For the held MOB (a separate layer), let it grab something:
+For the held MOB, it has to be a **Sweetish Fish of the SAME gummy colour** — that is the only thing a gummy
+bear ever picks up. Its target list is exactly `HurtByTargetGoal`, same-colour Sweetish Fish, `ProtectBabiesGoal`
+and Husks, and only the Sweetish Fish branch of `GummyBearMeleeGoal` reaches `setHeldMobId`. A pig is never a
+target at all. `GummyColor` is the enum ordinal: 0 red, 1 green, 2 yellow, 3 blue, 4 pink — match them.
+
 ```
-/summon minecraft:pig ~3 ~ ~
+/summon alexscaves:sweetish_fish ~3 ~ ~ {GummyColor:0}
 ```
-then wait for the bear to pick the pig up and eat it. **Expect:** the pig appears IN the bear's grip, drawn ONCE
-— if you can see a second copy of it standing on the ground, the double-draw suppression is broken.
+**Expect:** the bear rears up, leaps (`ANIMATION_FISH`), and the fish appears IN its grip, drawn ONCE — if you
+can see a second copy of it flopping on the ground, the double-draw suppression is broken. For the plain attack
+animations (maul / swipe, no hold) use `/summon minecraft:husk` instead, or hit the bear in **survival**.
 
 ### 3. Cave book widgets (the part you saw blank)
 
@@ -79,14 +90,35 @@ a pulsing red/blue glow. Walk around it — the shading should respond to the an
 ```
 **Expect:** the name renders above it. This is the `super.submit` fix.
 
-### 8. AI regressions (server-side, fixed but unverified)
+### 8. Held mobs — the three that were reported as AI regressions
+
+None of these three is a regression. The AI is a faithful port of the 1.21.1 code; what was wrong was the test.
+`/gamemode survival` first.
+
+**Tremorsaurus.** It has never targeted villagers, in 1.21.1 either — its whole target list is
+`HurtByTargetGoal`, players (untamed, non-baby, within 8 blocks) and Grottoceratops / Subterranodon /
+Relicheirus. The jaws close (`ANIMATION_SHAKE_PREY`) only on a target under 2 blocks in its largest dimension,
+on a coin flip — or **always** on a flying target, which is the reliable way to see it:
 
 ```
-/summon minecraft:villager ~5 ~ ~
 /summon alexscaves:tremorsaurus ~7 ~ ~
+/summon alexscaves:subterranodon ~7 ~2 ~
 ```
-**Expect:** the tremorsaurus attacks the villager, and grabs it in its jaws. Same idea for the Forsaken
-(`/summon alexscaves:forsaken`) — it should PICK UP a mob, not just hit it.
+**Expect:** the tremorsaurus grabs the subterranodon and shakes it. Standing near it in survival works too, at
+about one bite in two.
+
+**Forsaken.** It picks up on 1 attack in 4, and only targets narrower than 2 blocks, so give it a moment:
+
+```
+/summon alexscaves:forsaken ~7 ~ ~
+/summon minecraft:zombie ~9 ~ ~
+```
+**Expect:** among its slashes, bites and ground smashes, a two-handed PICKUP that lifts the zombie off the
+ground. Watch it fight on **flat ground and then next to a one-block step** — the step is the actual fix under
+test here (`getStepHeight` was a NeoForge patch that bound to nothing, pinning it at 0.6, so it leapt instead of
+closing to melee).
+
+**Gummy bear.** See test 2 — a same-colour Sweetish Fish.
 
 ---
 
@@ -245,6 +277,9 @@ Run `:fabric:runClient`. The submarine's first-person hook is a NeoForge event o
 other, so it is genuinely two code paths and Fabric has never been ridden.
 - Ride a submarine: hull, damage overlay, buttons/sonar flash, floodlights, passengers, water mask (water must
   not draw through the cabin windows).
+- **Turn the floodlights ON in first person.** That is the new cabin composite: the hull must appear IN FRONT of
+  the water and fog rather than being tinted by them, and must not double-draw. With the lights off, or in third
+  person, it goes through the ordinary entity pass as before.
 - While there: open the cave book on Fabric too — its PiP renderer is registered by a *mixin* on Fabric and by
   an *event* on NeoForge, so that split needs both sides checked.
 
@@ -252,12 +287,18 @@ other, so it is genuinely two code paths and Fabric has never been ridden.
 
 ## Known gaps — expected to be missing, please do not report as bugs
 
+Everything the previous version of this table listed has since been done: the five page widgets, the fullscreen
+bubble overlay, the heat tint, the peppermint's hurt flash, the gummy bear's held item, and the submarine's
+first-person cabin. The parked-mixin list is down to `ItemFrameRendererMixin`. What is left:
+
 | Thing | Why |
 |---|---|
-| The five cave-book page widgets | Not ported this session (see D) |
-| First-person bubble overlay (fullscreen) | Needs a screen-space overlay pass 26.2 does not offer a mod hook for |
-| Submarine's first-person second pass | Same missing hook. The submarine itself now renders in first person, which it did not before |
-| Nuclear bomb / thrown waste drum heat-up tint | `submitMovingBlock` takes no tint |
-| Spinning peppermint hurt flash | Second full-red overlay pass has no equivalent |
-| Held item on a gummy bear | 26.2's `ItemInHandLayer` model bound is invariant and rejects every Citadel model |
-| The 18 markers in `mixin/client` | The parked hard mixins (camera, GameRenderer, LevelRenderer) — a separate body of work |
+| The four dynamic item tints — cave tablet, cave codex, gazing pearl, jelly bean — render untinted | 26.2 made item tints data-driven. Each needs an `ItemTintSource` with a MapCodec plus a `tints` entry in its `items/*.json`. Recipe written out at `NeoForgeClientProxy.onItemColors` |
+| Spinning peppermint's purple-witch AURA (not the hurt flash, which is back) | `ItemStackRenderState#submit` draws with the item's own render types and offers no hook to redraw it with one of ours |
+| Tremorsaurus pops out of view at the screen edge | `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer` does not override the new hook yet |
+| Underground-cabin icon on a vanilla filled map | Needs `data/alexscaves/map_decoration_type/underground_cabin.json` + an atlas sprite; the 1.21.1 route was a Forge extension method |
+| The Watcher possession fullscreen overlay | See the note on `ClientProxy.WATCHER_EFFECT` |
+| Magnet head rotation driven from a render event | See the note in `ClientEvents` |
+| `ItemFrameRendererMixin` (cave map in an item frame) | The one remaining parked mixin |
+
+`grep -rn "NOTE(26.2-render)"` is the authoritative list; each states its own reason.
