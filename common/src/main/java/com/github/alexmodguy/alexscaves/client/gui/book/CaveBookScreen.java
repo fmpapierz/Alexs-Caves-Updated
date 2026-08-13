@@ -270,6 +270,12 @@ public class CaveBookScreen extends Screen {
                 -20 * state.openBookAmount() - 10 * state.pageFlipBump(), 0);
         BOOK_MODEL.mouseOver(state.mouseLeanX(), state.mouseLeanY(), state.ageInTicks(), state.flip(), canGoLeft(), canGoRight());
         poseStack.pushPose();
+        // PictureInPictureRenderer's base transform ends with scale(s, s, -s). That NEGATIVE Z leaves a
+        // left-handed space, and everything below was authored against the pre-26.2 GUI PoseStack, which was
+        // right-handed — so the whole book came out with reversed winding and inverted depth: it drew, every
+        // frame, and was invisible. Vanilla's own GuiBookModelRenderer avoids this by rotating 180 degrees twice
+        // (YP then XP); AC's transform chain is different, so it undoes the flip directly instead.
+        poseStack.scale(1.0F, 1.0F, -1.0F);
         poseStack.translate(invOpenGuiAmount * (this.width / 2F) * 0.5F, 6 + 15 * state.pageFlipBump(), 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(90F));
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));

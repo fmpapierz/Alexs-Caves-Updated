@@ -6,6 +6,9 @@ import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.resources.Identifier;
+import org.joml.Matrix4f;
+
+import static net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
 
 public class ImageWidget extends BookWidget {
 
@@ -44,16 +47,44 @@ public class ImageWidget extends BookWidget {
     }
 
 
+    /**
+     * One textured quad on the page, in page-local units. Same four vertices, UVs, colour, packed light (240 —
+     * block 15 / sky 0, exactly what the 1.21.1 code passed, not {@code LightCoordsUtil.FULL_BRIGHT}) and normal
+     * as the pre-26.2 draw; only the plumbing changed, from {@code MultiBufferSource#getBuffer} to a deferred
+     * {@code submitCustomGeometry}. {@link ACRenderTypes#getBookWidget} declares the ENTITY vertex format, so
+     * every vertex writes colour, uv, overlay, light and normal.
+     *
+     * <p>The original bracketed this with {@code Lighting.setupForFlatItems()}. That has no per-widget
+     * equivalent in 26.2: the collector only records the draw here and the whole picture-in-picture pass is
+     * flushed later, under the single {@code Lighting.Entry} that {@code ACBookRenderer.renderToTexture} set
+     * (ENTITY_IN_UI) — a {@code setupFor} call from inside a widget would leak into every other draw in the
+     * pass instead of scoping to this one. It costs nothing in practice: every image widget in the book's JSON
+     * is {@code sepia}, and the sepia pipeline's vertex shader (core/unlit_tint) discards lighting outright.</p>
+     */
+    @Override
     public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTicks, boolean onFlippingPage) {
         if(this.actualTexture == null){
             this.actualTexture = Identifier.parse(image);
         }
-        // TODO(26.2-render): MultiBufferSource/VertexConsumer.addVertex(...) quad path removed; Lighting.setupForFlatItems
-        // gone. Reimplement by submitting a textured quad through SubmitNodeCollector using
-        // ACRenderTypes.getBookWidget(actualTexture, sepia). Original logic preserved below:
-        //   float scale = getScale();
-        //   float scaledU0 = u0 / width, scaledU1 = u1 / width, scaledV0 = v0 / height, scaledV1 = v1 / height;
-        //   float texWidth = (u1 - u0) / 2F, texHeight = (v1 - v0) / 2F; alpha = 1;
-        //   translate(getX(), getY(), -15); scale(scale); draw quad (texWidth/texHeight) with the scaled UVs, light 240.
+        float scale = getScale();
+        float scaledU0 = u0 / (float)width;
+        float scaledU1 = u1 / (float)width;
+        float scaledV0 = v0 / (float)height;
+        float scaledV1 = v1 / (float)height;
+        float texWidth = (u1 - u0) / 2F;
+        float texHeight = (v1 - v0) / 2F;
+        float alpha = 1.0F;
+
+        poseStack.pushPose();
+        poseStack.translate(getX(), getY(), -15);
+        poseStack.scale(scale, scale, scale);
+        submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getBookWidget(this.actualTexture, sepia), (pose, vertexConsumer) -> {
+            Matrix4f matrix4f = pose.pose();
+            vertexConsumer.addVertex(matrix4f, texWidth, -texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(scaledU1, scaledV0).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, -texWidth, -texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(scaledU0, scaledV0).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, -texWidth, texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(scaledU0, scaledV1).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
+            vertexConsumer.addVertex(matrix4f, texWidth, texHeight, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(scaledU1, scaledV1).setOverlay(NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
+        });
+        poseStack.popPose();
     }
 }

@@ -47,9 +47,16 @@ public abstract class BookWidget {
         return scale;
     }
 
-    // TODO(26.2-render): MultiBufferSource removed. Retargeted to SubmitNodeCollector to match the project's 26.2
-    // submit() render pattern. CaveBookScreen (the caller, owned elsewhere) must be updated to pass a SubmitNodeCollector
-    // for the new GuiRenderer/submit pipeline. See crossCutting.
+    /**
+     * Draws this widget onto the page. The 1.21.1 signature took a {@code MultiBufferSource.BufferSource};
+     * 26.2 has no buffer source in the GUI, so widgets submit into the collector of the cave book's
+     * picture-in-picture pass instead (see {@code ACBookRenderer}).
+     *
+     * <p>The {@link PoseStack} arrives already rotated and scaled onto the curved page by
+     * {@code CaveBookScreen#renderForPageType}, i.e. in page-local units (roughly 0..135 across a page, Y down),
+     * so a widget only applies its own {@code getX()}/{@code getY()}/{@code getScale()}. Every draw is deferred
+     * to the end of that pass, so nothing here may rely on immediate GPU state.</p>
+     */
     public abstract void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTicks, boolean onFlippingPage);
 
     public enum Type {
