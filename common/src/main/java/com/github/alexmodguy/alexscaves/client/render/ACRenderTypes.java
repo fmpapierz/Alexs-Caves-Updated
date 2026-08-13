@@ -292,8 +292,9 @@ public class ACRenderTypes {
     /**
      * The raygun ray and the tremorzilla beam are the energy swirl again, but with a choice of output: into the
      * irradiated buffer when the radiation glow is on (so the beam grows an aura), or straight to the item-entity
-     * target when it is off. Neither has a live caller yet -- RaygunRenderHelper and TremorzillaRenderer#renderBeam
-     * are both still TODO(26.2-render) -- so this is the type they will need, not a path anything walks today.
+     * target when it is off. Both callers are live: RaygunRenderHelper#renderRay and TremorzillaRenderer#renderBeam.
+     * Picking the irradiated variant is now also what ARMS the glow composite -- ACPostTarget skips a frame in
+     * which nothing was drawn into its buffer -- so the boolean is not just a colour choice.
      */
     private static final Function<Identifier, RenderType> RAYGUN_RAY = Util.memoize(texture ->
             energySwirlBeam("raygun_ray", ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT_TRIANGLES, texture, false));

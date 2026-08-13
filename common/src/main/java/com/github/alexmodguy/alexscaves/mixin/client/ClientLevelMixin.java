@@ -37,21 +37,20 @@ public abstract class ClientLevelMixin {
             float override = ac_skyOverrideAmount();
             return override > 0.0F ? ARGB.multiplyAlpha(color, 1.0F - override) : color;
         });
+        // port of ClientProxy#processSkyColor, which 1.21.1 applied inside the ClientLevel#getSkyColor override:
+        // the sky browns out while a Luxtructosaurus is fighting. A time-based layer is resolved once per tick,
+        // hence partialTick 1.0F.
+        out.addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR,
+                (skyColor, cacheTickId) -> ClientProxy.processSkyColor(skyColor, 1.0F));
     }
 
-    // NOTE(26.2-render): the third piece of the override - blending EnvironmentAttributes.SKY_COLOR towards
-    // ClientProxy.acSkyOverrideColor by acSkyOverrideAmount - is NOT wired up here, because nothing populates
-    // acSkyOverrideColor any more: ACClientTickHandler#onClientTick still carries a TODO(26.2-render) where it
-    // used to read Biome#getSkyColor (removed in 26.2; per-biome sky colour is now an EnvironmentAttribute on
-    // the biome), so the field is permanently Vec3.ZERO and a layer added now would paint every cave-biome sky
-    // black. Once ACClientTickHandler samples the colour again (via ACBiomeRegistry, or by dropping
-    // acSkyOverrideColor and reading EnvironmentAttributes.SKY_COLOR off AC's own biomes), the layer is:
-    //     out.addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR, (skyColor, cacheTickId) -> {
-    //         float override = ac_skyOverrideAmount();
-    //         return override <= 0.0F ? skyColor
-    //                 : ARGB.srgbLerp(override, skyColor, ARGB.color(ClientProxy.processSkyColor(ClientProxy.acSkyOverrideColor, 1.0F)));
-    //     });
-    // ClientProxy.processSkyColor (the primordial-boss darkening) has no home until then either.
+    // The third piece of the 1.21.1 override - blending the sky COLOUR towards the surrounding cave biomes' -
+    // is deliberately absent, and is not a gap. It was AC doing by hand what 26.2 now does itself: per-biome
+    // sky colour is the minecraft:visual/sky_color environment attribute, every AC cave biome JSON declares
+    // one, and vanilla blends the neighbourhood through Camera#attributeProbe before any AC code runs. Only
+    // the AC-specific half - forcing sky BRIGHTNESS and killing the sunrise tint, both above - still has to be
+    // added as layers. See the matching note in ACClientTickHandler#onClientTick, which is why nothing writes
+    // ClientProxy.acSkyOverrideColor any more.
 
     private static float ac_skyOverrideAmount() {
         return AlexsCaves.CLIENT_CONFIG.biomeSkyOverrides.get() ? ClientProxy.acSkyOverrideAmount : 0.0F;

@@ -302,8 +302,14 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
                 }
             }
 
-            // TODO(26.2-render): DebugPackets.sendPathFindingPacket was removed in 26.2 (path debug now flows through the
-            // server debug-subscriber system internally); no public client equivalent, so this debug visualization is dropped.
+            // NOTE(26.2-render): the original sent DebugPackets.sendPathFindingPacket here, which no longer
+            // exists. 26.2 replaced push-a-debug-packet with a subscription: PathNavigation's constructor calls
+            // pathFinder.setCaptureDebug(() -> subscribers.hasAnySubscriberFor(DebugSubscriptions.ENTITY_PATHS)),
+            // vanilla's PathFinder then fills Path#setDebug itself, and the send is internal. That covers any
+            // path this navigator gets from its inherited vanilla PathFinder -- but raycoms computes its own
+            // paths in async PathJobs that never touch that PathFinder, so those stay invisible to the F3 path
+            // renderer. Reproducing it would mean publishing our own DebugSubscription payload for a dev-only
+            // visualisation; deliberately not done.
             if (!this.isDone()) {
                 Vec3 vector3d2 = this.getEntityPosAtNode(this.path.getNextNodeIndex());
                 BlockPos blockpos = BlockPos.containing(vector3d2);

@@ -258,11 +258,6 @@ public class ChunkCache implements LevelReader {
         return x >= 0 && x < chunkArray.length && z >= 0 && z < chunkArray[x].length && chunkArray[x][z] != null;
     }
 
-    // TODO(26.2-render): BlockAndTintGetter.getShade was removed from the level-reader hierarchy in 26.2; kept as a plain no-op.
-    public float getShade(final Direction direction, final boolean b) {
-        return 0;
-    }
-
     @Override
     public LevelLightEngine getLightEngine() {
         return null;

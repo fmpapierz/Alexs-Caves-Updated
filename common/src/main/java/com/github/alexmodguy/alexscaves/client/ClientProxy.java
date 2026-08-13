@@ -47,6 +47,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -107,7 +108,6 @@ public class ClientProxy extends CommonProxy {
     public static Map<UUID, Integer> bossBarRenderTypes = new HashMap<>();
     private static Entity lastCameraEntity;
     public static float acSkyOverrideAmount;
-    public static Vec3 acSkyOverrideColor = Vec3.ZERO;
     public static boolean disabledBiomeAmbientLightByOtherMod = false;
     // Sampled once per client tick and read by the fog handler on both loaders. They start neutral: the fog
     // hook can run before the first tick samples them, and a 0.0F would collapse the water fog end plane to
@@ -950,13 +950,17 @@ public class ClientProxy extends CommonProxy {
         return level.isClientSide() ? primordialBossActive : super.isPrimordialBossActive(level);
     }
 
-    public static Vec3 processSkyColor(Vec3 colorIn, float partialTick) {
+    /** The Luxtructosaurus sky tint, as a colour rather than the 1.21.1 Vec3 -- see ClientLevelMixin. */
+    private static final int PRIMORDIAL_SKY_COLOR = ARGB.colorFromFloat(1.0F, 0.2F, 0.15F, 0.1F);
+
+    /**
+     * Drags the sky towards the primordial boss's brown while a Luxtructosaurus fight is active. Called from the
+     * SKY_COLOR environment-attribute layer; 1.21.1 called the Vec3 form of this from a ClientLevel#getSkyColor
+     * override, and the fog and light-texture halves of the same effect are in ACFogHandler and LightTextureMixin.
+     */
+    public static int processSkyColor(int skyColor, float partialTick) {
         float primordialAmount = AlexsCaves.PROXY.getPrimordialBossActiveAmount(partialTick);
-        if (primordialAmount > 0.0F) {
-            Vec3 targetColor = new Vec3(0.2F, 0.15F, 0.1F);
-            colorIn = colorIn.add(targetColor.subtract(colorIn).scale(primordialAmount));
-        }
-        return colorIn;
+        return primordialAmount <= 0.0F ? skyColor : ARGB.srgbLerp(primordialAmount, skyColor, PRIMORDIAL_SKY_COLOR);
     }
 
     public void removeBossBarRender(UUID bossBar) {

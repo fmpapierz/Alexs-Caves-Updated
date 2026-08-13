@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.client.particle;
 import net.minecraft.util.RandomSource;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.BiomeTreatItem;
+import com.github.alexmodguy.alexscaves.server.item.JellyBeanItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.BreakingItemParticle;
@@ -21,11 +22,20 @@ public class JellyBeanEatParticle extends BreakingItemParticle {
         this.xd += xd;
         this.yd += yd;
         this.zd += zd;
-        // TODO(26.2-render): Minecraft#getItemColors() / ItemColors were removed in 26.2; the generic
-        // per-item tint lookup now goes through the item-model resolver. Compile-first keeps only the
-        // biome-treat special case (which computes its own color). Restore the generic colorizer when
-        // the new item-color API is wired up.
+        // The original asked Minecraft#getItemColors().getColor(stack, 0) for tint layer 0. ItemColors is gone
+        // in 26.2 and its replacement is not readable from here: item tints became data-driven, resolved into
+        // ItemStackRenderState.LayerRenderState#tintLayers, and a caller can only reach a LayerRenderState
+        // through newLayer() -- there is no getter for the layers a resolve just filled in.
+        //
+        // It does not need to be readable, because the lookup was never generic in practice. Only two items
+        // ever emit this particle (JellyBeanItem and BiomeTreatItem), AC registered exactly one tint at layer 0
+        // (JELLY_BEAN -> getBeanColor; BIOME_TREAT's is at layer 1, so layer 0 returned -1 there and the
+        // special case below supplied the colour), and the two functions are still right here in :common. So
+        // this asks them directly, which is what the old lambdas did anyway.
         int colorizer = -1;
+        if(stack.getItem() == ACItemRegistry.JELLY_BEAN.get()){
+            colorizer = JellyBeanItem.getBeanColor(stack);
+        }
         if(stack.getItem() == ACItemRegistry.BIOME_TREAT.get()){
             colorizer = BiomeTreatItem.getBiomeTreatColorOf(Minecraft.getInstance().level, stack);
         }
