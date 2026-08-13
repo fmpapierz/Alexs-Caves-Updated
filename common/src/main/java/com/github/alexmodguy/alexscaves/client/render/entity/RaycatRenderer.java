@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.RaycatModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
@@ -82,21 +80,17 @@ public class RaycatRenderer extends MobRenderer<RaycatEntity, RaycatRenderer.Ren
         }
     }
 
-    public void renderTriggerEffects() {
-        if (!sepia && AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
-            PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
-        }
-    }
-
     /**
-     * The 1.21.1 {@code render()} override, in submit form: arm the irradiated post effect, then draw the green
-     * absorb-beam cone toward the absorb target before the body, in the un-flipped, un-scaled entity frame (the
-     * cone must stay here rather than move into a layer -- layers run inside super.submit, after the Y flip and the
-     * -1.501 translate).
+     * The 1.21.1 {@code render()} override, in submit form: draw the green absorb-beam cone toward the absorb
+     * target before the body, in the un-flipped, un-scaled entity frame (the cone must stay here rather than move
+     * into a layer -- layers run inside super.submit, after the Y flip and the -1.501 translate).
+     *
+     * <p>The original opened with a {@code renderTriggerEffects()} that queued the irradiated post chain for the
+     * next tick. That is gone: {@link ACRenderTypes#getRadiationGlow} above draws into AC's irradiated output
+     * target, which arms the glow composite by itself.</p>
      */
     @Override
     public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        renderTriggerEffects();
         if (state.absorbBeam) {
             float length = state.absorbBeamLength;
             float width = state.absorbBeamWidth;

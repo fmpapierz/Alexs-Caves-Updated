@@ -1,9 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.SpinningPeppermintEntity;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -36,9 +34,6 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        // Preserve the purple-witch post effect trigger (fires every frame regardless of the source entity).
-        PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
-
         SpinningPeppermintEntity entity = ACEntityRenderHelper.source(state, SpinningPeppermintEntity.class);
         // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
         super.submit(state, poseStack, submitNodeCollector, camera);
@@ -88,6 +83,11 @@ public class SpinningPeppermintRenderer extends EntityRenderer<SpinningPeppermin
         // hook to re-draw it with one of ours. Doing it means resolving the item model's quads and emitting them
         // through submitCustomGeometry, the same shape as ACEntityRenderHelper.submitBlockTinted does for a
         // block. Worth doing; not done here.
+        //
+        // Because of that, this renderer is the ONE former PostEffectRegistry caller with nothing to draw into
+        // the purple-witch target. Its old unconditional renderEffectForNextTick call was dropped with the rest:
+        // ACPostTarget skips the composite in any frame nothing was submitted, so arming it here would only have
+        // blurred an empty buffer.
 
         poseStack.popPose();
     }

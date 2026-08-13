@@ -73,13 +73,6 @@ public class ClientProxy extends CommonProxy {
             "textures/misc/bomb_flash.png");
     public static final Identifier WATCHER_EFFECT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/misc/watcher_effect.png");
-    // 26.2 addresses post chains by plain id (assets/<ns>/post_effect/<id>.json), not by file path.
-    public static final Identifier IRRADIATED_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
-            "irradiated");
-    public static final Identifier HOLOGRAM_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
-            "hologram");
-    public static final Identifier PURPLE_WITCH_SHADER = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
-            "purple_witch");
     public static final RandomSource random = RandomSource.create();
     public static int lastTremorTick = -1;
     public static float[] randomTremorOffsets = new float[3];
@@ -294,22 +287,14 @@ public class ClientProxy extends CommonProxy {
         //   SACK_OF_SATING "open" -> chewing-vs-hunger; the only one that also needs a mod-registered
         //     ConditionalItemModelProperty, because it reads the level game time and the carried stack
         blockedParticleLocations.clear();
-        // None of the three post-effect chains are registered. They load (ids + 26.2 format are correct, and
-        // the chain JSON is kept beside this for whoever finishes the job), but they cannot be driven
-        // correctly through Citadel: blitEffects feeds a chain nothing but minecraft:main, because it passes
-        // LevelTargetBundle.MAIN_TARGETS == Set.of(minecraft:main). All three are composites of a SUBSET
-        // buffer over the scene, not full-screen filters, so pointing them at main is wrong:
-        //   purple_witch  - confirmed in-game: entity_sobel over the whole screen blurs everything and
-        //                   turns sky/fog black (sobel of a smooth gradient is ~0). It should edge-detect
-        //                   only the witch and composite that glow back.
-        //   irradiated    - same shape, radius-32 blur; would fog the whole screen near a Raycat/Tremorzilla.
-        //   hologram      - hologram.fsh forces every pixel to hue 0.55; over main that is a cyan screen.
-        // The original fed them a separate buffer (HOLOGRAM_OUTPUT for the hologram) written by AC's custom
-        // rendertype shaders. Those are gone: ACRenderTypes.getHologram/getHologramLights fall back to plain
-        // vanilla types and ACInternalShaders still holds all 9 custom shaders as unported Object stubs --
-        // no RenderPipeline exists anywhere yet. Reviving any of this needs the shader layer rebuilt as 26.2
-        // RenderPipelines and a target added to LevelRenderer's frame graph, which also means bypassing
-        // PostEffectRegistry entirely. Until then an absent effect beats a wrong one.
+        // The three post-effect chains (irradiated / purple_witch / hologram) are NOT registered as 26.2 post
+        // chains and never will be. Each is a composite of a SUBSET buffer over the scene rather than a
+        // full-screen filter, and a 26.2 PostChain driven from a mod is only ever handed minecraft:main --
+        // pointing them at main blurs the whole screen, and the hologram's fsh forces every pixel to hue 0.55,
+        // i.e. a cyan screen. They are instead run by hand out of the private targets that own the same subset
+        // buffer the pre-26.2 chains were fed: ACPostTarget.IRRADIATED / .PURPLE_WITCH and ACHologramTarget,
+        // armed by the OutputTarget on the matching ACRenderTypes entry. That is why no renderer queues an
+        // effect by id any more, and why Citadel's PostEffectRegistry is gone rather than rebuilt.
         // Menu screens are now registered via RegisterMenuScreensEvent in commonInit
         hasACSplashText = random.nextInt(300) == 0;
     }

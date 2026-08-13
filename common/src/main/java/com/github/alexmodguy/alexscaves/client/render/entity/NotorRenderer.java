@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.*;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
@@ -170,7 +168,6 @@ public class NotorRenderer extends MobRenderer<NotorEntity, NotorRenderer.Render
         Vec3 hologramScanPos = state.hologramScanPos;
         boolean scanning = !state.showingHologram;
         if (state.hologram != null && state.showingHologram && hologramScanPos != null) {
-            PostEffectRegistry.renderEffectForNextTick(ClientProxy.HOLOGRAM_SHADER);
             poseStack.pushPose();
             poseStack.translate(hologramScanPos.x - renderAt.x, hologramScanPos.y - renderAt.y, hologramScanPos.z - renderAt.z);
             poseStack.scale(1F, state.hologramProgress, 1F);
@@ -194,7 +191,6 @@ public class NotorRenderer extends MobRenderer<NotorEntity, NotorRenderer.Render
             if (scanning) {
                 poseStack.mulPose(Axis.YN.rotationDegrees(90));
             }
-            PostEffectRegistry.renderEffectForNextTick(ClientProxy.HOLOGRAM_SHADER);
             submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getHologramLights(), (pose, vertexConsumer) -> {
                 vertexConsumer.addVertex(pose, 0.0F, 0.0F, 0.0F).setColor(255, 255, 255, 230);
                 vertexConsumer.addVertex(pose, -ACMath.HALF_SQRT_3 * width, length, 0.0F).setColor(0, 0, 255, 0);
@@ -207,7 +203,6 @@ public class NotorRenderer extends MobRenderer<NotorEntity, NotorRenderer.Render
 
     /** Draws one prepared hologram figure. Public so the entity can be projected from anywhere (see the hologram projector). */
     public static void submitHologram(Hologram hologram, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
-        PostEffectRegistry.renderEffectForNextTick(ClientProxy.HOLOGRAM_SHADER);
         poseStack.pushPose();
         float scale = hologram.entityScale();
         poseStack.scale(-scale, -scale, scale);
@@ -282,7 +277,6 @@ public class NotorRenderer extends MobRenderer<NotorEntity, NotorRenderer.Render
             ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack, ACRenderTypes.getGhostly(TEXTURE_GLOW),
                     model, state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, 1.0F));
             if (state.beamProgress > 0) {
-                PostEffectRegistry.renderEffectForNextTick(ClientProxy.HOLOGRAM_SHADER);
                 ACEntityRenderHelper.submitLayer(submitNodeCollector, poseStack, ACRenderTypes.getHologram(TEXTURE_EYES),
                         model, state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, 1.0F));
             } else {

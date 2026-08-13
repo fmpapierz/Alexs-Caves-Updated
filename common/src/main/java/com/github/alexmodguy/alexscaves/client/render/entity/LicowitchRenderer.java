@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.LicowitchModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACItemInHandLayer;
@@ -111,7 +109,6 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchRen
         // same blend and sorting, only backface rejection is lost.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(TEXTURE),
                 TELEPORTING_MODEL, 240, overlay, ColorUtil.packColor(1.0F, 1.0F - (1F - progress), 1.0F, progress), pose);
-        PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getPurpleWitch(TEXTURE),
                 TELEPORTING_MODEL, 240, overlay, ColorUtil.packColor(1.0F, 0.0F, 1.0F, progress), pose);
     }
@@ -158,7 +155,6 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchRen
         public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
             float progress = state.teleportingProgress;
             if (progress > 0.0F && state.teleportingAway) {
-                PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
                 LicowitchModel model = this.getParentModel();
                 Identifier texture = LicowitchRenderer.this.getTextureLocation(state);
                 // Shared parent model + deferred custom geometry: re-pose inside the lambda (see

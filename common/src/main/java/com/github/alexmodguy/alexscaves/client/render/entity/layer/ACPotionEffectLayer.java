@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity.layer;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
@@ -64,7 +62,6 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0.0F);
         Identifier parentTexture = parentTexture(state);
         if (living.hasEffect(ACEffectRegistry.IRRADIATED) && AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
-            PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
             int level = living.getEffect(ACEffectRegistry.IRRADIATED).getAmplifier() + 1;
             RenderType renderType = level >= IrradiatedEffect.BLUE_LEVEL
                     ? ACRenderTypes.getBlueRadiationGlow(parentTexture)

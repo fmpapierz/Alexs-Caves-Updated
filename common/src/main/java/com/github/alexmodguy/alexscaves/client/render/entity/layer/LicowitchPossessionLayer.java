@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity.layer;
 
 import com.github.alexmodguy.alexscaves.citadel.client.model.AdvancedEntityModel;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
@@ -88,7 +86,6 @@ public class LicowitchPossessionLayer<M extends AdvancedEntityModel<LivingEntity
         }
         final AdvancedEntityModel<LivingEntityRenderState> model = replacementModel != null ? replacementModel : parentModel;
         float possessAlpha = (float) (0.35F + (1F + Math.sin(state.ageInTicks * 0.2F)) * 0.15F);
-        PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
         // submitCustomGeometry DEFERS both draws and the model is a single shared instance, so it has to be
         // re-posed inside the deferred lambda or every possessed mob on screen draws with the last one's pose.
         // (This is also what the pre-26.2 replacement-model branch did by hand with setupAnim.)

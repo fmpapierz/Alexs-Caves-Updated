@@ -1,11 +1,9 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.entity.item.SugarStaffHexEntity;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -33,7 +31,6 @@ public class SugarStaffHexRenderer extends EntityRenderer<SugarStaffHexEntity, E
 
     @Override
     public void submit(EntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
-        PostEffectRegistry.renderEffectForNextTick(ClientProxy.PURPLE_WITCH_SHADER);
         SugarStaffHexEntity entity = ACEntityRenderHelper.source(state, SugarStaffHexEntity.class);
         // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
         super.submit(state, poseStack, submitNodeCollector, camera);

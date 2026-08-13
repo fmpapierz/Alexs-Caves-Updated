@@ -1,8 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry;
-import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.TremorzillaBeamModel;
 import com.github.alexmodguy.alexscaves.client.model.TremorzillaModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
@@ -191,7 +189,6 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             vertices = 4;
             Identifier resourceLocation = state.altSkin == 2 ? TEXTURE_TECTONIC_BEAM_INNER : state.altSkin == 1 ? TEXTURE_RETRO_BEAM_INNER : TEXTURE_BEAM_INNER;
             if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get() && glowSecondPass) {
-                PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                 beamType = ACRenderTypes.getTremorzillaBeam(resourceLocation, true);
                 endAlphaIn = 0.5F;
             } else {
@@ -202,7 +199,6 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             vertices = 8;
             Identifier resourceLocation = state.altSkin == 2 ? TEXTURE_TECTONIC_BEAM_OUTER : state.altSkin == 1 ? TEXTURE_RETRO_BEAM_OUTER : TEXTURE_BEAM_OUTER;
             if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
-                PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                 beamType = ACRenderTypes.getTremorzillaBeam(resourceLocation, true);
             } else {
                 beamType = ACRenderTypes.getTremorzillaBeam(resourceLocation, false);
@@ -237,7 +233,6 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
         if (inner) {
             RenderType endType;
             if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get() && glowSecondPass) {
-                PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                 endType = ACRenderTypes.getTremorzillaBeam(getEndBeamTexture(state), true);
             } else {
                 endType = ACRenderTypes.getTremorzillaBeam(getEndBeamTexture(state), false);
@@ -331,7 +326,6 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             if (spikeDownAmount > 0) {
                 RenderType spikeGlowType;
                 if (AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get()) {
-                    PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER);
                     spikeGlowType = ACRenderTypes.getTremorzillaBeam(getGlowTexture(state.altSkin, true), true);
                 } else {
                     spikeGlowType = normalGlowType;
