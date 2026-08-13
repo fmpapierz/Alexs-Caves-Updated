@@ -69,21 +69,7 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
     public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, LivingEntityRenderState state, float yRot, float xRot) {
         LivingEntity living = ACEntityRenderHelper.source(state, LivingEntity.class);
         if (living == null) {
-            // Worth knowing about, and rare — unlike the effect probe below, which would otherwise fire for
-            // every living entity every frame (36,000 lines in 45 seconds on the first run).
-            com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("potionLayer/nullSource", "no source entity on the render state");
             return;
-        }
-        boolean anyEffect = living.hasEffect(ACEffectRegistry.IRRADIATED) || living.hasEffect(ACEffectRegistry.BUBBLED)
-                || living.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) || living.hasEffect(ACEffectRegistry.SUGAR_RUSH);
-        if (anyEffect) {
-            com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("potionLayer/effect",
-                    "entity=" + living.getType()
-                            + " irradiated=" + living.hasEffect(ACEffectRegistry.IRRADIATED)
-                            + " bubbled=" + living.hasEffect(ACEffectRegistry.BUBBLED)
-                            + " darkness=" + living.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE)
-                            + " sugarRush=" + living.hasEffect(ACEffectRegistry.SUGAR_RUSH)
-                            + " glowCfg=" + AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get());
         }
         float partialTicks = ACEntityRenderHelper.partialTick(state);
         EntityModel<LivingEntityRenderState> model = this.getParentModel();
@@ -119,8 +105,6 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
         if (living.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && AlexsCaves.CLIENT_CONFIG.radiationGlowEffect.get() && living.isAlive()) {
             poseStack.pushPose();
             float alpha = DarknessIncarnateEffect.getIntensity(living, partialTicks, 25F);
-            com.github.alexmodguy.alexscaves.client.render.ACRenderDebug.log("potionLayer/darkness",
-                    "intensity=" + alpha + " texture=" + parentTexture);
             ACNestedEntityRenderer.submitEntityModel(submitNodeCollector.order(1), poseStack, model, state,
                     RenderTypes.entityTranslucent(parentTexture), 0, overlay,
                     ColorUtil.packColor(0.0F, 0.0F, 0.0F, alpha), null, null);

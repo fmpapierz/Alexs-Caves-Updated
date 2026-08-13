@@ -3,7 +3,6 @@ package com.github.alexmodguy.alexscaves.client.gui.book;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderDebug;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 
@@ -23,9 +22,6 @@ public class ACBookRenderer extends PictureInPictureRenderer<ACBookRenderState> 
 
     @Override
     protected void renderToTexture(ACBookRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector) {
-        ACRenderDebug.log("book/renderToTexture", "region=" + state.x0() + "," + state.y0() + ".." + state.x1() + "," + state.y1()
-                + " openGui=" + state.openGuiAmount() + " openBook=" + state.openBookAmount()
-                + " bookScale=" + state.bookScale() + " flip=" + state.flip());
         Minecraft.getInstance().gameRenderer.lighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
         state.screen().renderBook(state, poseStack, submitNodeCollector);
     }

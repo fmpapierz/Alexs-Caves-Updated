@@ -3,7 +3,7 @@ package com.github.alexmodguy.alexscaves.client.gui.book;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CaveBookModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
-import com.github.alexmodguy.alexscaves.client.render.ACRenderDebug;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.mixin.client.GuiGraphicsExtractorAccessor;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.CaveBookProgress;
@@ -239,9 +239,6 @@ public class CaveBookScreen extends Screen {
         // model, pages and widgets — is submitted as a picture-in-picture state and drawn later, from
         // ACBookRenderer.renderToTexture, which calls renderBook below. The state has to carry every animation
         // value computed here, because that pass sees only the state.
-        ACRenderDebug.log("book/submitState", "screen=" + this.width + "x" + this.height + " tick=" + tickCount
-                + " openGui=" + openGuiAmount + " bookScale=" + bookScale + " entry=" + (currentEntry == null ? "NULL" : "ok")
-                + " opened=" + isBookOpened());
         ((GuiGraphicsExtractorAccessor) guiGraphics).ac_getGuiRenderState().addPicturesInPictureState(
                 new ACBookRenderState(this, openGuiAmount, openBookAmount, pageAngle, pageUp, pageFlipBump, flip,
                         bookScale, mouseLeanX, mouseLeanY, ageInTicks, mouseX, mouseY, partialTick,
@@ -287,15 +284,14 @@ public class CaveBookScreen extends Screen {
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));
         poseStack.mulPose(Axis.YN.rotationDegrees(50 * invOpenGuiAmount));
         poseStack.scale(state.bookScale(), state.bookScale(), state.bookScale());
-        // TEMP BISECTION PROBE: a magenta quad at the book's own origin and scale, through the SAME render type
-        // the book uses. If this shows and the book does not, the fault is the model geometry; if NEITHER
-        // shows, the fault is the pass, the render type or the blit — and the log already proves both are
-        // running, so those are the only two possibilities left. Delete with ACRenderDebug.
-
+        // UNLIT, matching the 1.21.1 original's NeoForgeRenderTypes.getUnlitTranslucent. entityTranslucent is
+        // lit, so the book picked up the UI's directional light and came out flat and washed out — and the Z
+        // compression above makes the scale non-uniform, which skews the normal matrix and would keep the
+        // shading wrong however the light were aimed. An unlit type sidesteps both: the page texture is shown
+        // as authored, which is what a book in a GUI wants.
         // The book model is a Citadel model: its vanilla root is empty, so submitModel would draw nothing.
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE),
-                BOOK_MODEL, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1,
-                () -> ACRenderDebug.log("book/modelDraw", "deferred book geometry actually ran"));
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getGhostly(BOOK_TEXTURE),
+                BOOK_MODEL, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
         renderBookContents(state, poseStack, submitNodeCollector, state.mouseX(), state.mouseY(), state.partialTick());
         poseStack.popPose();
     }
@@ -354,7 +350,6 @@ public class CaveBookScreen extends Screen {
             poseStack.mulPose(Axis.YP.rotationDegrees(180F));
         }
         poseStack.scale(1F, 1F, 0.01F);
-        ACRenderDebug.log("book/pageType" + kind, "drawing page kind=" + kind);
         contents.renderPage(this, poseStack, submitNodeCollector, mouseX, mouseY, partialTick, kind >= 2);
         poseStack.popPose();
     }
