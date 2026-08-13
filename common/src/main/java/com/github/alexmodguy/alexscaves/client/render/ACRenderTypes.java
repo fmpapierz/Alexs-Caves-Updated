@@ -213,6 +213,18 @@ public class ACRenderTypes {
         return ENTITY_TRANSLUCENT_UNLIT.apply(texture);
     }
 
+    /** The cave book's model: flat, unshaded, exactly as authored. See ACInternalShaders.BOOK_MODEL. */
+    private static final Function<Identifier, RenderType> BOOK_MODEL = Util.memoize(texture ->
+            RenderType.create("book_model",
+                    RenderSetup.builder(ACInternalShaders.BOOK_MODEL)
+                            .withTexture("Sampler0", texture)
+                            .useLightmap().useOverlay().sortOnUpload()
+                            .createRenderSetup()));
+
+    public static RenderType getBookModel(Identifier texture) {
+        return BOOK_MODEL.apply(texture);
+    }
+
     public static RenderType getTeslaBulb(Identifier resourceLocation) {
         return ENERGY_SWIRL_TRANSLUCENT.apply(resourceLocation);
     }

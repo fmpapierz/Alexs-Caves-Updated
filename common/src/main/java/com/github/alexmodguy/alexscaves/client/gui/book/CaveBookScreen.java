@@ -290,8 +290,8 @@ public class CaveBookScreen extends Screen {
         // shading wrong however the light were aimed. An unlit type sidesteps both: the page texture is shown
         // as authored, which is what a book in a GUI wants.
         // The book model is a Citadel model: its vanilla root is empty, so submitModel would draw nothing.
-        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getGhostly(BOOK_TEXTURE),
-                BOOK_MODEL, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+        ACEntityRenderHelper.submit(submitNodeCollector, poseStack, ACRenderTypes.getBookModel(BOOK_TEXTURE),
+                BOOK_MODEL, 240, OverlayTexture.NO_OVERLAY, -1);
         renderBookContents(state, poseStack, submitNodeCollector, state.mouseX(), state.mouseY(), state.partialTick());
         poseStack.popPose();
     }

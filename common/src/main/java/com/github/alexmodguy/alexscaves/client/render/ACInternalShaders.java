@@ -356,6 +356,36 @@ public class ACInternalShaders {
             .build();
 
     /**
+     * The cave book's model, drawn flat. This is the pre-26.2 {@code NeoForgeRenderTypes.getUnlitTranslucent}:
+     * the texture exactly as authored, with no shading of any kind.
+     *
+     * <p>It cannot reuse {@link #ENTITY_TRANSLUCENT_UNLIT}, despite the name: that one declares
+     * {@code PER_FACE_LIGHTING}, so it still shades each face by its normal direction. The book is drawn inside
+     * the picture-in-picture pass, whose base transform scales depth by the GUI scale — a non-uniform scale that
+     * skews the normal matrix — so ANY normal-dependent shading is wrong there by construction. EMISSIVE plus
+     * NO_CARDINAL_LIGHTING removes both the lightmap and the face shading, which is what a book in a GUI wants.</p>
+     */
+    public static final RenderPipeline BOOK_MODEL = RenderPipeline.builder()
+            .withLocation(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "pipeline/book_model"))
+            .withVertexShader(Identifier.withDefaultNamespace("core/entity"))
+            .withFragmentShader(Identifier.withDefaultNamespace("core/entity"))
+            .withBindGroupLayout(BindGroupLayouts.GLOBALS)
+            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.FOG)
+            .withBindGroupLayout(BindGroupLayouts.LIGHTING)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withShaderDefine("EMISSIVE")
+            .withShaderDefine("NO_CARDINAL_LIGHTING")
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.ENTITY)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .withDepthStencilState(DepthStencilState.DEFAULT)
+            .build();
+
+    /**
      * The submarine's water mask: vanilla's WATER_MASK (depth-only, colour write mask 0) with culling off, which
      * is the one thing the pre-26.2 {@code submarine_mask} changed. The submarine's mask geometry is a hull the
      * camera sits inside, so back faces have to survive or the mask has a hole exactly where it is needed.
@@ -550,7 +580,7 @@ public class ACInternalShaders {
         return List.of(HOLOGRAM, HOLOGRAM_BLIT, HOLOGRAM_LIGHTS, RED_GHOST,
                 ADDITIVE_LIGHT_QUADS, TRANSLUCENT_LIGHT_QUADS, EYES_ALPHA,
                 ENERGY_SWIRL_TRANSLUCENT, ENERGY_SWIRL_TRANSLUCENT_TRIANGLES,
-                ENTITY_TRANSLUCENT_UNLIT, SUBMARINE_MASK,
+                ENTITY_TRANSLUCENT_UNLIT, BOOK_MODEL, SUBMARINE_MASK,
                 FERROUSLIME_GEL, FERROUSLIME_GEL_TRIANGLES, BUBBLED_CULL, BUBBLED_NO_CULL,
                 SEPIA, IRRADIATED, BLUE_IRRADIATED, PURPLE_WITCH,
                 POST_TARGET_BLIT, POST_TARGET_BUMPY,
