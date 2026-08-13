@@ -445,12 +445,6 @@ public class CaveBookScreen extends Screen {
         return  true;
     }
 
-    public static void fixLighting(){
-        // TODO(26.2-render): RenderSystem.setShaderLights(Vector3f, Vector3f) was removed in 26.2. GUI model lighting is
-        //  now configured via the render pipeline / submit node setup. This was used to flatten the book model lighting;
-        //  re-apply equivalent light directions when the book model draw is reinstated. (Currently unused.)
-    }
-
     public int getEntryVisiblity(String linkTo) {
         Identifier resourceLocation = Identifier.parse(CaveBookScreen.getBookFileDirectory() + linkTo);
         BookEntry dummyEntry = readBookEntry(resourceLocation);

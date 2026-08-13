@@ -37,7 +37,7 @@ import org.joml.Matrix4f;
  */
 public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> {
 
-    private static final Identifier TEXTURE_BUBBLE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+    public static final Identifier TEXTURE_BUBBLE_OVERLAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
             "textures/entity/deep_one/bubble.png");
     private static final Identifier TEXTURE_WATER = Identifier.parse("textures/block/water_still.png");
     public static final Identifier INSIDE_BUBBLE_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
@@ -51,18 +51,6 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
     public ACPotionEffectLayer(RenderLayerParent<LivingEntityRenderState, EntityModel<LivingEntityRenderState>> parent) {
         super(parent);
         this.parent = parent;
-    }
-
-    /**
-     * NOTE(26.2-render): the bubbled effect also painted two fullscreen quads over the first-person view. That
-     * used the immediate-mode shader API (RenderSystem.setShader/setShaderTexture/setShaderColor,
-     * GameRenderer::getPositionTexShader, BufferUploader.drawWithShader), all of which 26.2 removed, and its
-     * caller — {@code GameRendererMixin.ac_renderLevelAfterHand} — has no {@code SubmitNodeCollector} to submit
-     * through either. Rebuilding it means a screen-space overlay pass of AC's own (the same missing hook the
-     * submarine's first-person pass needs), not a translation of this method. The in-world bubble shell below
-     * is unaffected and does draw.
-     */
-    public static void renderBubbledFirstPerson(PoseStack poseStack) {
     }
 
     @Override
@@ -98,7 +86,7 @@ public class ACPotionEffectLayer extends RenderLayer<LivingEntityRenderState, En
             float waterAnimOffset = (float) (Math.round(state.ageInTicks * 0.4)) % 16.0F;
             submitBubble(submitNodeCollector, poseStack, ACRenderTypes.getBubbledCull(TEXTURE_WATER), living,
                     size - 0.1F, lightCoords, size * 0.5F, size * 0.5F * 0.0625F, -0.0625F * waterAnimOffset, true);
-            submitBubble(submitNodeCollector, poseStack, ACRenderTypes.getBubbledNoCull(TEXTURE_BUBBLE), living,
+            submitBubble(submitNodeCollector, poseStack, ACRenderTypes.getBubbledNoCull(TEXTURE_BUBBLE_OVERLAY), living,
                     size, lightCoords, 1, 1, 0, false);
             poseStack.popPose();
         }

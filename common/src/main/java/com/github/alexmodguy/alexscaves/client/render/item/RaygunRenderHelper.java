@@ -1,12 +1,15 @@
 package com.github.alexmodguy.alexscaves.client.render.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentRegistry;
 import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.util.Mth;
@@ -21,6 +24,18 @@ public class RaygunRenderHelper {
     private static final Identifier RAYGUN_RAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_ray.png");
     private static final Identifier RAYGUN_BLUE_RAY = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/entity/raygun/raygun_blue_ray.png");
 
+    /**
+     * One pass of the ray: two crossed triangles from the gun muzzle to the impact point, scrolling their V
+     * coordinate with {@code offset} so the texture streams along the beam.
+     *
+     * <p>Two things moved in 26.2. The geometry now goes through {@code submitCustomGeometry} instead of a
+     * {@code MultiBufferSource} VertexConsumer -- the draw is deferred, but everything it needs is captured
+     * here, and {@code SubmitNodeCollection#submitCustomGeometry} copies the pose, so the surrounding
+     * push/pop still bounds it correctly. And the irradiated pass no longer asks Citadel to queue a post
+     * effect ({@code PostEffectRegistry.renderEffectForNextTick(ClientProxy.IRRADIATED_SHADER)}): in 26.2
+     * {@code ACRenderTypes.getRaygunRay(texture, true)} draws into AC's own irradiated output target, which
+     * arms the glow composite by itself -- the same two-stage effect, expressed as a render type.</p>
+     */
     private static void renderRay(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, Vec3 vec3, float useAmount, float offset, boolean irradiated, boolean blue) {
         float f2 = -1.0F * (offset * 0.25F % 1.0F);
         poseStack.pushPose();
@@ -31,13 +46,35 @@ public class RaygunRenderHelper {
         poseStack.mulPose(Axis.YP.rotationDegrees(((Mth.PI / 2F) - f6) * Mth.RAD_TO_DEG));
         poseStack.mulPose(Axis.XP.rotationDegrees(f5 * Mth.RAD_TO_DEG));
         poseStack.mulPose(Axis.YP.rotationDegrees(offset * 3.0F));
-        // TODO(26.2-render): re-emit the ray quads (and the irradiated post effect) through the submit pipeline.
-        // 1.21.1 built two crossed quads directly into a MultiBufferSource VertexConsumer using
-        // ACRenderTypes.getRaygunRay(...), and triggered Citadel's PostEffectRegistry.renderEffectForNextTick(
-        // ClientProxy.IRRADIATED_SHADER) when irradiated. MultiBufferSource and the direct addVertex/setColor/setUv/
-        // setNormal builder were removed/changed in 26.2; quads must now be submitted via SubmitNodeCollector. The
-        // orientation math above and the RAYGUN_RAY/RAYGUN_BLUE_RAY textures are preserved for the reimplementation.
+        // v scrolls with the use time (f2) and v1 trails it by the ray's own length, so a longer beam shows
+        // more of the texture rather than stretching it. All pre-26.2 constants, unchanged.
+        final float v = -1.0F + f2;
+        final float v1 = length + v;
+        final float endWidth = 1.3F;
+        final float startMiddle = 0;
+        submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getRaygunRay(blue ? RAYGUN_BLUE_RAY : RAYGUN_RAY, irradiated), (pose, buffer) -> {
+            vertex(buffer, pose, startMiddle, 0.0F, 0, 0.5F, v);
+            vertex(buffer, pose, -endWidth, length, 0, 0.0F, v1);
+            vertex(buffer, pose, endWidth, length, 0, 1.0F, v1);
+
+            vertex(buffer, pose, 0, 0.0F, startMiddle, 0.5F, v);
+            vertex(buffer, pose, 0, length, endWidth, 1F, v1);
+            vertex(buffer, pose, 0, length, -endWidth, 0F, v1);
+        });
         poseStack.popPose();
+    }
+
+    /**
+     * The 1.21.1 {@code vertex(...)} helper. The raygun ray type is
+     * {@code ACInternalShaders.ENERGY_SWIRL_TRANSLUCENT_TRIANGLES} over {@code DefaultVertexFormat.ENTITY} with
+     * {@code useLightmap()}, so every element the old builder wrote is still expected -- including the fixed
+     * full-bright light the original passed. The colour is plain opaque white: the pre-26.2 body derived its
+     * r/g/b from a hardcoded {@code f8 = 1F}. The normal is written raw, as before; the pipeline is EMISSIVE
+     * and NO_CARDINAL_LIGHTING, so nothing samples it.
+     */
+    private static void vertex(VertexConsumer buffer, PoseStack.Pose pose, float x, float y, float z, float u, float v) {
+        buffer.addVertex(pose, x, y, z).setColor(255, 255, 255, 255).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(240).setNormal(0.0F, 1.0F, 0.0F);
     }
 
     public static void renderRaysFor(LivingEntity entity, Vec3 rayFrom, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTick, boolean firstPerson, int firstPersonPass) {

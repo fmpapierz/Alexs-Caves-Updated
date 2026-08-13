@@ -43,12 +43,16 @@ public final class ACClientTickHandler {
         ClientProxy.prevPrimordialBossActiveAmount = ClientProxy.primordialBossActiveAmount;
         ClientProxy.prevNukeFlashAmount = ClientProxy.nukeFlashAmount;
         if (cameraEntity != null) {
+            // NOTE(26.2-render): the 1.21.1 body also gaussian-sampled the surrounding biomes' sky colour
+            // into ClientProxy.acSkyOverrideColor here (BiomeSampler + Biome#getSkyColor + Vec3.fromRGB24).
+            // That sampling is obsolete rather than unported: Biome#getSkyColor and Vec3.fromRGB24 are both
+            // gone, and per-biome sky colour is now the minecraft:visual/sky_color environment attribute,
+            // which every AC cave biome JSON already declares and which vanilla blends itself through
+            // Camera#attributeProbe before any AC code runs. Only the amount is still AC's to compute, and
+            // it is still stored below. ClientProxy.acSkyOverrideColor consequently has no writer left; the
+            // remaining AC-specific half of the old override (forcing sky brightness/darken by
+            // acSkyOverrideAmount) is tracked on LevelRendererMixin and ClientLevelMixin, not here.
             ClientProxy.acSkyOverrideAmount = ACBiomeRegistry.calculateBiomeSkyOverride(cameraEntity);
-            if (ClientProxy.acSkyOverrideAmount > 0) {
-                // TODO(26.2-render): Biome.getSkyColor and Vec3.fromRGB24 removed in 26.2 (sky color
-                // is now dimension/FogEnvironment driven); leave the previous override color in place
-                // until the new sky pipeline is wired.
-            }
             ClientProxy.lastBiomeLightColorPrev = ClientProxy.lastBiomeLightColor;
             ClientProxy.lastBiomeLightColor = calculateBiomeLightColor(cameraEntity);
             ClientProxy.lastBiomeAmbientLightAmountPrev = ClientProxy.lastBiomeAmbientLightAmount;

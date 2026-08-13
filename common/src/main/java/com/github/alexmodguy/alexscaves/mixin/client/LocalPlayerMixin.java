@@ -7,30 +7,18 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin extends AbstractClientPlayer {
 
-    @Shadow
-    public ClientInput input;
-
     private boolean wasUnderAcid;
     private boolean wasUnderPurpleSoda;
-
-    @Unique
-    private float ac_savedForwardImpulse;
-    @Unique
-    private float ac_savedLeftImpulse;
 
     public LocalPlayerMixin(ClientLevel clientLevel, GameProfile gameProfile) {
         super(clientLevel, gameProfile);
@@ -64,9 +52,23 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
         wasUnderPurpleSoda = underPurpleSoda;
     }
 
-    // TODO(26.2-render): the Galena-Gauntlet no-using-item-slowdown behaviour (ac_saveMovementInputBeforeSlowdown /
-    // ac_restoreMovementInputForGalenaGauntlet) was removed here — its injection targeted NeoForge's ClientHooks
-    // (loader-specific, doesn't resolve on Fabric) and its body was already disabled because 26.2 removed
-    // ClientInput#forwardImpulse / #leftImpulse (movement is now ClientInput#moveVector). Reimplement loader-agnostically
-    // against moveVector when re-enabling.
+    /**
+     * The Galena Gauntlet is a combat item and must not suffer the vanilla using-item movement slowdown.
+     *
+     * <p>1.21.1 did this by saving input.forwardImpulse/leftImpulse either side of the {@code *= 0.2F} in
+     * aiStep, anchored on NeoForge's ClientHooks#onMovementInputUpdate — loader-specific, and both the
+     * anchor and the impulse fields are gone in 26.2. 26.2 applies the slowdown in
+     * LocalPlayer#modifyInput as {@code newInput.scale(this.itemUseSpeedMultiplier())}, where the factor
+     * comes from the used item's UseEffects data component. Forcing that factor to 1.0F for the gauntlet is
+     * exactly equivalent to the old restore, needs one vanilla-only injection instead of two, and resolves
+     * on both loaders.
+     */
+    @Inject(method = "Lnet/minecraft/client/player/LocalPlayer;itemUseSpeedMultiplier()F",
+            at = @At("HEAD"),
+            cancellable = true)
+    private void ac_noGalenaGauntletSlowdown(CallbackInfoReturnable<Float> cir) {
+        if (this.isUsingItem() && this.getUseItem().is(ACItemRegistry.GALENA_GAUNTLET.get())) {
+            cir.setReturnValue(1.0F);
+        }
+    }
 }

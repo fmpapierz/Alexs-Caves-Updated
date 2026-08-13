@@ -134,7 +134,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         super.tick();
         prevScreenShakeAmount = screenShakeAmount;
         this.yBodyRot = Mth.approachDegrees(this.yBodyRotO, yBodyRot, getHeadRotSpeed());
-        this.legSolver.update(this, this.yBodyRot, this.getScale());
+        this.legSolver.update(this, this.yBodyRot, this.getAgeScale());
         ACAnimationHandler.INSTANCE.updateAnimations(this);
         if (screenShakeAmount > 0) {
             screenShakeAmount = Math.max(0, screenShakeAmount - 0.34F);
@@ -334,6 +334,11 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         return this.entityData.get(TAME_ATTEMPTS);
     }
 
+    // NOTE(26.2-render): Entity#getBoundingBoxForCulling is gone in 26.2 -- the hook moved to the renderer
+    // (EntityRenderer#getBoundingBoxForCulling(T entity)). This is no longer an override, only a helper, and
+    // nothing calls it yet, so the tremorsaurus is culled against its bare hitbox and pops out at the screen
+    // edge. TremorsaurusRenderer needs to override the renderer-side hook and return this box, the way
+    // AtlatitanRenderer already does for the sauropod parts.
     public AABB getBoundingBoxForCulling() {
         return this.getBoundingBox().inflate(3, 3, 3);
     }
@@ -475,7 +480,11 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         return ACBlockRegistry.TREMORSAURUS_EGG.get().defaultBlockState();
     }
 
-    public float getStepHeight() {
+    // 26.2: Entity#getStepHeight was a NeoForge patch; vanilla's hook is maxUpStep(), which LivingEntity
+    // feeds from Attributes.STEP_HEIGHT (default 0.6). The 1.21.1 getStepHeight() override bound to nothing
+    // here, so the tremorsaurus quietly lost the ability to step onto a full block while chasing.
+    @Override
+    public float maxUpStep() {
         return 1.1F;
     }
 

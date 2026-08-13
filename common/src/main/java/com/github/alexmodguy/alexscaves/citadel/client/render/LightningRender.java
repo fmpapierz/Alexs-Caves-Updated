@@ -27,36 +27,13 @@ public class LightningRender {
 
     private final Map<Object, BoltOwnerData> boltOwners = new Object2ObjectOpenHashMap<>();
 
-    // TODO(26.2-render): MultiBufferSource and RenderType.lightning() were removed/relocated when the render pipeline
-    // moved to SubmitNodeCollector. This unused-by-the-main-mod renderer is stubbed to a no-op; the bolt bookkeeping
-    // (tick/cleanup) is preserved but actual vertex submission is dropped until the new buffer API is wired up.
-    public void render(float partialTicks, PoseStack PoseStackIn, Object bufferIn) {
-        Timestamp timestamp = new Timestamp(minecraft.level.getGameTime(), partialTicks);
-        boolean refresh = timestamp.isPassed(refreshTimestamp, (1 / REFRESH_TIME));
-        if (refresh) {
-            refreshTimestamp = timestamp;
-        }
-        for (Iterator<Map.Entry<Object, BoltOwnerData>> iter = boltOwners.entrySet().iterator(); iter.hasNext(); ) {
-            Map.Entry<Object, BoltOwnerData> entry = iter.next();
-            BoltOwnerData data = entry.getValue();
-            // tick our bolts based on the refresh rate, removing if they're now finished
-            if (refresh) {
-                data.bolts.removeIf(bolt -> bolt.tick(timestamp));
-            }
-            if (data.bolts.isEmpty() && data.lastBolt != null && data.lastBolt.getSpawnFunction().isConsecutive()) {
-                data.addBolt(new BoltInstance(data.lastBolt, timestamp), timestamp);
-            }
-            // TODO(26.2-render): re-enable bolt.render(matrix, buffer, timestamp) once a VertexConsumer is available.
-
-            if (data.bolts.isEmpty() && timestamp.isPassed(data.lastUpdateTimestamp, MAX_OWNER_TRACK_TIME)) {
-                iter.remove();
-            }
-        }
-    }
-
     /**
-     * 26.2 submit-pipeline render: ticks the tracked bolts and submits each as custom geometry with the
-     * vanilla lightning render type. Callers provide a {@code poseStack} already positioned at the bolt origin.
+     * 26.2 submit-pipeline render, and the only draw entry point: the pre-26.2
+     * {@code render(float, PoseStack, MultiBufferSource)} is gone with MultiBufferSource itself.
+     * Ticks the tracked bolts and submits each as custom geometry with the vanilla lightning render type
+     * ({@link RenderTypes#lightning()}, the same type the old path used). Callers provide a {@code poseStack}
+     * already positioned at the bolt origin; {@code submitCustomGeometry} copies the pose at call time, so the
+     * caller may pop it immediately after.
      */
     public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
         if (minecraft.level == null) {

@@ -37,6 +37,7 @@ public class ResistorShieldLightningParticle extends Particle implements ILightn
     }
 
 
+    @Override
     public void tick() {
         this.xo = this.x;
         this.yo = this.y;
@@ -53,10 +54,11 @@ public class ResistorShieldLightningParticle extends Particle implements ILightn
     }
 
 
-    // TODO(26.2-render): custom LightningRender draw used MultiBufferSource + the removed
-    // Particle.render(VertexConsumer, Camera, float) hook. Both are gone in 26.2; rendering now goes
-    // through ParticleGroup/ParticleGroupRenderState registered with the ParticleEngine. Lightning
-    // physics/lifetime preserved; re-implement the bolt draw against the new particle render API.
+    /**
+     * 26.2 replacement for the removed {@code render(VertexConsumer, Camera, float)} hook: this particle
+     * belongs to {@link LightningParticleGroup}, which reads {@link #ac_getLightningRender()} and
+     * {@link #ac_getRenderPos(float)} each frame and submits the bolt through {@code LightningRender#submit}.
+     */
     @Override
     public ParticleRenderType getGroup() {
         return LightningParticleGroup.LIGHTNING;

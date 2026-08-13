@@ -7,9 +7,12 @@ import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.Music;
 import net.minecraft.sounds.Musics;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
 import org.spongepowered.asm.mixin.Final;
@@ -32,6 +35,8 @@ public abstract class MinecraftMixin {
     @Shadow @Nullable public LocalPlayer player;
 
     @Shadow @Final public Gui gui;
+
+    @Shadow @Final public GameRenderer gameRenderer;
 
     @Inject(method = "Lnet/minecraft/client/Minecraft;startAttack()Z",
             at = @At("HEAD"),
@@ -62,12 +67,13 @@ public abstract class MinecraftMixin {
             }else{
                 Holder<Biome> holder = this.player.level().getBiome(this.player.blockPosition());
                 if(holder.is(ACTagRegistry.OVERRIDE_ALL_VANILLA_MUSIC_IN)){
-                    // TODO(26.2-render): Biome#getBackgroundMusic() was removed in 26.2; background
-                    // music is now resolved through the camera attribute probe
-                    // (EnvironmentAttributes.BACKGROUND_MUSIC -> BackgroundMusic#select(...)). Until
-                    // that path is wired up here, fall back to the default game music so tagged
-                    // biomes still override vanilla situational music.
-                    cir.setReturnValue(Musics.GAME);
+                    // 26.2: Biome#getBackgroundMusic() is gone — background music is an environment
+                    // attribute now, sampled off the camera's probe. select(false, false) picks the plain
+                    // default track, deliberately ignoring the creative/underwater variants, which is what
+                    // "override ALL vanilla music" meant when this read holder.value().getBackgroundMusic().
+                    BackgroundMusic backgroundMusic = this.gameRenderer.mainCamera()
+                            .attributeProbe().getValue(EnvironmentAttributes.BACKGROUND_MUSIC, 1.0F);
+                    cir.setReturnValue(backgroundMusic.select(false, false).orElse(Musics.GAME));
                 }
             }
         }

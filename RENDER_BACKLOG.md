@@ -106,3 +106,5 @@ render path is sound and these three are server-side goal regressions from the P
 | Tremorzilla / Luxtructosaurus not despawning on peaceful | Unchanged from 1.21.1; Tremorzilla is a TamableAnimal by design |
 | Spawn egg on an existing mob makes a baby | Vanilla `SpawnEggItem` behaviour |
 | Abyssal altar items sit partly sunk | Verified correct two sessions ago |
+| Darkness Incarnate "does nothing / despawns instantly" | `DarknessArmorItem` only grants it when `!isInLight(entity, 11)`. In daylight it is refused; **confirmed working at midnight**. The flight it grants is also the design, not a mix-up |
+| Cave book invisible in a large window | The picture-in-picture base transform scales DEPTH by the GUI scale, so the book was clipped by the far plane. Fixed; see `CaveBookScreen.renderBook` |

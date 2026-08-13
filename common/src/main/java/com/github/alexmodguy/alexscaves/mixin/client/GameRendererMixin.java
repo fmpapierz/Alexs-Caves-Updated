@@ -27,9 +27,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
 
-    // TODO(26.2-render): 'darkenWorldAmount' was removed in 26.2; closest equivalent is
-    // 'bossOverlayWorldDarkening' (lerped via bossOverlayWorldDarkening(float)). The nuke-sky
-    // darkening effect needs reworking against the new gameRenderState extraction pipeline.
+    // 26.2: 'darkenWorldAmount' is now 'bossOverlayWorldDarkening'. It plays the identical role: vanilla
+    // snapshots the previous value into bossOverlayWorldDarkeningO at the top of tick(), and extractCamera()
+    // feeds bossOverlayWorldDarkening(partialTick) (the lerp of the two) into FogRenderer#setupFog, exactly
+    // as 1.21.1 fed getDarkenWorldAmount(partialTick) into FogRenderer#setupColor. Bumping the field at the
+    // TAIL of tick() — after vanilla has taken its snapshot and applied its own decay — therefore darkens
+    // the nuke sky the same way it always did.
     @Shadow
     private float bossOverlayWorldDarkening;
 
@@ -53,15 +56,17 @@ public abstract class GameRendererMixin {
     }
 
     // render(DeltaTracker, Z)V still exists in 26.2.
-    // TODO(26.2-render): the @At INVOKE target Lighting.setupFor3DItems()V was REMOVED in 26.2
-    // (Lighting is now instance-based with setupFor(Lighting.Entry)). This injection point will
-    // not resolve at mixin-apply time and needs a new anchor in the 26.2 render path.
+    // The 1.21.1 anchor was the static Lighting.setupFor3DItems(); in 26.2 Lighting is instance-based and
+    // GameRenderer#render calls this.lighting().setupFor(Lighting.Entry.ITEMS_3D) at the same spot — the one
+    // and only setupFor call in this method, sitting between the level pass and this.guiRenderer.render().
+    // Injecting AFTER it keeps preScreenRender exactly where it used to be: post level, pre HUD/screen, so
+    // the full-screen flash/possession overlays still draw underneath the HUD.
     @Inject(
             method = {"Lnet/minecraft/client/renderer/GameRenderer;render(Lnet/minecraft/client/DeltaTracker;Z)V"},
             remap = true,
             at = @At(
                     value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/platform/Lighting;setupFor3DItems()V",
+                    target = "Lcom/mojang/blaze3d/platform/Lighting;setupFor(Lcom/mojang/blaze3d/platform/Lighting$Entry;)V",
                     shift = At.Shift.AFTER
             )
     )
@@ -102,24 +107,4 @@ public abstract class GameRendererMixin {
         }
     }
 
-    @Inject(
-            method = {"Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"},
-            remap = true,
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;FLorg/joml/Matrix4fc;)V",
-                    shift = At.Shift.AFTER
-            )
-    )
-    public void ac_renderLevelAfterHand(DeltaTracker deltaTracker, CallbackInfo ci) {
-        if (Minecraft.getInstance().getCameraEntity() instanceof LivingEntity living && living.hasEffect(ACEffectRegistry.BUBBLED) && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-            // For first-person screen overlay effects, we don't apply camera rotation
-            // The effect should stay fixed on screen regardless of where the player looks
-            PoseStack poseStack = new PoseStack();
-            ACPotionEffectLayer.renderBubbledFirstPerson(poseStack);
-            // TODO(26.2-render): MultiBufferSource.BufferSource / renderBuffers().bufferSource() and
-            // endBatch() were removed in 26.2. The bubbled first-person overlay must be re-routed
-            // through the new SubmitNodeCollector submit pipeline and flushed by the engine.
-        }
-    }
 }

@@ -1,20 +1,34 @@
 package com.github.alexmodguy.alexscaves.client.event;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderStateSource;
+import com.github.alexmodguy.alexscaves.client.render.item.RaygunRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.github.alexmodguy.alexscaves.server.entity.util.PossessesCamera;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
+import com.github.alexmodguy.alexscaves.server.potion.DarknessIncarnateEffect;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
+import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 /**
@@ -31,6 +45,9 @@ import org.joml.Vector4f;
  * {@code HumanoidModelPoseArmMixin}, {@code SplashRendererMixin}), so both loaders share one dispatch path.
  */
 public class ClientEvents {
+
+    private static final Identifier TRAIL_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID,
+            "textures/particle/teletor_trail.png");
 
     // AC's hologram draws into its own render target (see ACHologramTarget). Size/clear it and take main's
     // depth here -- after the opaque pass, before the translucent one the hologram's types draw in. This is
@@ -51,36 +68,118 @@ public class ClientEvents {
         com.github.alexmodguy.alexscaves.client.render.ACPostTarget.compositeAll();
     }
 
-    // TODO(26.2-render): RenderLivingEvent in 26.2 no longer exposes the LivingEntity
-    // (getEntity()), MultiBufferSource (getMultiBufferSource()) or getPackedLight(); it now
-    // provides a LivingEntityRenderState (getRenderState()) and a SubmitNodeCollector
-    // (getSubmitNodeCollector()). The pre/post hooks below relied on the live entity (UUID
-    // blocking, magnet head rotation reset, raygun rays, darkness-incarnate trail mesh) which
-    // cannot be reconstructed from the render state without capturing that data at extraction
-    // time. Handlers stubbed so they compile.
-    @SubscribeEvent
-    public void preRenderLiving(RenderLivingEvent.Pre<?, ?, ?> event) {
-        // TODO(26.2-render): port UUID-based render blocking + magnet head rotation using the
-        // render state / entity capture. Original logic:
-        //   if (entity instanceof HeadRotationEntityAccessor m) m.setMagnetHeadRotation();
-        //   if (blockedEntityRenders.contains(entity.getUUID())) { ... event.setCanceled(true); }
-    }
+    // There is deliberately no RenderLivingEvent.Pre handler any more. The 1.21.1 one did two things:
+    //   * skipped the world draw of an entity AC had already drawn nested (a rider, a held mob). That moved
+    //     to EntityRenderDispatcherCameraMixin in :common, which cancels the dispatcher's own submit and
+    //     consumes the block — see ACNestedEntityRenderer#submit.
+    //   * called HeadRotationEntityAccessor#setMagnetHeadRotation, temporarily turning a magnetically
+    //     attached mob's head so the model looked along the attachment face, undone in Post.
+    //
+    // NOTE(26.2-render): the magnet head rotation can no longer be driven from this event at all.
+    // LivingEntityRenderer#extractRenderState resolves yHeadRotO/yHeadRot/xRot into state.bodyRot,
+    // state.yRot and state.xRot, and Pre/Post now fire inside submit — after extraction — so mutating the
+    // entity here changes nothing the model will read. It needs a HEAD/RETURN pair on
+    // LivingEntityRenderer#extractRenderState (an addition to :common's LivingEntityRendererExtractMixin)
+    // wrapping the super call with set/resetMagnetHeadRotation. That is a shared file, so it is not done
+    // here; until it is, MagnetUtil#rotateHead has no caller and attached mobs' heads face their yaw.
 
     @SubscribeEvent
     public void postRenderLiving(RenderLivingEvent.Post<?, ?, ?> event) {
-        // TODO(26.2-render): port magnet head reset, RaygunRenderHelper.renderRaysFor, and the
-        // DARKNESS_INCARNATE trail quad mesh (was drawn into MultiBufferSource via
-        // RenderTypes.entityTranslucent(TRAIL_TEXTURE)). Needs SubmitNodeCollector +
-        // captured entity data on the render state. Until this lands, the trail ring buffers
-        // maintained by ACClientEventHooks.onEntityTickPost have no reader.
+        LivingEntityRenderState renderState = event.getRenderState();
+        // The source entity is stashed on every LivingEntityRenderState by :common's
+        // LivingEntityRendererExtractMixin; 26.2's event carries only the state.
+        LivingEntity entity = ((ACRenderStateSource) renderState).ac_getSourceEntity();
+        if (entity == null) {
+            return;
+        }
+        float partialTick = event.getPartialTick();
+        // Third-person raygun beams. The first-person passes came from the removed postRenderStage handler;
+        // see the note below.
+        if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            RaygunRenderHelper.renderRaysFor(entity, entity.getPosition(partialTick), event.getPoseStack(),
+                    event.getSubmitNodeCollector(), partialTick, false, 0);
+        }
+        if (entity.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && entity.isAlive()) {
+            submitDarknessTrail(entity, renderState, event.getPoseStack(), event.getSubmitNodeCollector(),
+                    partialTick);
+        }
     }
 
-    // TODO(26.2-render): the old postRenderStage(RenderLevelStageEvent) handler was removed — in 26.2
-    // RenderLevelStageEvent is abstract and fires as distinct subclasses (AfterSky, AfterTranslucentBlocks,
-    // ...), so you cannot @SubscribeEvent the base class (it throws at registration). Re-port the batch
-    // post-effect renders (submarine/watcher/sugar-rush post FX, raygun rays, Ambersol/Hologram/Corrodent/
-    // Licowitch batches) as separate handlers on the matching subclasses once those batch renderers are
-    // migrated to the SubmitNodeCollector pipeline.
+    /**
+     * The ribbon of shadow dragged behind an entity under Darkness Incarnate: a strip of quads through the
+     * entity's last 60 recorded positions. The ring buffer behind it is filled by
+     * {@link ACClientEventHooks#onEntityTickPost}, and this is its only reader.
+     *
+     * <p>The samples are all resolved before the submit: {@code submitCustomGeometry} defers its draw, so
+     * nothing inside the callback may read state that can move between submit and draw. The pose stack is at
+     * the entity's interpolated position — {@code RenderLivingEvent.Post} fires after the renderer pops its
+     * own transform — which is the frame the original drew in, so the sample offsets carry over unchanged.</p>
+     */
+    private static void submitDarknessTrail(LivingEntity entity, LivingEntityRenderState renderState,
+                                            PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
+                                            float partialTick) {
+        final int sampleSize = 60;
+        Vec3 trailOffset = new Vec3(0, entity.getBbHeight() * 0.5F, 0);
+        Vec3 origin = entity.getPosition(partialTick);
+        // points[0] is the entity itself; points[n+1] is trail sample n, in entity-local space.
+        Vec3[] points = new Vec3[sampleSize + 1];
+        points[0] = trailOffset;
+        for (int i = 0; i < sampleSize; i++) {
+            points[i + 1] = AlexsCaves.PROXY.getDarknessTrailPosFor(entity, i + 5, partialTick)
+                    .subtract(origin).add(trailOffset);
+        }
+        float trailHeight = entity.getBbHeight() * 0.8F;
+        Vec3 topAngleVec = new Vec3(0, trailHeight, 0);
+        Vec3 bottomAngleVec = new Vec3(0, -trailHeight, 0);
+        float trailA = DarknessIncarnateEffect.getIntensity(entity, partialTick, 20F);
+        int packedLightIn = renderState.lightCoords;
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(TRAIL_TEXTURE),
+                (pose, vertexconsumer) -> {
+                    Matrix4f matrix4f = pose.pose();
+                    for (int samples = 0; samples < sampleSize; samples++) {
+                        Vec3 draw1 = points[samples];
+                        Vec3 draw2 = points[samples + 1];
+                        float u1 = samples / (float) sampleSize;
+                        float u2 = u1 + 1 / (float) sampleSize;
+                        vertexconsumer.addVertex(matrix4f, (float) (draw1.x + bottomAngleVec.x),
+                                        (float) (draw1.y + bottomAngleVec.y), (float) (draw1.z + bottomAngleVec.z))
+                                .setColor(0.0F, 0.0F, 0.0F, trailA).setUv(u1, 1F).setOverlay(OverlayTexture.NO_OVERLAY)
+                                .setLight(packedLightIn).setNormal(0.0F, 1.0F, 0.0F);
+                        vertexconsumer.addVertex(matrix4f, (float) (draw2.x + bottomAngleVec.x),
+                                        (float) (draw2.y + bottomAngleVec.y), (float) (draw2.z + bottomAngleVec.z))
+                                .setColor(0.0F, 0.0F, 0.0F, trailA).setUv(u2, 1F).setOverlay(OverlayTexture.NO_OVERLAY)
+                                .setLight(packedLightIn).setNormal(0.0F, 1.0F, 0.0F);
+                        vertexconsumer.addVertex(matrix4f, (float) (draw2.x + topAngleVec.x),
+                                        (float) (draw2.y + topAngleVec.y), (float) (draw2.z + topAngleVec.z))
+                                .setColor(0.0F, 0.0F, 0.0F, trailA).setUv(u2, 0).setOverlay(OverlayTexture.NO_OVERLAY)
+                                .setLight(packedLightIn).setNormal(0.0F, 1.0F, 0.0F);
+                        vertexconsumer.addVertex(matrix4f, (float) (draw1.x + topAngleVec.x),
+                                        (float) (draw1.y + topAngleVec.y), (float) (draw1.z + topAngleVec.z))
+                                .setColor(0.0F, 0.0F, 0.0F, trailA).setUv(u1, 0).setOverlay(OverlayTexture.NO_OVERLAY)
+                                .setLight(packedLightIn).setNormal(0.0F, 1.0F, 0.0F);
+                    }
+                });
+    }
+
+    // NOTE(26.2-render): the 1.21.1 postRenderStage(RenderLevelStageEvent) handler is gone and only part of
+    // what it did still has anywhere to go. RenderLevelStageEvent is abstract in 26.2 and fires as distinct
+    // subclasses (AfterSky, AfterOpaqueBlocks, AfterTranslucentBlocks, ...), so the base class cannot be
+    // @SubscribeEvent'd — and none of the subclasses carries a SubmitNodeCollector, so they cannot draw at
+    // all; NeoForge routes level-space geometry through SubmitCustomGeometryEvent instead. Its three jobs:
+    //   * The Ambersol / hologram-projector / Corrodent / Licowitch batch draws are DONE. All four moved to
+    //     per-instance submits in their own renderers and renderEntireBatch was deleted with the static maps
+    //     it walked; nothing is missing here.
+    //   * The first-person raygun beams (RaygunRenderHelper.renderRaysFor from the camera position, pass 2 at
+    //     AFTER_SKY and pass 1 at AFTER_ENTITIES) belong on SubmitCustomGeometryEvent. Not wired up, because
+    //     RaygunRenderHelper#renderRay is itself still a stub, and with a single submit point the pass
+    //     ordering that used to come from the two render stages has to come from the render types instead —
+    //     a decision for whoever finishes that helper.
+    //   * The submarine / watcher / sugar-rush full-screen post effects are blocked twice over. Their chains
+    //     are still at assets/alexscaves/shaders/post/*.json in the pre-26.2 format (only hologram, irradiated
+    //     and purple_witch were migrated to assets/alexscaves/post_effect/), and GameRenderer#loadEffect is
+    //     gone: 26.2 selects a chain through the private GameRenderer#setPostEffect(Identifier), which needs
+    //     an invoker added to :common's GameRendererAccessor. Reading the current one (currentPostEffect())
+    //     and clearing it (clearPostEffect()/checkEntityPostEffect(null)) are both still public.
 
     @SubscribeEvent
     public void computeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
@@ -110,8 +209,6 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onPreRenderGuiOverlay(RenderGuiLayerEvent.Pre event) {
-        // TODO(26.2-render): VanillaGuiLayers.EXPERIENCE_BAR -> EXPERIENCE_LEVEL, and JUMP_METER
-        // was folded into the contextual info bar (CONTEXTUAL_INFO_BAR) in 26.2.
         if (ACHudHandler.hideWhilePossessing() && (event.getName().equals(VanillaGuiLayers.CROSSHAIR)
                 || event.getName().equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR)
                 || event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {

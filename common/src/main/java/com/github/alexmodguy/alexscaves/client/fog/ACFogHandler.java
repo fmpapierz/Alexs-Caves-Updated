@@ -15,7 +15,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.FogType;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 
 public final class ACFogHandler {
@@ -27,11 +26,18 @@ public final class ACFogHandler {
         if (data == null) {
             return;
         }
-        // TODO(26.2-render): ViewportEvent.RenderFog is no longer cancellable and no longer exposes
-        // a FogMode (getMode) in 26.2; fog is driven by FogData/FogEnvironment. The plane overrides
-        // are applied directly via setFar/NearPlaneDistance (no setCanceled needed). Terrain fog is
-        // detected as FogType.NONE in the camera. Defaults read from the event's current planes
-        // instead of the removed RenderSystem.getShaderFogStart/End.
+        // 1.21.1 cancelled ViewportEvent.RenderFog and called setNear/FarPlaneDistance. 26.2 has no such
+        // event: FogRenderer#setupFog picks one FogEnvironment, lets it fill a FogData, and returns it, so
+        // both loaders hand this method that FogData at RETURN and the overrides are plain field writes —
+        // last writer wins, nothing to cancel. environmentalStart/End are the pair the old near/far planes
+        // map onto: the fog shader takes max(linear(environmentalStart..End), linear(renderDistance...)),
+        // so shortening the environmental pair still wins over the render-distance fade the way cancelling
+        // used to. They are also the right defaults to scale, since the environment has already filled them
+        // from the camera's fog_start_distance / fog_end_distance attributes (this replaces the removed
+        // RenderSystem.getShaderFogStart/End the original had to read back). The old
+        // FogRenderer.FogMode.FOG_TERRAIN test becomes FogType.NONE on the camera: FogType only names the
+        // vanilla camera fluids, so "in no fluid" is exactly the old terrain-fog case — and it is also what
+        // AC's own acid/purple-soda fluids report, which is why those three branches return early.
         float defaultFarPlaneDistance = data.environmentalEnd;
         float defaultNearPlaneDistance = data.environmentalStart;
 
@@ -101,10 +107,12 @@ public final class ACFogHandler {
     public static void modifyFogColor(Camera camera, float partialTick, Vector4f color) {
         Entity player = Minecraft.getInstance().player;
         BlockState blockState = player.level().getBlockState(camera.blockPosition());
-        // TODO(26.2-render): IEntityExtension.getEyeInFluidType() was removed in NeoForge 26.2;
-        // detect the custom fluid the camera eye is in via the fluid state at the camera block.
-        net.minecraft.world.level.material.FluidState eyeFluid = player.level()
-                .getFluidState(camera.blockPosition());
+        // 1.21.1 asked the player for getEyeInFluidType(); NeoForge's FluidType system, and with it that
+        // extension method, is gone in 26.2 and vanilla FogType names only water/lava/powder snow, so AC's
+        // acid and purple soda cannot be identified through it. The fluid state at the camera block is the
+        // equivalent test — Camera#blockPosition is the block the eye is in, and it is the same lookup
+        // modifyFogPlanes above already uses to pick these branches, so the two stay in agreement.
+        FluidState eyeFluid = player.level().getFluidState(camera.blockPosition());
         if (blockState.is(ACBlockRegistry.PRIMAL_MAGMA.get())
                 || blockState.is(ACBlockRegistry.FISSURE_PRIMAL_MAGMA.get())) {
             color.x = 1F;

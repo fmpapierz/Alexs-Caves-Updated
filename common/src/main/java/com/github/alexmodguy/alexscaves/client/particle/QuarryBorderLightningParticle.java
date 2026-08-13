@@ -38,6 +38,7 @@ public class QuarryBorderLightningParticle extends Particle implements ILightnin
     }
 
 
+    @Override
     public void tick() {
         this.xo = this.x;
         this.yo = this.y;
@@ -54,11 +55,11 @@ public class QuarryBorderLightningParticle extends Particle implements ILightnin
     }
 
 
-    // TODO(26.2-render): original drew the Citadel LightningBolt via a custom
-    // render(VertexConsumer, Camera, float) override using MultiBufferSource + PoseStack, both removed
-    // in 26.2. The LightningRender/bolt are still built and updated in the constructor; reattach the
-    // draw through the new particle submit pipeline when the render pass is revisited.
-
+    /**
+     * 26.2 replacement for the removed {@code render(VertexConsumer, Camera, float)} hook: this particle
+     * belongs to {@link LightningParticleGroup}, which reads {@link #ac_getLightningRender()} and
+     * {@link #ac_getRenderPos(float)} each frame and submits the bolt through {@code LightningRender#submit}.
+     */
     @Override
     public ParticleRenderType getGroup() {
         return LightningParticleGroup.LIGHTNING;

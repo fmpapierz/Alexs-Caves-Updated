@@ -168,9 +168,10 @@ public final class ACClientEventHandlers {
             float useProgress = Math.min(10F, leftHandResistorShieldUseProgress) / 10F;
             float useProgressTurn = Math.min(useProgress * 4F, 1F);
             float useProgressUp = (float) Math.sin(useProgress * Math.PI);
-            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
-            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
-            float armTilt = player.isCrouching() ? 120F : 80F;
+            // 1.21.1 read HumanoidModel.crouching; 26.2 removed that field and HumanoidModel#setupAnim
+            // now reads the same flag straight off the render state, so this is the direct equivalent
+            // (and, unlike the live entity, it is the value the rest of this pose was built from).
+            float armTilt = renderState.isCrouching ? 120F : 80F;
             model.leftArm.xRot = -(float) Math.toRadians(armTilt)
                     - (float) Math.toRadians(80F) * useProgressUp;
             model.leftArm.yRot = (float) Math.toRadians(20F) * useProgressTurn;
@@ -180,9 +181,8 @@ public final class ACClientEventHandlers {
             float useProgress = Math.min(10F, rightHandResistorShieldUseProgress) / 10F;
             float useProgressTurn = Math.min(useProgress * 4F, 1F);
             float useProgressUp = (float) Math.sin(useProgress * Math.PI);
-            // TODO(26.2-render): HumanoidModel.crouching field removed; crouch state now lives on
-            // the HumanoidRenderState. Use the live player's crouch pose as a stand-in.
-            float armTilt = player.isCrouching() ? 120F : 80F;
+            // See the left-arm branch: HumanoidRenderState.isCrouching replaces HumanoidModel.crouching.
+            float armTilt = renderState.isCrouching ? 120F : 80F;
             model.rightArm.xRot = -(float) Math.toRadians(armTilt)
                     - (float) Math.toRadians(80F) * useProgressUp;
             model.rightArm.yRot = -(float) Math.toRadians(20F) * useProgressTurn;

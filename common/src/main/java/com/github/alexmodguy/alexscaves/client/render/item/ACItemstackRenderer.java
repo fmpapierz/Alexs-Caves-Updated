@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.client.render.item;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.citadel.client.model.basic.BasicEntityModel;
 import com.github.alexmodguy.alexscaves.client.model.*;
+import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper;
 import com.github.alexmodguy.alexscaves.server.item.CaveMapItem;
@@ -18,8 +19,10 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +31,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -92,6 +98,13 @@ public class ACItemstackRenderer {
     private static final Identifier CAVE_MAP_LOADING_TEXTURE = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/item/cave_map_loading.png");
 
     private static final int WHITE = -1;
+
+    /**
+     * The display-only arrow drawn on the dreadbow's string, rebuilt whenever the nocked ammo changes type.
+     * Static and reused exactly as pre-26.2: it is never added to a level, so there is at most one of these
+     * alive at a time no matter how many dreadbows are on screen.
+     */
+    private static Entity renderedDreadbowArrow = null;
 
     private ACItemstackRenderer() {
     }
@@ -289,11 +302,12 @@ public class ACItemstackRenderer {
                 poseStack.translate(-0.1F, -0.45F, 0.35F - pullAmount * 0.3F);
                 poseStack.mulPose(Axis.YP.rotationDegrees(-7));
                 DREADBOW_MODEL.setupAnim(null, pullAmount, age, 0, 0, 0);
+                // Before the bow itself, as pre-26.2: translateToBowString reads the pose setupAnim just built.
+                submitNockedArrow(stack, poseStack, col, partialTick, pullAmount, light, using);
                 layer(col, poseStack, RenderTypes.entityCutout(DREADBOW_TEXTURE), DREADBOW_MODEL, light, overlay, WHITE);
                 if (foil) layer(col, poseStack, RenderTypes.entityGlint(), DREADBOW_MODEL, light, overlay, WHITE);
                 Identifier eyeTexture = DreadbowItem.getPerfectShotTicks(stack) > 0 ? DREADBOW_TEXTURE_EYE_PERFECT : DREADBOW_TEXTURE_EYE;
                 layer(col, poseStack, RenderTypes.eyes(eyeTexture), DREADBOW_MODEL, light, overlay, WHITE);
-                // TODO(26.2-render): nocked-arrow render (EntityRenderDispatcher.render) omitted; re-add via submit pipeline.
                 poseStack.popPose();
             }
             case "icon_item" -> submitIcon(stack, poseStack, col, light);
@@ -306,6 +320,73 @@ public class ACItemstackRenderer {
                 // unknown id: nothing to draw (avoids missing-texture placeholder)
             }
         }
+    }
+
+    // ---------------- dreadbow: the arrow nocked on the string ----------------
+
+    /**
+     * Draws the ammo the dreadbow is currently drawing back, sitting on the bowstring.
+     *
+     * <p>The arrow is a display-only entity built from the type the item last shot ({@code LastUsedArrowType}
+     * in its custom data) and never added to a level, so a fresh one is only needed when that type changes.
+     * Three 26.2 details:</p>
+     * <ul>
+     *   <li>{@code EntityType#create} takes an {@link EntitySpawnReason} now.</li>
+     *   <li>{@code Entity#getId()} THROWS while the id is still its default 0, and extract passes reach it.
+     *       This entity never gets one from a level, so it is given a stable non-zero id up front, exactly as
+     *       {@code EntityWidget} and {@code HologramProjectorBlockRenderer} have to.</li>
+     *   <li>{@code EntityRenderDispatcher#render} is gone: rendering is extract-then-submit, and the light no
+     *       longer travels as an argument but on the render state, which is what the third
+     *       {@code ACNestedEntityRenderer#extract} overload sets. The dimmed light for a convertible (plain,
+     *       un-tipped) arrow is the pre-26.2 value unchanged -- it fades to black as the bow is drawn, which
+     *       is how the dreadbow shows the arrow being corrupted.</li>
+     * </ul>
+     *
+     * <p>Submitted through the dispatcher directly rather than {@link ACNestedEntityRenderer#submit}: that
+     * method also suppresses the level pass's own draw of the entity, which only makes sense for a real
+     * passenger or held mob. This arrow exists nowhere but here, so there is nothing to suppress -- and
+     * blocking it would leave a stale UUID in {@code ClientProxy.blockedEntityRenders} that nothing ever
+     * consumes. The camera comes from the same mixin-captured state a nested draw uses, and is null outside
+     * the level's entity pass (the GUI, where the dreadbow draws as a flat sprite anyway); there, the bow
+     * still draws and only the arrow is skipped.</p>
+     */
+    private static void submitNockedArrow(ItemStack stack, PoseStack poseStack, SubmitNodeCollector col, float partialTick,
+                                          float pullAmount, int light, boolean using) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!using || pullAmount <= 0 || minecraft.level == null) {
+            return;
+        }
+        EntityType<?> type = DreadbowItem.getTypeOfArrow(stack);
+        if (type == null) {
+            return;
+        }
+        if (renderedDreadbowArrow == null || renderedDreadbowArrow.getType() != type) {
+            renderedDreadbowArrow = type.create(minecraft.level, EntitySpawnReason.MOB_SUMMONED);
+            if (renderedDreadbowArrow == null) {
+                return;
+            }
+            int seed = type.getDescriptionId().hashCode();
+            renderedDreadbowArrow.setId(seed == 0 ? 1 : seed);
+        }
+        CameraRenderState camera = ACNestedEntityRenderer.currentCamera();
+        if (camera == null) {
+            return;
+        }
+        int arrowLight = DreadbowItem.isConvertibleArrow(renderedDreadbowArrow) ? Math.round(240 * (1F - pullAmount)) : light;
+        EntityRenderState arrowState = ACNestedEntityRenderer.extract(renderedDreadbowArrow, partialTick, arrowLight);
+        if (arrowState == null) {
+            return;
+        }
+        poseStack.pushPose();
+        DREADBOW_MODEL.translateToBowString(poseStack);
+        poseStack.mulPose(Axis.XP.rotationDegrees(180));
+        // The pre-26.2 code applied the left/right-hand yaw a second time here, on top of the bow's own; the
+        // right-hand value is the one this renderer's base transform matches (the display block mirrors it for
+        // the left hand, which is why the base transform is not conditional any more).
+        poseStack.mulPose(Axis.YP.rotationDegrees(-7));
+        poseStack.translate(0, 0.0F, 0.75F);
+        minecraft.getEntityRenderDispatcher().submit(arrowState, camera, 0.0D, 0.0D, 0.0D, poseStack, col);
+        poseStack.popPose();
     }
 
     // ---------------- icon_item / effect_item: flat quads used as advancement icons ----------------

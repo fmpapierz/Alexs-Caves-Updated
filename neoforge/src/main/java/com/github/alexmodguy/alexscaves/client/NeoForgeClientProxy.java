@@ -4,21 +4,33 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.event.ClientEvents;
 import com.github.alexmodguy.alexscaves.client.gui.NuclearFurnaceScreen;
 import com.github.alexmodguy.alexscaves.client.gui.SpelunkeryTableScreen;
+import com.github.alexmodguy.alexscaves.client.model.baked.BakedModelShadeLayerFullbright;
 import com.github.alexmodguy.alexscaves.client.particle.*;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.ClientLayerRegistry;
 import com.github.alexmodguy.alexscaves.client.render.item.ACArmorRenderProperties;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemRenderProperties;
 import com.github.alexmodguy.alexscaves.client.render.item.tooltip.ClientSackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
+import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
+import com.github.alexmodguy.alexscaves.server.block.FrostedChocolateBlock;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
 import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.common.NeoForge;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import net.neoforged.bus.api.IEventBus;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * NeoForge-specific client proxy. Extends the loader-agnostic {@link ClientProxy} (which holds all client
@@ -249,42 +261,99 @@ public class NeoForgeClientProxy extends ClientProxy {
         registry.registerSpriteSet(ACParticleRegistry.SUGAR_FLAKE.get(), SugarFlakeParticle.Factory::new);
     }
 
+    // NOTE(26.2-render): AC's four dynamic item tints are still missing and cannot be restored from here
+    // alone. 1.21.1 registered an ItemColor lambda per item; 26.2 made item tints data-driven — an
+    // ItemTintSource is a MapCodec registered by Identifier on this event, and it only ever runs if the
+    // item's model JSON opts in with a matching "tints" entry. Restoring them therefore needs, per tint,
+    // (a) an ItemTintSource implementation with a MapCodec — it belongs in :common so Fabric can register
+    // the same class — and (b) a "tints" array added to assets/alexscaves/items/<item>.json. Neither is a
+    // NeoForge file. The tints and the values they must produce:
+    //   CAVE_TABLET / CAVE_CODEX (tint layer 1) -> CaveInfoItem.getBiomeColorOf(level, stack, false) | 0xFF000000
+    //   GAZING_PEARL (tint layer 0)             -> GazingPearlItem.getPearlColor(stack)
+    //   JELLY_BEAN (tint layer 0)               -> JellyBeanItem.getBeanColor(stack)
+    //   BIOME_TREAT (tint layer 1)              -> BiomeTreatItem.getBiomeTreatColorOf(level, stack) | 0xFF000000
+    // ItemTintSource#calculate is handed (stack, ClientLevel, LivingEntity owner), so the level no longer
+    // has to be fished out of Minecraft.getInstance() as the 1.21.1 lambdas did.
     public void onItemColors(RegisterColorHandlersEvent.ItemTintSources event) {
-        // TODO(26.2-render): RegisterColorHandlersEvent.Item (ItemColor lambda) removed in 26.2.
-        // Item tints are now data-driven ItemTintSource codecs registered by Identifier. The following
-        // dynamic tints must be reimplemented as custom ItemTintSource implementations + assets:
-        //   CAVE_TABLET / CAVE_CODEX (tintIndex 1) -> CaveInfoItem.getBiomeColorOf(level, stack, false) | 0xFF000000
-        //   GAZING_PEARL (tintIndex 0) -> GazingPearlItem.getPearlColor(stack)
-        //   JELLY_BEAN (tintIndex 0) -> JellyBeanItem.getBeanColor(stack)
-        //   BIOME_TREAT (tintIndex 1) -> BiomeTreatItem.getBiomeTreatColorOf(level, stack) | 0xFF000000
     }
 
+    // Block tints did NOT become data-driven: BlockColors still maps a block to a list of BlockTintSource,
+    // and the list index is the model's tintindex. So the 1.21.1 "colorIn != 0 ? -1 : frosting" lambda is a
+    // one-element list holding the tint for layer 0.
     public void onBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
-        // TODO(26.2-render): RegisterColorHandlersEvent.Block (BlockColor lambda) removed in 26.2.
-        // Block tints are now data-driven BlockTintSource lists registered per block. Reimplement:
-        //   BLOCK_OF_FROSTED_CHOCOLATE / BLOCK_OF_FROSTING (tintIndex 0)
-        //     -> FrostedChocolateBlock.calculateFrostingColor(blockPos)
+        event.register(List.of(FROSTING_TINT), ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get(),
+                ACBlockRegistry.BLOCK_OF_FROSTING.get());
     }
+
+    /**
+     * The swirled frosting colour, sampled from a Voronoi field at the block's position. 26.2 multiplies the
+     * tint into the quad colour with {@link net.minecraft.util.ARGB#multiply}, which multiplies the alpha
+     * channel too — {@code calculateFrostingColor} returns a bare RGB, so it has to be made opaque or the
+     * block draws away to nothing.
+     */
+    private static final BlockTintSource FROSTING_TINT = new BlockTintSource() {
+        @Override
+        public int color(BlockState state) {
+            // No position: matches the null-BlockPos branch of the helper, i.e. plain white.
+            return ARGB.opaque(FrostedChocolateBlock.calculateFrostingColor(null));
+        }
+
+        @Override
+        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
+            return ARGB.opaque(FrostedChocolateBlock.calculateFrostingColor(pos));
+        }
+    };
 
     private void onRegisterTooltips(RegisterClientTooltipComponentFactoriesEvent registry) {
         registry.register(SackOfSatingTooltip.class, ClientSackOfSatingTooltip::new);
     }
 
     private void bakeModels(final ModelEvent.ModifyBakingResult e) {
-        // TODO(26.2-render): ModelEvent.ModifyBakingResult.getModels() (Map<ModelResourceLocation,BakedModel>)
-        // removed in 26.2. Models are now in e.getBakingResult().blockStateModels() keyed by BlockState with
-        // BlockStateModel values, and ModelResourceLocation no longer exists. The emissive-block fullbright
-        // wrap (BakedModelShadeLayerFullbright over FULLBRIGHTS-matched models) must be reimplemented against
-        // the new BlockStateModel pipeline (match by BlockState's block id, wrap with a DelegateBlockStateModel).
-        if (AlexsCaves.CLIENT_CONFIG.emissiveBlockModels.get()) {
-            // disabled until reimplemented; see BakedModelShadeLayerFullbright
+        if (!AlexsCaves.CLIENT_CONFIG.emissiveBlockModels.get()) {
+            return;
         }
+        long time = System.currentTimeMillis();
+        // 26.2 keys the baked block models by BlockState (ModelResourceLocation is gone), so the match is on a
+        // rebuilt "namespace:path#properties" string -- see fullbrightKey.
+        e.getBakingResult().blockStateModels()
+                .replaceAll((state, model) -> isFullbright(state) ? new BakedModelShadeLayerFullbright(model) : model);
+        AlexsCaves.LOGGER.info("Loaded emissive block models in {} ms", System.currentTimeMillis() - time);
     }
 
-    // TODO(26.2-render): RegisterShadersEvent + ShaderInstance removed in 26.2 (replaced by
-    // RenderPipeline / ShaderManager). The custom rendertype shaders previously registered here
-    // (ferrouslime_gel, hologram, irradiated, blue_irradiated, bubbled, sepia, red_ghost, purple_witch)
-    // must be re-declared as RenderPipelines and the ACInternalShaders setters reworked. Method dropped.
+    /**
+     * The models whose unshaded faces render at full brightness. Kept verbatim from the 1.21.1 list, which was
+     * matched with {@code ModelResourceLocation#toString().startsWith(...)} — hence the trailing {@code '#'} on
+     * the whole-block entries and the bare-prefix {@code alexscaves:abyssmarine_}.
+     */
+    private static final List<String> FULLBRIGHTS = List.of(
+            "alexscaves:ambersol#", "alexscaves:radrock_uranium_ore#", "alexscaves:acidic_radrock#",
+            "alexscaves:uranium_rod#axis=x", "alexscaves:uranium_rod#axis=y", "alexscaves:uranium_rod#axis=z",
+            "alexscaves:block_of_uranium#", "alexscaves:abyssal_altar#active=true", "alexscaves:abyssmarine_",
+            "alexscaves:peering_coprolith#", "alexscaves:forsaken_idol#", "alexscaves:magnetic_light#",
+            "alexscaves:tremorzilla_egg#");
+
+    private static boolean isFullbright(BlockState state) {
+        String key = fullbrightKey(state);
+        for (String prefix : FULLBRIGHTS) {
+            if (key.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Rebuilds the string a 1.21.1 {@code ModelResourceLocation} printed for a block state variant,
+     * {@code "namespace:path#prop=value,prop=value"}. {@code BlockState#getValues()} walks the state
+     * definition's property keys, which come from an {@code ImmutableSortedMap} keyed by property name, so the
+     * property order is the same one the old variant string had — which is what lets an entry like
+     * {@code alexscaves:abyssal_altar#active=true} still match a state that has further properties after it.
+     */
+    private static String fullbrightKey(BlockState state) {
+        return BuiltInRegistries.BLOCK.getKey(state.getBlock())
+                + "#"
+                + state.getValues().map(Object::toString).collect(Collectors.joining(","));
+    }
 
     private void registerKeybinds(RegisterKeyMappingsEvent e) {
         e.register(ACKeybindRegistry.KEY_SPECIAL_ABILITY);

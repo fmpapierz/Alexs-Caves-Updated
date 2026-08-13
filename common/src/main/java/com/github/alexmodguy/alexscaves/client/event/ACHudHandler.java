@@ -13,10 +13,13 @@ import com.github.alexmodguy.alexscaves.server.item.DarknessArmorItem;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffects;
@@ -53,8 +56,6 @@ public final class ACHudHandler {
     private ACHudHandler() {
     }
 
-    // TODO(26.2-render): VanillaGuiLayers.EXPERIENCE_BAR -> EXPERIENCE_LEVEL, and JUMP_METER
-    // was folded into the contextual info bar (CONTEXTUAL_INFO_BAR) in 26.2.
     public static boolean hideWhilePossessing() {
         Entity player = Minecraft.getInstance().getCameraEntity();
         return player instanceof PossessesCamera;
@@ -102,11 +103,13 @@ public final class ACHudHandler {
         if (player.getVehicle() instanceof RidingMeterMount mount && mount.hasRidingMeter()) {
             int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
             int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            // TODO(26.2-render): Gui.leftHeight/rightHeight (NeoForge HUD layout tracking)
-            // were removed in 26.2. Using the vanilla baseline (53) so the indicator still
-            // anchors above the hotbar; re-port exact dynamic stacking once the new HUD
-            // layout API is wired.
-            int forgeGuiY = 53;
+            // 1.21.1 read Math.max(gui.leftHeight, gui.rightHeight) here. Those are NeoForge-added
+            // fields with no vanilla counterpart, so :common cannot touch them — but their value at
+            // this point is a constant: NeoForge resets both to 39 at the top of Hud#extractRenderState
+            // and only the health/armour/food/air layers bump them, every one of which runs after the
+            // hotbar layer this draw is attached to (NeoForge RenderGuiLayerEvent.Post(HOTBAR), Fabric
+            // attachElementAfter(HOTBAR)). 39 is therefore the exact 1.21.1 value on both loaders.
+            int forgeGuiY = 39;
             if (player.getArmorValue() > 0 && mount instanceof SubterranodonEntity) {
                 forgeGuiY += 25;
             }
@@ -161,7 +164,8 @@ public final class ACHudHandler {
             ItemStack stack = player.getItemBySlot(EquipmentSlot.CHEST);
             int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
             int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            // TODO(26.2-render): Gui.leftHeight/rightHeight removed in 26.2; vanilla baseline used.
+            // Same Math.max(leftHeight, rightHeight) == 39 as above, and this block has no armour
+            // bump before the clamp, so the 1.21.1 result here is always the 53 floor.
             int forgeGuiY = 53;
             int j = screenWidth / 2 - AlexsCaves.CLIENT_CONFIG.subterranodonIndicatorX.get() + 13;
             int k = screenHeight - forgeGuiY - AlexsCaves.CLIENT_CONFIG.subterranodonIndicatorY.get() + 9 - hudY;
@@ -203,9 +207,6 @@ public final class ACHudHandler {
             final int heartV = player.level().getLevelData().isHardcore() ? 9 : 0;
             int heartU = 0;
             float absorbRemaining = absorb;
-            // TODO(26.2-render): RenderSystem.setShaderColor/setShader/setShaderTexture removed
-            // in 26.2; the GUI blit pipeline (RenderPipelines.GUI_TEXTURED) binds the texture and
-            // applies tint via the color arg, so the explicit shader setup is dropped.
             guiGraphics.pose().pushMatrix();
             for (int i = Mth.ceil((healthMax + absorb) / 2.0F) - 1; i >= 0; --i) {
                 int row = Mth.ceil((float) (i + 1) / 10.0F) - 1;
@@ -262,16 +263,31 @@ public final class ACHudHandler {
         int progressScaled = (int) (bossEvent.getProgress() * 183.0F);
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BOSS_BAR_HUD_OVERLAYS, x, y, 0F, 15F, progressScaled,
                 15, 256, 256);
-        int l = Minecraft.getInstance().font.width(component);
+        Font font = Minecraft.getInstance().font;
+        int l = font.width(component);
         int i1 = i / 2 - l / 2;
         int j1 = j - 9;
         Matrix3x2fStack poseStack = guiGraphics.pose();
         poseStack.pushMatrix();
         poseStack.translate(i1, j1);
-        // TODO(26.2-render): Font.drawInBatch8xOutline + GuiGraphics.bufferSource() were
-        // removed in 26.2; outlined boss-bar text now goes through the GuiRenderState text
-        // path. Approximate with a plain GUI text draw until the outline variant is re-ported.
-        guiGraphics.text(Minecraft.getInstance().font, component, 0, 0, 0XFFFF5100, true);
+        // 1.21.1 called Font#drawInBatch8xOutline(text, 0, 0, 0xFF5100, 0x361515, pose, bufferSource, 240).
+        // 26.2 has the outline pass as Font#prepare8xTextOutline, but only the world text path consumes it
+        // (SubmitNodeCollector#submitText -> TextFeatureRenderer); GuiTextRenderState always goes through
+        // Font#prepareText and carries no outline colour, so there is no GUI-side call for it. Reproduce the
+        // same 3x3 stamp by hand: eight offset draws in the outline colour, then the fill on top. Offsets are
+        // +-1 because that is the standard font's glyph shadow offset, which is what drawInBatch8xOutline
+        // stepped by. Shadow is off on every pass, as it was in the original. Both colours are RGB constants
+        // with a zero alpha byte, so they must be made opaque or GuiGraphicsExtractor#text drops the draw.
+        FormattedCharSequence visualOrder = component.getVisualOrderText();
+        int outlineColor = ARGB.opaque(0X361515);
+        for (int xo = -1; xo <= 1; ++xo) {
+            for (int yo = -1; yo <= 1; ++yo) {
+                if (xo != 0 || yo != 0) {
+                    guiGraphics.text(font, visualOrder, xo, yo, outlineColor, false);
+                }
+            }
+        }
+        guiGraphics.text(font, visualOrder, 0, 0, ARGB.opaque(0XFF5100), false);
         poseStack.popMatrix();
     }
 }

@@ -137,14 +137,6 @@ public class AmbersolBlockRenderer<T extends AmbersolBlockEntity> implements Blo
             poseStack.popPose();
         }
         poseStack.popPose();
-        // TODO(26.2-render): ACRenderTypes.getAmbersolShine() is still the stock RenderTypes.lightning()
-        // stand-in. It matches the pre-26.2 ambersol_shine type on everything that shapes these quads --
-        // POSITION_COLOR, QUADS, the lightning shader, cull on, no lightmap, depth write on, sortOnUpload -- and
-        // BlendFunction.LIGHTNING (SRC_ALPHA, ONE) is exactly the colour blend of AC's EYES_ALPHA_TRANSPARENCY
-        // shard. Two shards have no 26.2 equivalent yet: VIEW_OFFSET_Z_LAYERING (a 0.99975586 modelview scale
-        // that nudged the quads towards the viewer to stop them z-fighting the amber cube they start inside) and
-        // PARTICLES_TARGET (26.2's OutputTarget has no particles target; lightning() uses WEATHER_TARGET). Both
-        // belong in ACRenderTypes, not here.
     }
 
     /**

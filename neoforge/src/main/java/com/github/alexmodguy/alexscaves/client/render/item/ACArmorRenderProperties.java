@@ -2,13 +2,19 @@ package com.github.alexmodguy.alexscaves.client.render.item;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.layered.*;
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.item.*;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
@@ -40,9 +46,8 @@ public class ACArmorRenderProperties implements IClientItemExtensions {
         if (!init) {
             initializeModels();
         }
-        // TODO(26.2-render): the 26.2 signature no longer passes the wearing LivingEntity, so the per-entity
-        // withAnimations(entityLiving) call from 1.21.1 cannot be applied here. Animations should be re-applied via
-        // IClientItemExtensions#setupModelAnimations (passed the entity) once that patch is re-enabled in NeoForge.
+        // The 26.2 signature no longer carries the wearer, so the per-entity withAnimations(...) call the
+        // 1.21.1 version chained here has moved to setupModelAnimations below.
         Item item = itemStack.getItem();
         if (item instanceof PrimordialArmorItem) {
             return PRIMORDIAL_ARMOR_MODEL;
@@ -65,17 +70,78 @@ public class ACArmorRenderProperties implements IClientItemExtensions {
         return original;
     }
 
-    // NOTE(26.2): ArmorItem was removed as a distinct class in 26.2; parameter widened to Item.
-    public static void renderCustomArmor(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light, ItemStack itemStack, Item armorItem, Model armorModel, boolean legs, Identifier texture) {
-        // TODO(26.2-render): re-implement the darkness/rainbounce armor glow overlay on the new submit pipeline.
-        // 1.21.1 logic: for DARKNESS armor it drew the base model translucent (entityGlintDirect foil via
-        // VertexMultiConsumer) plus an emissive glow layer (ACRenderTypes.getEyesAlphaEnabled(DARKNESS_ARMOR_GLOW)); for
-        // RAINBOUNCE armor it drew the model with ACRenderTypes.getTeslaBulb(texture) at full light. All of
-        // MultiBufferSource, VertexMultiConsumer, RenderType.entityGlintDirect/entityTranslucent and Model#renderToBuffer
-        // into a MultiBufferSource were removed/changed in 26.2; armor models now render via the equipment-layer submit
-        // path (EquipmentLayerRenderer). Material/foil checks (ArmorItem#getMaterial, ItemStack#hasFoil) and the glow
-        // texture (DARKNESS_ARMOR_GLOW) are preserved above for the reimplementation.
-        // NOTE: caller is HumanoidArmorLayerMixin (separate bucket) which must also be migrated to the submit pipeline
-        // and to the new (non-ArmorItem) parameter typing.
+    /**
+     * The cape/horn/hose idle sway that 1.21.1 applied by chaining {@code withAnimations(wearer)} onto the model
+     * returned from {@link #getHumanoidArmorModel}. This is the hook NeoForge added for exactly that, and it is
+     * where the call belongs — the model instances are shared statics, so posing them has to happen per wearer,
+     * per frame, immediately before the draw.
+     *
+     * <p>NOTE(26.2-render): NeoForge does not call this yet. {@code IClientItemExtensions#setupModelAnimations}
+     * still carries their own {@code "TODO 1.21.2: add back patch that calls this method from HumanoidArmorLayer"},
+     * and nothing in the NeoForge tree invokes it. Until that patch returns, primordial/hazmat/darkness armour
+     * renders in its bind pose. The models themselves are unchanged and correct; only the call site is missing.
+     * If it stays missing, the same three calls can be made from AC's own {@code HumanoidArmorLayerMixin}
+     * (:common) once that mixin is migrated to the submit pipeline.</p>
+     */
+    @Override
+    public void setupModelAnimations(LivingEntity livingEntity, ItemStack itemStack, EquipmentSlot equipmentSlot,
+                                     Model model, float limbSwing, float limbSwingAmount, float partialTick,
+                                     float ageInTicks, float netHeadYaw, float headPitch) {
+        if (livingEntity == null) {
+            return;
+        }
+        if (model instanceof PrimordialArmorModel primordial) {
+            primordial.withAnimations(livingEntity);
+        } else if (model instanceof HazmatArmorModel hazmat) {
+            hazmat.withAnimations(livingEntity);
+        } else if (model instanceof DarknessArmorModel darkness) {
+            darkness.withAnimations(livingEntity);
+        }
+    }
+
+    /**
+     * The two armour sets that draw themselves rather than going through the ordinary equipment layer: darkness
+     * armour (translucent body plus an emissive glow overlay) and the rainbounce boots (drawn with the tesla-bulb
+     * type at full block light).
+     *
+     * <p>26.2 notes. The material identity test the 1.21.1 version used ({@code armorItem.getMaterial() ==
+     * ACItemRegistry.DARKNESS_ARMOR_MATERIAL.getHolder()}) is gone with {@code ArmorItem}; the item classes are an
+     * exact stand-in, since those two materials are only ever worn by {@code DarknessArmorItem} and
+     * {@code RainbounceBootsItem}. The foil was drawn in the same pass through
+     * {@code VertexMultiConsumer.create(entityGlintDirect, base)}; {@code VertexMultiConsumer} is gone and vanilla
+     * now submits the glint as its own ordered draw right behind the base — see {@code EquipmentLayerRenderer},
+     * which this mirrors, including {@code RenderTypes.armorEntityGlint()} in place of {@code entityGlintDirect}.
+     * The {@code 240} light values are the originals, not a full-bright stand-in.</p>
+     *
+     * <p>NOTE(26.2-render): nothing calls this yet. Its only caller is {@code HumanoidArmorLayerMixin} in
+     * {@code :common}, which is still stubbed (its own bucket) because the texture lookup it fed in came from
+     * {@code ArmorItem#getMaterial()}/{@code ArmorMaterial#layers()} and has to be rebuilt from the EQUIPPABLE
+     * component via {@code EquipmentClientInfo}. When that lands it should call this with the layer's own
+     * {@code HumanoidRenderState} — {@code submitModel} defers and runs {@code model.setupAnim(state)} at draw
+     * time, so a state of the model's own type is required, which is why the signature gained one.</p>
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void renderCustomArmor(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light,
+                                         ItemStack itemStack, Item armorItem, Model armorModel,
+                                         HumanoidRenderState state, boolean legs, Identifier texture) {
+        int outline = state.outlineColor;
+        if (armorItem instanceof DarknessArmorItem) {
+            submitNodeCollector.order(1).submitModel((Model) armorModel, state, poseStack,
+                    RenderTypes.entityTranslucent(texture), light, OverlayTexture.NO_OVERLAY, -1, null, outline, null);
+            if (itemStack.hasFoil()) {
+                submitNodeCollector.order(2).submitModel((Model) armorModel, state, poseStack,
+                        RenderTypes.armorEntityGlint(), light, OverlayTexture.NO_OVERLAY, -1, null, outline, null);
+            }
+            submitNodeCollector.order(3).submitModel((Model) armorModel, state, poseStack,
+                    ACRenderTypes.getEyesAlphaEnabled(DARKNESS_ARMOR_GLOW), 240, OverlayTexture.NO_OVERLAY, -1, null,
+                    outline, null);
+        } else if (armorItem instanceof RainbounceBootsItem) {
+            submitNodeCollector.order(1).submitModel((Model) armorModel, state, poseStack,
+                    ACRenderTypes.getTeslaBulb(texture), 240, OverlayTexture.NO_OVERLAY, -1, null, outline, null);
+            if (itemStack.hasFoil()) {
+                submitNodeCollector.order(2).submitModel((Model) armorModel, state, poseStack,
+                        RenderTypes.armorEntityGlint(), 240, OverlayTexture.NO_OVERLAY, -1, null, outline, null);
+            }
+        }
     }
 }

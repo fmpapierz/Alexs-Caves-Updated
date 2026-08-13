@@ -5,6 +5,7 @@ import com.github.alexmodguy.alexscaves.citadel.client.shader.PostEffectRegistry
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.model.LicowitchModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACItemInHandLayer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.server.entity.living.LicowitchEntity;
@@ -19,10 +20,8 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -176,33 +175,23 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchRen
     }
 
     /**
-     * The sugar staff (or anything else she picks up). Pre-26.2 this extended {@code ItemInHandLayer} and
-     * replaced {@code renderArmWithItem} outright; 26.2's {@code ItemInHandLayer<S, M>} demands
-     * {@code M extends EntityModel<S> & ArmedModel<S>} with an <em>invariant</em> S, which no Citadel model can
-     * satisfy (they are all typed on {@code LivingEntityRenderState} so their {@code setupAnim} can read the
-     * source entity off the state). Same shape as {@code DeepOneRenderer.DeepOneItemInHandLayer}: a plain
-     * RenderLayer submitting the two {@code ItemStackRenderState}s the extract phase resolved. The pose maths is
-     * the original's, unchanged — note it never used vanilla's (1, 2, -10)/16 hand offsets.
+     * The sugar staff (or anything else she picks up). Pre-26.2 this extended vanilla's {@code ItemInHandLayer}
+     * and replaced {@code renderArmWithItem} outright; 26.2's {@code ItemInHandLayer} is unusable by any
+     * Citadel-modelled mob (see {@link ACItemInHandLayer}), so it extends AC's stand-in and replaces the one hook
+     * that layer exists to be overridden at. The pose maths is the original's, unchanged — note it never used
+     * vanilla's (1, 2, -10)/16 hand offsets, which is why {@code super.applyHandTransform} is deliberately not
+     * called.
      */
-    class ItemLayer extends RenderLayer<RenderState, LicowitchModel> {
+    class ItemLayer extends ACItemInHandLayer<RenderState, LicowitchModel> {
 
         public ItemLayer() {
             super(LicowitchRenderer.this);
         }
 
         @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
-            submitArmWithItem(state, state.rightHandItemState, state.rightHandItemStack, HumanoidArm.RIGHT, poseStack, submitNodeCollector, lightCoords);
-            submitArmWithItem(state, state.leftHandItemState, state.leftHandItemStack, HumanoidArm.LEFT, poseStack, submitNodeCollector, lightCoords);
-        }
-
-        private void submitArmWithItem(RenderState state, ItemStackRenderState item, ItemStack itemStack, HumanoidArm humanoidArm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords) {
-            if (item.isEmpty()) {
-                return;
-            }
+        protected void applyHandTransform(RenderState state, ItemStack itemStack, HumanoidArm humanoidArm, PoseStack poseStack) {
             boolean crossedArms = state.crossedArms;
             boolean staff = itemStack.is(ACItemRegistry.SUGAR_STAFF.get());
-            poseStack.pushPose();
             if (crossedArms) {
                 this.getParentModel().translateToCrossedArms(humanoidArm, poseStack);
             } else {
@@ -235,8 +224,6 @@ public class LicowitchRenderer extends MobRenderer<LicowitchEntity, LicowitchRen
             // The original guarded this on getAnimation() == ANIMATION_EAT; the extracted intensity is 0 outside
             // that animation and a 0-degree rotation is the identity, so the guard is folded into the value.
             poseStack.mulPose(Axis.XP.rotationDegrees(state.eatAnimationIntensity * 30.0F));
-            item.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            poseStack.popPose();
         }
     }
 }

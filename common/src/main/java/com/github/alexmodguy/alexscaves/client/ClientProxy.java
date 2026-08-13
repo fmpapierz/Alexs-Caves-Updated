@@ -14,7 +14,6 @@ import com.github.alexmodguy.alexscaves.server.block.AcidBlock;
 import com.github.alexmodguy.alexscaves.server.block.ActivatedByAltar;
 import com.github.alexmodguy.alexscaves.server.block.FrostedChocolateBlock;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.*;
-import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity;
 import com.github.alexmodguy.alexscaves.server.entity.item.QuarrySmasherEntity;
@@ -26,9 +25,6 @@ import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
 import com.google.common.collect.ImmutableList;
-import com.mojang.blaze3d.systems.RenderSystem;
-// TODO(26.2-render): BufferUploader, Tesselator, DefaultVertexFormat-based immediate-mode drawing
-// removed in 26.2 (replaced by RenderPipeline + GpuBuffer). preScreenRender() overlay drawing stubbed below.
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.CameraType;
@@ -42,13 +38,10 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-// TODO(26.2-render): ItemProperties (predicate-driven item model overrides) and ModelResourceLocation
-// removed in 26.2; item models are now fully data-driven (ConditionalItemModel / range_dispatch JSON).
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -59,7 +52,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -282,19 +274,25 @@ public class ClientProxy extends CommonProxy {
         entities.register(ACEntityRegistry.THROWN_ICE_CREAM_SCOOP.get(), (context) -> {
             return new ThrownItemRenderer<>(context, 1.25F, false);
         });
-        // TODO(26.2-render): Sheets.addWoodType removed; sign/wood-type material registration is now
-        // handled by the data-driven model system. Re-register PEWEN_WOOD_TYPE / THORNWOOD_WOOD_TYPE
-        // via the 26.2 material API when porting sign rendering.
-        // TODO(26.2-render): ItemProperties.register (predicate item-model overrides) removed in 26.2.
-        // The following dynamic item-model predicates must be reimplemented as data-driven item models
-        // (range_dispatch / conditional select properties in assets JSON):
-        //   HOLOCODER "bound" -> HolocoderItem.isBound
-        //   DINOSAUR_NUGGET "nugget" -> (count % 4) / 4
-        //   LIMESTONE_SPEAR / EXTINCTION_SPEAR / MAGIC_CONCH / ORTHOLANCE / FROSTMINT_SPEAR "throwing"/"charging"/"tooting" -> isUsingItem && useItem == stack
-        //   REMOTE_DETONATOR "active" -> RemoteDetonatorItem.isActive
-        //   TOTEM_OF_POSSESSION "totem" -> TotemOfPossessionItem.isBound (+ using)
-        //   CANDY_CANE_HOOK "cast" -> CandyCaneHookItem.isActive
-        //   SACK_OF_SATING "open" -> SackOfSatingItem.isChewing / hunger value
+        // Sheets.addWoodType(PEWEN_WOOD_TYPE / THORNWOOD_WOOD_TYPE) is intentionally NOT re-added: 26.2 deleted
+        // the sign material sheet along with it. AbstractSignRenderer now submits only the text, the sign body is
+        // an ordinary block model, and nothing in the client resolves a Material from a WoodType any more (the
+        // sign edit screen just stores it). A modded WoodType needs no client registration at all.
+        //
+        // NOTE(26.2-render): ItemProperties.register is gone with no Java successor -- dynamic item models are
+        // data only in 26.2 (assets/alexscaves/items/<item>.json: minecraft:condition / minecraft:select /
+        // minecraft:range_dispatch). The spears and the ortholance already ship a minecraft:select over
+        // display_context, but none of the 1.21.1 predicates below are ported yet; each needs JSON, not code:
+        //   LIMESTONE_SPEAR / EXTINCTION_SPEAR / FROSTMINT_SPEAR "throwing", ORTHOLANCE "charging",
+        //     MAGIC_CONCH "tooting" -> minecraft:condition + minecraft:using_item, whose vanilla test is
+        //     literally (owner.isUsingItem() && owner.getUseItem() == stack), i.e. the old predicate verbatim
+        //   HOLOCODER "bound" -> condition on the bound-entity tag in CUSTOM_DATA
+        //   REMOTE_DETONATOR "active" -> condition on CUSTOM_DATA BombPos / BombDimension
+        //   CANDY_CANE_HOOK "cast" -> condition on CUSTOM_DATA LastLaunchedHookUUID
+        //   TOTEM_OF_POSSESSION "totem" -> bound tag plus using_item, the old three-way 0/0.5/1 split
+        //   DINOSAUR_NUGGET "nugget" -> range_dispatch over (count % 4) / 4
+        //   SACK_OF_SATING "open" -> chewing-vs-hunger; the only one that also needs a mod-registered
+        //     ConditionalItemModelProperty, because it reads the level game time and the carried stack
         blockedParticleLocations.clear();
         // None of the three post-effect chains are registered. They load (ids + 26.2 format are correct, and
         // the chain JSON is kept beside this for whoever finishes the job), but they cannot be driven
@@ -314,10 +312,6 @@ public class ClientProxy extends CommonProxy {
         // PostEffectRegistry entirely. Until then an absent effect beats a wrong one.
         // Menu screens are now registered via RegisterMenuScreensEvent in commonInit
         hasACSplashText = random.nextInt(300) == 0;
-        // TODO(26.2-render): ItemBlockRenderTypes.setRenderLayer removed in 26.2 (fluid/block render
-        // layers are now data-driven). ACID_FLUID (cutoutMipped) and PURPLE_SODA_FLUID (translucent)
-        // render-layer assignment must be reimplemented via the 26.2 fluid render-type API.
-
     }
 
     public Player getClientSidePlayer() {
@@ -415,9 +409,12 @@ public class ClientProxy extends CommonProxy {
             Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
         }
         if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
-            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData() as the
-            // closest equivalent (forces section render-data rebuild after camera-entity swap).
-            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
+            // allChanged() moved off LevelRenderer onto LevelExtractor in 26.2. NOT levelRenderer
+            // .resetLevelRenderData(): that one only tears the view area and section dispatcher down and
+            // nothing rebuilds them -- only invalidateCompiledGeometry does, and the sole thing that requests
+            // it is LevelExtractor#allChanged. Calling reset alone blanks the world geometry after a
+            // camera-entity swap (possession, submarine POV).
+            Minecraft.getInstance().levelExtractor.allChanged();
             lastCameraEntity = Minecraft.getInstance().getCameraEntity();
         }
     }
@@ -429,8 +426,8 @@ public class ClientProxy extends CommonProxy {
             Minecraft.getInstance().options.setCameraType(lastPOV);
         }
         if (lastCameraEntity != Minecraft.getInstance().getCameraEntity()) {
-            // TODO(26.2-render): LevelRenderer.allChanged() removed; using resetLevelRenderData().
-            Minecraft.getInstance().levelRenderer.resetLevelRenderData();
+            // See setRenderViewEntity: LevelExtractor#allChanged is 26.2's LevelRenderer#allChanged.
+            Minecraft.getInstance().levelExtractor.allChanged();
             lastCameraEntity = Minecraft.getInstance().getCameraEntity();
         }
     }
@@ -917,31 +914,26 @@ public class ClientProxy extends CommonProxy {
         return Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.tickCount;
     }
 
+    /**
+     * The 1.21.1 body drew both full-screen overlays here, straight onto the framebuffer with immediate-mode
+     * {@code RenderSystem} state plus a {@code Tesselator} POSITION_TEX quad. That whole pipeline is gone in
+     * 26.2, and neither overlay can be drawn from this method any more: a full-screen draw now needs either a
+     * {@code GuiGraphicsExtractor} (the HUD extract phase) or a {@code SubmitNodeCollector} (the level pass),
+     * and this hook is handed nothing but a partial tick.
+     *
+     * <p>The nuclear flash was rehomed rather than ported in place: {@code ACHudHandler#drawNukeFlash} paints it
+     * through the GUI pipeline, fed on NeoForge from {@code RenderGuiEvent.Post} and on Fabric from
+     * {@code HudNukeFlashMixin}. It reads {@link #getNukeFlashAmount} and the same
+     * {@code screenEffectScale} option this method used, so nothing is lost by leaving it out here.
+     *
+     * <p>NOTE(26.2-render): the Watcher possession overlay ({@link #WATCHER_EFFECT} at
+     * {@code getPossessionStrengthAmount(partialTick) * screenEffectScale}) has NOT been rehomed and currently
+     * does not draw at all. It wants the same treatment: an {@code ACHudHandler} draw taking a
+     * {@code GuiGraphicsExtractor}, wired from the two hooks that already feed {@code drawNukeFlash}. Unlike the
+     * flash it is a texture blit, not a flat fill, so it needs {@code blit} with the texture stretched over the
+     * whole gui-scaled area and {@code ARGB.white(alpha)} for the fade.
+     */
     public void preScreenRender(float partialTick) {
-        float screenEffectIntensity = Minecraft.getInstance().options.screenEffectScale().get().floatValue();
-        float watcherPossessionStrength = getPossessionStrengthAmount(partialTick);
-        float nukeFlashAmount = getNukeFlashAmount(partialTick);
-        // TODO(26.2-render): full-screen flash/possession overlays were drawn with immediate-mode
-        // RenderSystem state (disableDepthTest/depthMask/enableBlend/defaultBlendFunc/setShader/
-        // setShaderColor/setShaderTexture) + a Tesselator/BufferBuilder POSITION_TEX quad uploaded via
-        // BufferUploader.drawWithShader(GameRenderer::getPositionTexShader). All of that immediate-mode
-        // pipeline was removed in 26.2 (RenderSystem no longer exposes those methods; drawing now goes
-        // through RenderPipeline + GpuBuffer / GuiRenderState). The effect intensities are still computed
-        // above and preserved here for the runtime render pass:
-        if (nukeFlashAmount > 0 && (AlexsCaves.CLIENT_CONFIG.nuclearBombFlash.get())) {
-            int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-            int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            float nukeAlpha = nukeFlashAmount * screenEffectIntensity;
-            // TODO(26.2-render): blit ClientProxy.BOMB_FLASH full-screen at alpha=nukeAlpha
-            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
-        }
-        if (watcherPossessionStrength > 0) {
-            int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-            int screenHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            float watcherAlpha = watcherPossessionStrength * screenEffectIntensity;
-            // TODO(26.2-render): blit ClientProxy.WATCHER_EFFECT full-screen at alpha=watcherAlpha
-            // over (0,0)-(screenWidth,screenHeight) through the new GUI/RenderPipeline path.
-        }
     }
 
     public boolean isFirstPersonPlayer(Entity entity) {
@@ -999,9 +991,21 @@ public class ClientProxy extends CommonProxy {
         return Minecraft.getInstance().gameRenderer.mainCamera().position().distanceToSqr(x, y, z) >= 256.0D;
     }
 
+    /**
+     * NOTE(26.2-render): deliberately empty, and it should stay that way. The 1.21.1 override hand-built the
+     * underground-cabin icon quad (and its name label) because vanilla could not draw an icon for a decoration
+     * type it did not know. 26.2's {@code MapRenderer} extracts {@code decoration.getSpriteLocation()} against
+     * the {@code minecraft:map_decorations} atlas and submits both the quad and the label itself, with the exact
+     * transform, z-stagger and 25/width label scale this method used to reproduce by hand, so the whole custom
+     * draw is obsolete rather than unported.
+     *
+     * <p>What is actually missing is data, not rendering: {@code ACVanillaMapUtil.getUndergroundCabinDecoration}
+     * still returns {@code MapDecorationTypes.WOODLAND_MANSION}, so cabin maps mark the target with the vanilla
+     * mansion icon and {@code isUndergroundCabinDecoration} is never true for anything. Registering
+     * {@code alexscaves:underground_cabin} as a {@code MapDecorationType} (worldgen-style data file) with a
+     * sprite on the map-decorations atlas restores the custom icon on both loaders with no client code at all.
+     */
+    @Override
     public void renderVanillaMapDecoration(MapDecoration mapDecoration, int index) {
-        // TODO(26.2-render): underground-cabin map-icon quad + label. The 1.21.1 immediate-mode draw was
-        // removed in 26.2 and is not yet reimplemented (the NeoForge ClientEvents helper is a stub too), so
-        // this is a no-op on both loaders for now.
     }
 }

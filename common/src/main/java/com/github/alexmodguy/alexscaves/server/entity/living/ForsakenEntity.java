@@ -488,6 +488,7 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
         return true;
     }
 
+    @Override
     public boolean hurtServer(net.minecraft.server.level.ServerLevel serverLevel, DamageSource damageSource, float f) {
         if (damageSource.is(DamageTypes.SONIC_BOOM)) {
             this.setSonicCharge(true);
@@ -509,7 +510,13 @@ public class ForsakenEntity extends Monster implements IAnimatedEntity, ShakesSc
         return target.is(ACTagRegistry.WEAK_TO_FORSAKEN_SONIC_ATTACK) ? 45.0F : 4.0F;
     }
 
-    public float getStepHeight() {
+    // 26.2: Entity#getStepHeight was a NeoForge patch; vanilla's hook is maxUpStep(), which LivingEntity
+    // feeds from Attributes.STEP_HEIGHT (default 0.6). The 1.21.1 getStepHeight() override bound to nothing
+    // here, so the forsaken was pinned to 0.6 even while running and could not step onto a full block in
+    // pursuit -- every 1-block rise turned into a failed path, which the attack goal answers with a leap
+    // instead of a melee/pickup swing.
+    @Override
+    public float maxUpStep() {
         return hasRunningAttributes ? 1.1F : 0.6F;
     }
 

@@ -2,7 +2,6 @@ package com.github.alexmodguy.alexscaves.mixin.client;
 
 
 import com.github.alexmodguy.alexscaves.client.gui.ACAdvancementTabs;
-import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.advancements.AdvancementTab;
@@ -15,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.Map;
+import javax.annotation.Nullable;
 
 @Mixin(AdvancementTab.class)
 public class AdvancementTabMixin {
@@ -49,10 +48,13 @@ public class AdvancementTabMixin {
     @Final
     private AdvancementWidget root;
 
-    // In 1.21, the map key type changed from Advancement to AdvancementHolder
+    // 26.2: AdvancementTab#tick(relativeMouseX, relativeMouseY) now does the hover hit-test itself and caches the
+    // result here. The screen feeds it the same window-relative coordinates the 1.21.1 mixin hit-tested by hand
+    // (mouseX - leftPos - 9, mouseY - topPos - 18) behind the same 0..234 / 0..113 gate, so this field IS the old
+    // per-widget isMouseOver loop, already computed.
     @Shadow
-    @Final
-    private Map<AdvancementHolder, AdvancementWidget> widgets;
+    @Nullable
+    private AdvancementWidget hovered;
 
 
     // 26.2: AdvancementTab.drawContents(GuiGraphics,II) -> extractContents(GuiGraphicsExtractor,II)
@@ -78,7 +80,6 @@ public class AdvancementTabMixin {
             int i = Mth.floor(this.scrollX);
             int j = Mth.floor(this.scrollY);
             ACAdvancementTabs.setDimensions(width, height);
-            // TODO(26.2-render): ACAdvancementTabs.renderTabBackground must be migrated to take GuiGraphicsExtractor (cross-cutting)
             ACAdvancementTabs.renderTabBackground(guiGraphics, topX, topY, this.display, this.scrollX, this.scrollY);
             this.root.extractConnectivity(guiGraphics, i, j, true);
             this.root.extractConnectivity(guiGraphics, i, j, false);
@@ -95,25 +96,11 @@ public class AdvancementTabMixin {
             at = @At(value = "HEAD")
     )
     private void ac_drawTooltips(GuiGraphicsExtractor guiGraphics, int topX, int topY, CallbackInfo ci) {
-        // TODO(26.2-render): mouseX/mouseY are no longer passed into extractTooltips (GuiGraphicsExtractor.mouseX/mouseY are private).
-        // Hover-type detection below is disabled until the new mouse-coordinate source is wired up.
-        int mouseX = 0;
-        int mouseY = 0;
         if (ACAdvancementTabs.isAlexsCavesWidget(((AdvancementWidgetAccessor)root).getAdvancementNode().holder())) {
-            int i = Mth.floor(this.scrollX);
-            int j = Mth.floor(this.scrollY);
-            ACAdvancementTabs.Type hoverType = null;
-            if (mouseX > 0 && mouseX < 234 && mouseY > 0 && mouseY < 113) {
-                for (AdvancementWidget advancementwidget : this.widgets.values()) {
-                    if (advancementwidget.isMouseOver(i, j, mouseX, mouseY)) {
-                        if (ACAdvancementTabs.Type.isTreeNodeUnlocked(advancementwidget)) {
-                            hoverType = ACAdvancementTabs.Type.forAdvancementHolder(((AdvancementWidgetAccessor)advancementwidget).getAdvancementNode().holder());
-                        }
-                    }
-                }
-            }
-            if (hoverType != null) {
-                ACAdvancementTabs.setHoverType(hoverType);
+            AdvancementWidget hoveredWidget = this.hovered;
+            if (hoveredWidget != null && ACAdvancementTabs.Type.isTreeNodeUnlocked(hoveredWidget)) {
+                ACAdvancementTabs.setHoverType(ACAdvancementTabs.Type
+                        .forAdvancementHolder(((AdvancementWidgetAccessor) hoveredWidget).getAdvancementNode().holder()));
             }
         }
     }

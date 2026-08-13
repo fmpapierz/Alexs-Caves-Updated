@@ -257,14 +257,27 @@ public class SpelunkeryTableScreen extends AbstractContainerScreen<SpelunkeryTab
         return prevMagnifyPosY + (magnifyPosY - prevMagnifyPosY) * f;
     }
 
+    /**
+     * NOTE(26.2-render): the lens' two z levels are gone and cannot be restored. 1.21.1 drew it as a hand-built
+     * POSITION_TEX quad at {@code zOffset = draggingMagnify ? 500 : 200}, which layered it above the base GUI
+     * and the slots either way, but above the carried item stack (drawn at z 232) and the tooltips (400) only
+     * while it was being dragged. 26.2 has no per-quad depth in a GUI at all — {@code guiGraphics.pose()} is a
+     * {@code Matrix3x2fStack} and {@code GuiRenderState} orders overlapping elements purely by submission order,
+     * with {@code nextStratum} the one manual lift. This draw is submitted after {@code super.extractRenderState},
+     * which is after vanilla's carried-item stratum, so the lens now sits above the carried stack in both states:
+     * the two levels collapse onto the old 500. The 400 half is unreachable no matter how it is submitted, since
+     * 26.2 tooltips are deferred to {@code extractDeferredElements} and that runs after every stratum.
+     */
     private void renderMagnify(GuiGraphicsExtractor guiGraphics, float partialTick) {
-        // TODO(26.2-render): original hand-built a POSITION_TEX quad via Tesselator/BufferUploader with a manual
-        //  z-offset (RenderSystem.setShader / GameRenderer::getPositionTexShader are gone in 26.2). Routed through the
-        //  new GuiGraphicsExtractor.blit; the draggingMagnify z-ordering is lost here and should be revisited.
         float actualPartialTick = Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks();
-        int lerpX = (int) getMagnifyPosX(actualPartialTick);
-        int lerpY = (int) getMagnifyPosY(actualPartialTick);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, lerpX, lerpY, 0, 14, 38, 38, 256, 256);
+        // The position goes on the pose instead of into the blit's int x/y: the original fed float vertices, and
+        // the lens chases the cursor by up to 20 px a tick, so rounding it to whole pixels put a visible stutter
+        // on the follow. RenderPipelines.GUI_TEXTURED is position_tex_color with TRANSLUCENT blend, so the glass
+        // stays see-through - the word translations renderTabletText draws over it afterwards still read.
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(getMagnifyPosX(actualPartialTick), getMagnifyPosY(actualPartialTick));
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WIDGETS_TEXTURE, 0, 0, 0, 14, 38, 38, 256, 256);
+        guiGraphics.pose().popMatrix();
     }
 
     protected void renderBg(GuiGraphicsExtractor guiGraphics, float f, int x, int y) {

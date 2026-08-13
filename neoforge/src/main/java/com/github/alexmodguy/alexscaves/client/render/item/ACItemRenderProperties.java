@@ -2,12 +2,17 @@ package com.github.alexmodguy.alexscaves.client.render.item;
 
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
+/**
+ * Empty by design. In 1.21.1 this supplied AC's {@code BlockEntityWithoutLevelRenderer} (the ISTER) through
+ * {@code IClientItemExtensions#getCustomRenderer}; 26.2 removed both, and custom in-hand/GUI item geometry now
+ * goes through the vanilla special-model pipeline instead — see
+ * {@link com.github.alexmodguy.alexscaves.client.render.item.ACSpecialItemRenderer} in {@code :common},
+ * registered on {@code RegisterSpecialModelRendererEvent} as {@code alexscaves:istack} by
+ * {@code NeoForgeClientProxy}, and selected per item by {@code "model": "minecraft:special"} in the item JSON.
+ * The per-item draw logic that used to live behind the ISTER is in {@code ACItemstackRenderer}.
+ *
+ * <p>The class only survives because {@code ClientProxy#getISTERProperties()} still returns an object; nothing
+ * reads it. It can be deleted together with that hook.</p>
+ */
 public class ACItemRenderProperties implements IClientItemExtensions {
-
-    // TODO(26.2-render): BlockEntityWithoutLevelRenderer (ISTER) and IClientItemExtensions#getCustomRenderer were
-    // removed in 26.2. Custom in-hand/GUI item rendering now goes through the SpecialModelRenderer pipeline
-    // (net.minecraft.client.renderer.special.SpecialModelRenderer / NoDataSpecialModelRenderer, registered via
-    // SpecialModelRenderers + item model JSON "model":"minecraft:special"). The previous implementation returned a new
-    // ACItemstackRenderer() from getCustomRenderer(); that logic must be re-expressed as one or more SpecialModelRenderer
-    // implementations. See ACItemstackRenderer for the preserved per-item model/texture render logic.
 }

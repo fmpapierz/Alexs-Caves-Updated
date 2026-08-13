@@ -61,6 +61,7 @@ public class MagnetLightningParticle extends Particle implements ILightningParti
     }
 
 
+    @Override
     public void tick() {
         this.xo = this.x;
         this.yo = this.y;
@@ -77,17 +78,11 @@ public class MagnetLightningParticle extends Particle implements ILightningParti
     }
 
 
-    // TODO(26.2-render): original drew a Citadel LightningBoltData bolt (multi-segment 3D
-    // lightning geometry) via a custom render(VertexConsumer, Camera, float) override that pushed a
-    // PoseStack and called lightningRender.render(partialTick, pose, MultiBufferSource). This is NOT a
-    // single-quad particle, so SingleQuadParticle/TextureSheetParticle cannot represent it. 26.2 removed
-    // the per-particle render hook and MultiBufferSource; quad particles now render through
-    // SingleQuadParticle.extract -> QuadParticleRenderState, and there is no equivalent public hook for a
-    // particle to submit arbitrary geometry. The LightningRender/bolt data are still built and updated in
-    // the ctor. To restore: bridge lightningRender.render into the new SubmitNodeCollector/render-state
-    // pipeline (likely as a dedicated custom render layer rather than a Particle), then re-enable drawing.
-    // Until then this stays getGroup()==NO_RENDER (compiles, spawns, ticks, but draws nothing).
-
+    /**
+     * 26.2 replacement for the removed {@code render(VertexConsumer, Camera, float)} hook: this particle
+     * belongs to {@link LightningParticleGroup}, which reads {@link #ac_getLightningRender()} and
+     * {@link #ac_getRenderPos(float)} each frame and submits the bolt through {@code LightningRender#submit}.
+     */
     @Override
     public ParticleRenderType getGroup() {
         return LightningParticleGroup.LIGHTNING;

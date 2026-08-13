@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GingerbreadManModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACItemInHandLayer;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.LicowitchPossessionLayer;
 import com.github.alexmodguy.alexscaves.server.entity.living.*;
@@ -13,14 +14,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
-import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nullable;
 import java.util.Locale;
@@ -206,33 +206,22 @@ public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, Gi
     }
 
     /**
-     * The carried item. Pre-26.2 this extended {@code ItemInHandLayer} and replaced {@code renderArmWithItem}
-     * outright; 26.2's {@code ItemInHandLayer<S, M>} demands {@code M extends EntityModel<S> & ArmedModel<S>} with
-     * an <em>invariant</em> S, which no Citadel model can satisfy (they are all typed on
-     * {@code LivingEntityRenderState} so their {@code setupAnim} can read the source entity off the state). Same
-     * shape as {@code DeepOneRenderer.DeepOneItemInHandLayer}: a plain RenderLayer that submits the two
-     * {@code ItemStackRenderState}s the extract phase resolved. The pose maths below is the 1.21.1 original's,
-     * unchanged — note it never used vanilla's (1, 2, -10)/16 hand offsets.
+     * The carried item. Pre-26.2 this extended vanilla's {@code ItemInHandLayer} and replaced
+     * {@code renderArmWithItem} outright; 26.2's {@code ItemInHandLayer} is unusable by any Citadel-modelled mob
+     * (see {@link ACItemInHandLayer}), so it extends AC's stand-in and replaces the one hook that layer exists to
+     * be overridden at. The pose maths below is the 1.21.1 original's, unchanged — note it never used vanilla's
+     * (1, 2, -10)/16 hand offsets, which is why {@code super.applyHandTransform} is deliberately not called.
      */
-    class ItemLayer extends RenderLayer<RenderState, GingerbreadManModel> {
+    class ItemLayer extends ACItemInHandLayer<RenderState, GingerbreadManModel> {
 
         public ItemLayer() {
             super(GingerbreadManRenderer.this);
         }
 
         @Override
-        public void submit(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords, RenderState state, float yRot, float xRot) {
-            submitArmWithItem(state, state.rightHandItemState, HumanoidArm.RIGHT, poseStack, submitNodeCollector, lightCoords);
-            submitArmWithItem(state, state.leftHandItemState, HumanoidArm.LEFT, poseStack, submitNodeCollector, lightCoords);
-        }
-
-        private void submitArmWithItem(RenderState state, ItemStackRenderState item, HumanoidArm humanoidArm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords) {
-            if (item.isEmpty()) {
-                return;
-            }
+        protected void applyHandTransform(RenderState state, ItemStack itemStack, HumanoidArm humanoidArm, PoseStack poseStack) {
             float carryItemProgress = state.carryItemProgress;
             boolean flag = humanoidArm == HumanoidArm.LEFT;
-            poseStack.pushPose();
             this.getParentModel().translateToHand(state, humanoidArm, poseStack);
             poseStack.translate(0.2F * (flag ? 1F : -1F), -0.05F + 0.1F * carryItemProgress, -0.15F);
             poseStack.mulPose(Axis.XP.rotationDegrees(-160.0F));
@@ -240,8 +229,6 @@ public class GingerbreadManRenderer extends MobRenderer<GingerbreadManEntity, Gi
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
             poseStack.mulPose(Axis.YP.rotationDegrees(carryItemProgress * 90F));
             poseStack.translate(0, 0, -0.1F * carryItemProgress);
-            item.submit(poseStack, submitNodeCollector, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
-            poseStack.popPose();
         }
     }
 }

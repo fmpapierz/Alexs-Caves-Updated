@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GummyBearModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.ACItemInHandLayer;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.client.render.ColorUtil;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 
@@ -36,13 +38,12 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearRen
     public GummyBearRenderer(EntityRendererProvider.Context renderManagerIn) {
         super(renderManagerIn, new GummyBearModel(-1.8F), 0.85F);
         this.addLayer(new LayerOutside());
-        // NOTE(26.2-render): the 1.21.1 ItemInHandLayer cannot be re-added. 26.2 declares
-        // ItemInHandLayer<S extends ArmedEntityRenderState, M extends EntityModel<S> & ArmedModel<S>> — note the
-        // INVARIANT EntityModel<S>. GummyBearModel is an AdvancedEntityModel<LivingEntityRenderState>, so S would
-        // have to be exactly LivingEntityRenderState, which cannot also extend ArmedEntityRenderState. Re-adding it
-        // needs GummyBearModel re-typed to EntityModel<GummyBearRenderer.RenderState> + ArmedModel<RenderState>
-        // (and RenderState extending ArmedEntityRenderState), which would in turn break LicowitchPossessionLayer's
-        // AdvancedEntityModel<LivingEntityRenderState> bound. Out of scope for this file.
+        // The 1.21.1 vanilla ItemInHandLayer, restored through ACItemInHandLayer: the vanilla layer's model bound
+        // is invariant and GummyBearModel is typed on LivingEntityRenderState, so it cannot be used directly.
+        // ACItemInHandLayer relaxes exactly those bounds and keeps vanilla's hand transform, so the bear holds its
+        // item where it always did. Nothing about GummyBearModel had to change: it already implements
+        // ArmedModel<LivingEntityRenderState>. RenderState is an ArmedEntityRenderState for this.
+        this.addLayer(new ACItemInHandLayer<>(this));
         this.addLayer(new GummyBearHeldMobLayer(this));
         // Raw on purpose: LicowitchPossessionLayer is still declared RenderLayer<LivingEntityRenderState, M>, so it
         // cannot be parameterised against this renderer's own render state. Do not "fix" this to a diamond.
@@ -60,6 +61,9 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearRen
     @Override
     public void extractRenderState(GummyBearEntity entity, RenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
+        // MobRenderer does not fill the held-item halves of an ArmedEntityRenderState (only HumanoidMobRenderer
+        // does), so the bear's own extract has to, or ACItemInHandLayer would find both hands empty.
+        ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTicks);
         state.stomachColor = ColorUtil.packColor(entity.getStomachRed(), entity.getStomachGreen(), entity.getStomachBlue(), entity.getStomachAlpha(partialTicks));
         state.outsideTexture = textureForGummyColor(entity.getGummyColor());
         state.heldMob = ACNestedEntityRenderer.extractNested(entity.getHeldMob(), partialTicks);
@@ -133,7 +137,14 @@ public class GummyBearRenderer extends MobRenderer<GummyBearEntity, GummyBearRen
         this.sepia = sepiaFlag;
     }
 
-    public static class RenderState extends LivingEntityRenderState {
+    /**
+     * An {@link ArmedEntityRenderState}, not a plain {@code LivingEntityRenderState}, so the bear can carry the
+     * two resolved {@code ItemStackRenderState}s {@link ACItemInHandLayer} draws. Widening it costs the other
+     * layers nothing: {@code ArmedEntityRenderState} <em>is</em> a {@code LivingEntityRenderState}, so
+     * {@link LicowitchPossessionLayer}'s {@code Function<LivingEntityRenderState, Identifier>} and
+     * NotorRenderer's hologram path still take it.
+     */
+    public static class RenderState extends ArmedEntityRenderState {
         /** Packed ARGB stomach colour, extracted with the frame's partial tick (the alpha is interpolated). */
         public int stomachColor = -1;
         public Identifier outsideTexture = TEXTURE_RED;

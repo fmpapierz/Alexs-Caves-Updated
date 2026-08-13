@@ -65,6 +65,7 @@
     "client.BiomeAmbientSoundsHandlerMixin",
     "client.ClientChunkCacheStorageMixin",
     "client.ClientLevelDataMixin",
+    "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
     "client.OptionsMixin",
     "client.RidingMinecartSoundInstanceMixin",
@@ -74,6 +75,7 @@
     "client.UnderwaterAmbientSoundInstancesMixin",
     "client.AdvancementTabMixin",
     "client.GameRendererAccessor",
+    "client.GameRendererMixin",
     "client.HumanoidArmorLayerMixin",
     "client.LightTextureMixin",
     "client.LiquidBlockRendererMixin",
@@ -89,9 +91,6 @@
   },
   "minVersion": "0.8",
   "_clientDisabledForRenderBringup": [
-    "client.ClientLevelMixin",
-    "client.GameRendererMixin",
-    "client.ItemFrameRendererMixin",
-    "client.LevelRendererMixin"
+    "client.ItemFrameRendererMixin"
   ]
 }
