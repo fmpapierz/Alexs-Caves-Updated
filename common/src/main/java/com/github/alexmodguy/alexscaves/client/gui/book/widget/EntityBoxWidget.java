@@ -59,11 +59,12 @@ public class EntityBoxWidget extends EntityWidget {
      * per-draw equivalent in 26.2: {@code Lighting#setupFor} writes one global uniform that applies to whatever
      * is being flushed, and every submit made here is deferred to the end of the picture-in-picture pass, which
      * {@code ACBookRenderer} opens with {@code Lighting.Entry.ENTITY_IN_UI} for the whole book. It does not
-     * matter for any border AC ships: those are all {@code sepia}, and the sepia pipeline is unlit
-     * ({@code ACInternalShaders.SEPIA} has no lighting bind group), so the quads draw at full brightness either
-     * way. A non-sepia border falls to {@code RenderTypes.entityTranslucent}, which is lit, and would come out
-     * dimmer than it did pre-26.2; fixing that means splitting the book's PiP pass by lighting entry, which
-     * belongs in ACBookRenderer, not here.</p>
+     * matter for any border AC ships: those are all {@code sepia}, and {@code ACInternalShaders.SEPIA} is unlit
+     * by design — its {@code core/unlit_tint} vertex stage samples neither the lightmap nor the diffuse lights —
+     * so the quads draw at full brightness either way. A non-sepia border falls to
+     * {@code RenderTypes.entityTranslucent}, which is lit, and would come out dimmer than it did pre-26.2;
+     * fixing that means splitting the book's PiP pass by lighting entry, which belongs in ACBookRenderer, not
+     * here.</p>
      */
     @Override
     public void render(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, float partialTicks, boolean onFlippingPage) {

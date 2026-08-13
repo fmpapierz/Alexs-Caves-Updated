@@ -74,6 +74,8 @@ public class ImageWidget extends BookWidget {
         float texWidth = (u1 - u0) / 2F;
         float texHeight = (v1 - v0) / 2F;
         float alpha = 1.0F;
+        // NOTE(26.2-render): the original's Lighting.setupForFlatItems() has no per-widget equivalent — draws are
+        // deferred and the whole PiP pass shares one Lighting.Entry. Harmless here; see the javadoc above.
 
         poseStack.pushPose();
         poseStack.translate(getX(), getY(), -15);

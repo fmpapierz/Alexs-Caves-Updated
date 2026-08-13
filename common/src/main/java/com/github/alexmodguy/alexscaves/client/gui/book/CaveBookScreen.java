@@ -281,6 +281,21 @@ public class CaveBookScreen extends Screen {
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));
         poseStack.mulPose(Axis.YN.rotationDegrees(50 * invOpenGuiAmount));
         poseStack.scale(state.bookScale(), state.bookScale(), state.bookScale());
+        // TEMP BISECTION PROBE: a magenta quad at the book's own origin and scale, through the SAME render type
+        // the book uses. If this shows and the book does not, the fault is the model geometry; if NEITHER
+        // shows, the fault is the pass, the render type or the blit — and the log already proves both are
+        // running, so those are the only two possibilities left. Delete with ACRenderDebug.
+        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE), (pose, vc) -> {
+            org.joml.Matrix4f m = pose.pose();
+            org.joml.Vector4f probe = new org.joml.Vector4f(0, 0, 0, 1).mul(m);
+            ACRenderDebug.log("book/probeOrigin", "model origin lands at x=" + probe.x() + " y=" + probe.y() + " z=" + probe.z());
+            int light = LightCoordsUtil.FULL_BRIGHT;
+            vc.addVertex(m, -0.5F, -0.5F, 0F).setColor(255, 0, 255, 255).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
+            vc.addVertex(m, -0.5F, 0.5F, 0F).setColor(255, 0, 255, 255).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
+            vc.addVertex(m, 0.5F, 0.5F, 0F).setColor(255, 0, 255, 255).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
+            vc.addVertex(m, 0.5F, -0.5F, 0F).setColor(255, 0, 255, 255).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
+        });
+
         // The book model is a Citadel model: its vanilla root is empty, so submitModel would draw nothing.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE),
                 BOOK_MODEL, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1,

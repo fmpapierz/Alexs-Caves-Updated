@@ -38,6 +38,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import org.joml.Quaternionf;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Proxy;
 import java.util.List;
 
 public class ItemWidget extends BookWidget {
@@ -128,7 +129,10 @@ public class ItemWidget extends BookWidget {
                 poseStack.mulPose(Axis.ZN.rotationDegrees(180F));
                 poseStack.scale(-1F, 1F, 1F);
             }
-            renderState.submit(poseStack, sepia ? new SepiaItemCollector(submitNodeCollector) : submitNodeCollector,
+            // NOTE(26.2-render): SepiaItemCollector cannot sepia-tint a layer drawn by a SpecialModelRenderer
+            // (the old ACItemstackRenderer.sepiaFlag is gone and a RenderType hides its texture) — those draw in
+            // full colour. No item widget in the book's JSON is one; see the collector's javadoc.
+            renderState.submit(poseStack, sepia ? sepiaCollector(submitNodeCollector) : submitNodeCollector,
                     240, OverlayTexture.NO_OVERLAY, 0);
         } catch (Exception e) {
             e.printStackTrace();
@@ -137,133 +141,53 @@ public class ItemWidget extends BookWidget {
     }
 
     /**
-     * A {@link SubmitNodeCollector} that redirects item quads onto the cave book's sepia render type and passes
-     * everything else straight through. Only {@code submitItem} is interesting; the rest of the interface is
-     * delegation, because a layer backed by a {@code SpecialModelRenderer} does not go through {@code submitItem}
-     * at all — it submits models and custom geometry with render types of its own choosing.
+     * Wraps a collector so that item quads land on the cave book's sepia render type and everything else passes
+     * straight through.
      *
-     * <p>That last part is a real gap, and it is the one thing the 1.21.1 code could do that this cannot: it set
-     * {@code ACItemstackRenderer.sepiaFlag}, and the ISTER then picked sepia render types for its own models.
-     * The 26.2 replacement ({@code ACItemstackRenderer} / {@code ACSpecialItemRenderer}) has no such flag, and a
-     * {@code RenderType} does not expose its texture, so the type cannot be re-derived from the outside. Items
-     * with a special renderer therefore draw in full colour in the book. No item widget in the book's JSON is
-     * one — they are all plain blocks and items — so this only reaches a {@code crafting_recipe} widget whose
-     * result is, say, the raygun or a shield. Fixing it means adding a sepia flag to {@code ACItemstackRenderer},
-     * which is outside this file.</p>
+     * <p>Written as a dynamic proxy rather than a class implementing {@code SubmitNodeCollector}, because that
+     * interface is NOT the same on both loaders: Fabric's API adds {@code submitCustom(SubmitRenderPhase, T)} to
+     * it, so any {@code :common} class implementing it compiles on NeoForge and fails on Fabric with an
+     * abstract-method error. A proxy implements whatever the interface happens to declare at runtime, on either
+     * loader, and needs no per-loader source.</p>
+     *
+     * <p>{@code order(int)} returns the sub-interface, so its result is wrapped too — otherwise an
+     * {@code order(n).submitItem(...)} chain would slip past the interception and draw in full colour.</p>
      */
-    private static final class SepiaItemCollector implements SubmitNodeCollector {
+    private static SubmitNodeCollector sepiaCollector(SubmitNodeCollector delegate) {
+        return (SubmitNodeCollector) newSepiaProxy(delegate, SubmitNodeCollector.class);
+    }
 
-        private static final int WHITE = -1;
-
-        private final OrderedSubmitNodeCollector delegate;
-        /** Null once {@link #order} has already been applied: {@code order} lives on the sub-interface only. */
-        @Nullable
-        private final SubmitNodeCollector orderable;
-
-        private SepiaItemCollector(SubmitNodeCollector delegate) {
-            this.delegate = delegate;
-            this.orderable = delegate;
-        }
-
-        private SepiaItemCollector(OrderedSubmitNodeCollector delegate) {
-            this.delegate = delegate;
-            this.orderable = null;
-        }
-
-        @Override
-        public void submitItem(PoseStack poseStack, ItemDisplayContext displayContext, int lightCoords, int overlayCoords,
-                               int outlineColor, int[] tintLayers, List<BakedQuad> quads, ItemStackRenderState.FoilType foilType) {
-            if (quads.isEmpty()) {
-                return;
+    private static Object newSepiaProxy(Object delegate, Class<?> asInterface) {
+        return Proxy.newProxyInstance(ItemWidget.class.getClassLoader(), new Class<?>[]{asInterface}, (proxy, method, args) -> {
+            if ("submitItem".equals(method.getName()) && args != null && args.length == 8) {
+                submitSepiaItem((PoseStack) args[0], (int) args[2], (int) args[3], (List<BakedQuad>) args[6], delegate);
+                return null;
             }
-            // One atlas per layer is guaranteed (CuboidItemModelWrapper#validateAtlasUsage), so quad 0 speaks for all.
-            Identifier atlas = quads.get(0).materialInfo().sprite().atlasLocation();
-            this.delegate.submitCustomGeometry(poseStack, ACRenderTypes.getBookWidget(atlas, true), (pose, vertexConsumer) -> {
-                QuadInstance quadInstance = new QuadInstance();
-                // Flat white and no tint layers, exactly as the pre-26.2 sepia path did (it drew the quads with
-                // readExistingColor = false and colour 1,1,1,1); the sepia shader supplies the colour.
-                quadInstance.setColor(WHITE);
-                quadInstance.setLightCoords(lightCoords);
-                quadInstance.setOverlayCoords(overlayCoords);
-                for (BakedQuad quad : quads) {
-                    vertexConsumer.putBakedQuad(pose, quad, quadInstance);
-                }
-            });
-        }
+            Object result = method.invoke(delegate, args);
+            // order(...) hands back a collector; keep the interception alive along that chain.
+            if (result != null && result != delegate && OrderedSubmitNodeCollector.class.isAssignableFrom(method.getReturnType())) {
+                return newSepiaProxy(result, method.getReturnType());
+            }
+            return result;
+        });
+    }
 
-        @Override
-        public OrderedSubmitNodeCollector order(int order) {
-            return this.orderable == null ? this : new SepiaItemCollector(this.orderable.order(order));
+    private static void submitSepiaItem(PoseStack poseStack, int lightCoords, int overlayCoords, List<BakedQuad> quads, Object delegate) {
+        if (quads.isEmpty()) {
+            return;
         }
-
-        @Override
-        public void submitShadow(PoseStack poseStack, float radius, List<EntityRenderState.ShadowPiece> pieces) {
-            this.delegate.submitShadow(poseStack, radius, pieces);
-        }
-
-        @Override
-        public void submitNameTag(PoseStack poseStack, @Nullable Vec3 nameTagAttachment, int offset, Component name,
-                                  boolean seeThrough, int lightCoords, CameraRenderState camera) {
-            this.delegate.submitNameTag(poseStack, nameTagAttachment, offset, name, seeThrough, lightCoords, camera);
-        }
-
-        @Override
-        public void submitText(PoseStack poseStack, float x, float y, FormattedCharSequence string, boolean dropShadow,
-                               Font.DisplayMode displayMode, int lightCoords, int color, int backgroundColor, int outlineColor) {
-            this.delegate.submitText(poseStack, x, y, string, dropShadow, displayMode, lightCoords, color, backgroundColor, outlineColor);
-        }
-
-        @Override
-        public void submitFlame(PoseStack poseStack, EntityRenderState renderState, Quaternionf rotation) {
-            this.delegate.submitFlame(poseStack, renderState, rotation);
-        }
-
-        @Override
-        public void submitLeash(PoseStack poseStack, EntityRenderState.LeashState leashState) {
-            this.delegate.submitLeash(poseStack, leashState);
-        }
-
-        @Override
-        public <S> void submitModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType, int lightCoords,
-                                    int overlayCoords, int tintedColor, @Nullable TextureAtlasSprite sprite, int outlineColor,
-                                    ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
-            this.delegate.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, sprite, outlineColor, crumblingOverlay);
-        }
-
-        @Override
-        public void submitMovingBlock(PoseStack poseStack, MovingBlockRenderState movingBlockRenderState, int outlineColor) {
-            this.delegate.submitMovingBlock(poseStack, movingBlockRenderState, outlineColor);
-        }
-
-        @Override
-        public void submitBlockModel(PoseStack poseStack, RenderType renderType, List<BlockStateModelPart> parts, int[] tintLayers,
-                                     int lightCoords, int overlayCoords, int outlineColor) {
-            this.delegate.submitBlockModel(poseStack, renderType, parts, tintLayers, lightCoords, overlayCoords, outlineColor);
-        }
-
-        @Override
-        public void submitBreakingBlockModel(PoseStack poseStack, List<BlockStateModelPart> parts, int progress) {
-            this.delegate.submitBreakingBlockModel(poseStack, parts, progress);
-        }
-
-        @Override
-        public void submitShapeOutline(PoseStack poseStack, VoxelShape shape, RenderType renderType, int color, float width, boolean afterTerrain) {
-            this.delegate.submitShapeOutline(poseStack, shape, renderType, color, width, afterTerrain);
-        }
-
-        @Override
-        public void submitCustomGeometry(PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer customGeometryRenderer) {
-            this.delegate.submitCustomGeometry(poseStack, renderType, customGeometryRenderer);
-        }
-
-        @Override
-        public void submitQuadParticleGroup(QuadParticleRenderState particles) {
-            this.delegate.submitQuadParticleGroup(particles);
-        }
-
-        @Override
-        public void submitGizmoPrimitives(DrawableGizmoPrimitives.Group group, CameraRenderState camera, boolean onTop) {
-            this.delegate.submitGizmoPrimitives(group, camera, onTop);
-        }
+        // One atlas per layer is guaranteed (CuboidItemModelWrapper#validateAtlasUsage), so quad 0 speaks for all.
+        Identifier atlas = quads.get(0).materialInfo().sprite().atlasLocation();
+        ((OrderedSubmitNodeCollector) delegate).submitCustomGeometry(poseStack, ACRenderTypes.getBookWidget(atlas, true), (pose, vertexConsumer) -> {
+            QuadInstance quadInstance = new QuadInstance();
+            // Flat white and no tint layers, exactly as the pre-26.2 sepia path did (it drew the quads with
+            // readExistingColor = false and colour 1,1,1,1); the sepia shader supplies the colour.
+            quadInstance.setColor(-1);
+            quadInstance.setLightCoords(lightCoords);
+            quadInstance.setOverlayCoords(overlayCoords);
+            for (BakedQuad quad : quads) {
+                vertexConsumer.putBakedQuad(pose, quad, quadInstance);
+            }
+        });
     }
 }
