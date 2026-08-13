@@ -7,6 +7,9 @@
 Everything below is new in this session and has never been seen working. Run these first; the long list after is
 the full regression sweep.
 
+**These are MINECRAFT chat commands, not shell commands — the leading `/` is part of the command.** If a line
+shows up in chat as `<YourName> item replace ...` it was sent as chat and did nothing; the `/` was lost.
+
 Setup once:
 
 ```
