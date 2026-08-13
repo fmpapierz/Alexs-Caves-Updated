@@ -270,12 +270,18 @@ public class CaveBookScreen extends Screen {
                 -20 * state.openBookAmount() - 10 * state.pageFlipBump(), 0);
         BOOK_MODEL.mouseOver(state.mouseLeanX(), state.mouseLeanY(), state.ageInTicks(), state.flip(), canGoLeft(), canGoRight());
         poseStack.pushPose();
-        // PictureInPictureRenderer's base transform ends with scale(s, s, -s). That NEGATIVE Z leaves a
-        // left-handed space, and everything below was authored against the pre-26.2 GUI PoseStack, which was
-        // right-handed — so the whole book came out with reversed winding and inverted depth: it drew, every
-        // frame, and was invisible. Vanilla's own GuiBookModelRenderer avoids this by rotating 180 degrees twice
-        // (YP then XP); AC's transform chain is different, so it undoes the flip directly instead.
-        poseStack.scale(1.0F, 1.0F, -1.0F);
+        // PictureInPictureRenderer's base transform ends with scale(s, s, -s) where s is the GUI scale, so it
+        // scales DEPTH by the GUI scale as well. Axis.XP(90) below rotates the book's 221-unit height into
+        // depth, giving it a depth of 221 * guiScale against a projection fixed at setupOrtho(-1000, 1000, ...).
+        // At guiScale 2 that is ~442 and the book is visible; at guiScale 5 it is ~1105 and the whole thing is
+        // clipped by the far plane. That is why the book appeared in a small window, and why in a large one it
+        // animated (bookScale ramps 41 -> 221) and then vanished the moment it grew past the plane.
+        //
+        // Undoing the GUI scale on Z alone keeps depth in GUI units, which is the space every constant below was
+        // written in, and leaves x/y untouched. The negative sign also restores the right-handed space the
+        // pre-26.2 GUI PoseStack gave this code.
+        float guiScale = (float) Minecraft.getInstance().getWindow().getGuiScale();
+        poseStack.scale(1.0F, 1.0F, -1.0F / guiScale);
         poseStack.translate(invOpenGuiAmount * (this.width / 2F) * 0.5F, 6 + 15 * state.pageFlipBump(), 0.0F);
         poseStack.mulPose(Axis.XP.rotationDegrees(90F));
         poseStack.mulPose(Axis.ZN.rotationDegrees(180));
@@ -285,16 +291,6 @@ public class CaveBookScreen extends Screen {
         // the book uses. If this shows and the book does not, the fault is the model geometry; if NEITHER
         // shows, the fault is the pass, the render type or the blit — and the log already proves both are
         // running, so those are the only two possibilities left. Delete with ACRenderDebug.
-        submitNodeCollector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE), (pose, vc) -> {
-            org.joml.Matrix4f m = pose.pose();
-            org.joml.Vector4f probe = new org.joml.Vector4f(0, 0, 0, 1).mul(m);
-            ACRenderDebug.log("book/probeOrigin", "model origin lands at x=" + probe.x() + " y=" + probe.y() + " z=" + probe.z());
-            int light = LightCoordsUtil.FULL_BRIGHT;
-            vc.addVertex(m, -0.5F, -0.5F, 0F).setColor(255, 0, 255, 255).setUv(0F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
-            vc.addVertex(m, -0.5F, 0.5F, 0F).setColor(255, 0, 255, 255).setUv(0F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
-            vc.addVertex(m, 0.5F, 0.5F, 0F).setColor(255, 0, 255, 255).setUv(1F, 1F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
-            vc.addVertex(m, 0.5F, -0.5F, 0F).setColor(255, 0, 255, 255).setUv(1F, 0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 0F, 1F);
-        });
 
         // The book model is a Citadel model: its vanilla root is empty, so submitModel would draw nothing.
         ACEntityRenderHelper.submit(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(BOOK_TEXTURE),
