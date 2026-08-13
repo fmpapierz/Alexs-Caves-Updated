@@ -4,17 +4,15 @@ package com.github.alexmodguy.alexscaves.mixin.client;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.render.entity.SubmarineRenderer;
-import com.github.alexmodguy.alexscaves.client.render.entity.layer.ACPotionEffectLayer;
 import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
-import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.spongepowered.asm.mixin.Final;
@@ -36,9 +34,13 @@ public abstract class GameRendererMixin {
     @Shadow
     private float bossOverlayWorldDarkening;
 
+    // The collector the submarine cabin composite draws into. It is the same one renderItemInHand and
+    // ScreenEffectRenderer use, and renderLevel flushes it through FeatureRenderDispatcher.renderAllFeatures
+    // after the screen-effects submit -- so anything put here lands on top of the level, after the depth
+    // buffer has been cleared for the hand pass. See SubmarineRenderer.renderSubFirstPerson.
     @Shadow
     @Final
-    private RenderBuffers renderBuffers;
+    private SubmitNodeStorage handAndScreenSubmitNodeStorage;
 
     @Shadow
     @Final
@@ -76,15 +78,22 @@ public abstract class GameRendererMixin {
     }
 
 
-    // In 1.21, renderLevel signature changed: renderLevel(FJPoseStack)V -> renderLevel(DeltaTracker)V
-    // Also renderItemInHand changed: renderItemInHand(PoseStack, Camera, F)V -> renderItemInHand(Camera, F, Matrix4f)V
+    // The submarine cabin composite. 1.21.1 hooked this immediately BEFORE renderItemInHand, where it still had
+    // a MultiBufferSource; 26.2 has none there, but it does have handAndScreenSubmitNodeStorage, which is only
+    // live from renderItemInHand onwards. So the hook moved one call later, to AFTER the hand pass -- still
+    // after the level, still before the screen effects and the HUD, and now after renderLevel has cleared the
+    // depth texture, which is what makes the cabin sit in front of the water and the fog the way it used to.
+    //
+    // The modelview at this point is the identity the screen-effects pass relies on, so the base of a fresh
+    // PoseStack is view space: rotating by the camera's inverse rotation puts it back into world axes, and the
+    // eye-to-submarine offset then places the hull. That is the same construction the 1.21.1 hook used.
     @Inject(
             method = {"Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"},
             remap = true,
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/GameRenderer;renderItemInHand(Lnet/minecraft/client/renderer/state/level/CameraRenderState;FLorg/joml/Matrix4fc;)V",
-                    shift = At.Shift.BEFORE
+                    shift = At.Shift.AFTER
             )
     )
     public void ac_renderLevel(DeltaTracker deltaTracker, CallbackInfo ci) {
@@ -92,17 +101,15 @@ public abstract class GameRendererMixin {
         Entity player = Minecraft.getInstance().getCameraEntity();
         if (player != null && player.isPassenger() && player.getVehicle() instanceof SubmarineEntity submarine && SubmarineRenderer.isFirstPersonFloodlightsMode(submarine)) {
             Vec3 offset = submarine.getPosition(partialTicks).subtract(player.getEyePosition(partialTicks));
-            // Create our own PoseStack with camera rotation applied
             PoseStack poseStack = new PoseStack();
-            // Apply camera rotation (conjugate to get the view matrix rotation)
             Quaternionf cameraRotation = mainCamera.rotation().conjugate(new Quaternionf());
             poseStack.mulPose(cameraRotation);
             poseStack.pushPose();
             poseStack.translate(offset.x, offset.y, offset.z);
-            // TODO(26.2-render): RenderBuffers.bufferSource()/MultiBufferSource were removed in 26.2.
-            // First-person submarine rendering must be re-routed through the new SubmitNodeCollector
-            // submit pipeline. Compute-only translation preserved above; draw call stubbed.
-            // SubmarineRenderer.renderSubFirstPerson(submarine, partialTicks, poseStack, <SubmitNodeCollector>);
+            CameraRenderState camera = Minecraft.getInstance().gameRenderer.gameRenderState()
+                    .levelRenderState.cameraRenderState;
+            SubmarineRenderer.renderSubFirstPerson(submarine, partialTicks, poseStack,
+                    this.handAndScreenSubmitNodeStorage, camera);
             poseStack.popPose();
         }
     }

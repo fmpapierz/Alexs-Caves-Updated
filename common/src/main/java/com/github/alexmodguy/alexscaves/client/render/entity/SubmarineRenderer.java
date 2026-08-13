@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -42,6 +43,14 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
     private static SubmarineModel MODEL = new SubmarineModel();
     private static final float HALF_SQRT_3 = (float) (Math.sqrt(3.0D) / 2.0D);
 
+    /**
+     * True only while {@link #renderSubFirstPerson} is driving the cabin composite, so {@link #submit} can tell
+     * the two passes apart. It reproduces the 1.21.1 split exactly: {@code render()} drew nothing at all when the
+     * camera was inside a lit submarine, and {@code renderSubFirstPerson} then drew it with {@code maskWater}
+     * false and the floodlight cone suppressed.
+     */
+    private static boolean compositePass;
+
     public SubmarineRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 1.0F;
@@ -67,17 +76,20 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
     @Override
     public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         SubmarineEntity entity = ACEntityRenderHelper.source(state, SubmarineEntity.class);
-        // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
-        super.submit(state, poseStack, submitNodeCollector, camera);
+        if (!compositePass) {
+            // The level pass draws nothing when the camera is inside a lit submarine: renderSubFirstPerson
+            // composites the cabin over the finished first-person view instead, which is what puts it in front
+            // of the water and the fog. Bailing before super.submit matches the 1.21.1 render(), which skipped
+            // its super.render(...) in this mode too -- you cannot see your own vehicle's name tag from inside.
+            if (entity != null && isFirstPersonFloodlightsMode(entity)) {
+                return;
+            }
+            // Leash and name tag are drawn by the base submit; every 1.21.1 original ended with super.render(...).
+            super.submit(state, poseStack, submitNodeCollector, camera);
+        }
         if (entity == null) {
             return;
         }
-        // The 1.21.1 renderer bailed out in first person with the lights on, because a fullscreen post effect
-        // drew the submarine instead via a second pass (renderSubFirstPerson). That second pass has no 26.2
-        // equivalent yet — see the note on renderSubFirstPerson — so bailing would just make the submarine
-        // vanish. It renders here in every camera mode instead, the same path it already took with the lights
-        // off, which is also why the floodlight cone below has lost the original's !isFirstPersonFloodlightsMode
-        // guard.
         float partialTicks = ACEntityRenderHelper.partialTick(state);
         float ageInTicks = entity.tickCount + partialTicks;
         float submarineYaw = entity.getViewYRot(partialTicks);
@@ -122,14 +134,20 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
         }
         // The water mask writes depth only, so the ocean does not draw through the cabin windows. It is one box,
         // not the whole model, and — like every Citadel draw — has to be posed inside the deferred lambda.
-        AdvancedModelBox waterMask = MODEL.getWaterMask();
-        submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getSubmarineMask(), (pose, vertexConsumer) -> {
-            MODEL.setupWaterMask(entity, partialTicks);
-            PoseStack ps = new PoseStack();
-            ps.last().set(pose);
-            waterMask.render(ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY, -1);
-        });
-        if (entity.areLightsOn() && entity.isVehicle()) {
+        // The composite pass skips it, as the 1.21.1 maskWater=false call did: it runs after the level's depth
+        // buffer has already been cleared for the hand pass, so there is no ocean left to mask.
+        if (!compositePass) {
+            AdvancedModelBox waterMask = MODEL.getWaterMask();
+            submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getSubmarineMask(), (pose, vertexConsumer) -> {
+                MODEL.setupWaterMask(entity, partialTicks);
+                PoseStack ps = new PoseStack();
+                ps.last().set(pose);
+                waterMask.render(ps, vertexConsumer, light, OverlayTexture.NO_OVERLAY, -1);
+            });
+        }
+        // The original guarded the cone with !isFirstPersonFloodlightsMode, i.e. never drew it from inside; with
+        // the bail-out above restored, the only pass that reaches here in that mode is the composite.
+        if (!compositePass && entity.areLightsOn() && entity.isVehicle()) {
             Entity first = entity.getFirstPassenger();
             float xRot = 0;
             float yRot = 0;
@@ -167,18 +185,33 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
     }
 
     /**
-     * NOTE(26.2-render): the 1.21.1 renderer drew the submarine a SECOND time from {@code GameRenderer.renderLevel}
-     * when the camera was inside it with the lights on, so the cabin could be composited over the first-person
-     * view. That pass cannot be rebuilt as-is: it needs a {@code MultiBufferSource} at a point in
-     * {@code GameRenderer.renderLevel} where 26.2 offers no {@code SubmitNodeCollector} — the level's collector
-     * is owned by {@code LevelRenderer} and is closed by then.
+     * The cabin composite: the second draw the 1.21.1 renderer did from {@code GameRenderer.renderLevel} when the
+     * camera was inside a lit submarine, so the hull appeared ON TOP of the finished first-person view instead of
+     * being fogged, tinted by the water or clipped by the near plane.
      *
-     * <p>It is also no longer needed for the submarine to be visible: {@link #submit} has dropped the
-     * first-person bail-out, so the ordinary entity pass draws the hull and the floodlight cone in every camera
-     * mode. What is lost is only that the original composited the cabin ON TOP of everything else. If that look
-     * is wanted back, the hook to build is a level-render submit hook, not this method.</p>
+     * <p>This was written off as needing "a level-render submit hook 26.2 does not expose". It does expose one:
+     * {@code GameRenderer.handAndScreenSubmitNodeStorage} is an ordinary {@code SubmitNodeCollector} that lives
+     * exactly here in the frame -- both {@code renderItemInHand} and {@code ScreenEffectRenderer} submit into it,
+     * and {@code renderLevel} flushes it through {@code FeatureRenderDispatcher.renderAllFeatures}. It is fed
+     * from {@code GameRendererMixin}, after the hand pass, where the depth buffer has just been cleared and the
+     * HUD's 3D projection is bound -- which is precisely the "on top of everything" the original wanted.</p>
+     *
+     * <p>Rather than duplicate the draw, this re-extracts the submarine and runs it back through the ordinary
+     * renderer with {@link #compositePass} set, so passengers, damage stage, sonar flash and glow all stay in one
+     * place. The dispatcher's own offset is nulled because the caller has already positioned the pose stack at
+     * the submarine, exactly as {@code ACNestedEntityRenderer.extract} does for a nested entity.</p>
      */
-    public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack, Object source) {
+    public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack,
+                                            SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        EntityRenderState state = dispatcher.extractEntity(entity, partialTicks);
+        state.passengerOffset = null;
+        compositePass = true;
+        try {
+            dispatcher.submit(state, camera, 0.0D, 0.0D, 0.0D, poseStack, submitNodeCollector);
+        } finally {
+            compositePass = false;
+        }
     }
 
     private static Identifier getSubmarineDamageTexture(SubmarineEntity entity) {
