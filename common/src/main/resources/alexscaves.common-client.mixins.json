@@ -34,6 +34,7 @@
     "LivingEntityRendererSetupRotationsMixin",
     "LocalPlayerMixin",
     "MapRendererMapInstanceMixin",
+    "MinecartSoundInstanceMixin",
     "MinecraftMixin",
     "OptionsMixin",
     "RidingMinecartSoundInstanceMixin",

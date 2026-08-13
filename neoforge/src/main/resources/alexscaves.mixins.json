@@ -67,6 +67,7 @@
     "client.ClientLevelDataMixin",
     "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
+    "client.MinecartSoundInstanceMixin",
     "client.OptionsMixin",
     "client.RidingMinecartSoundInstanceMixin",
     "client.ScreenEffectRendererFluidOverlayMixin",
