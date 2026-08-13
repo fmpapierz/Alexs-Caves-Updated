@@ -1,96 +1,57 @@
-# Remaining render work — ordered
+# Render backlog — closed
 
-Written 2026-08-12, after the first two play tests. Branch `phase-g-fabric-port`.
-(`REMAINING_WORK.md` is the older Phase F spec and is now stale — both loaders boot and the multiloader split
-is done. This file supersedes it for render work.)
+Updated 2026-08-13. Branch `phase-g-fabric-port`.
+(`REMAINING_WORK.md` is the older Phase F spec and is stale. `TEST_LIST.md` is the in-game checklist.)
 
-`TEST_LIST.md` is the in-game checklist and is still only partly worked through. This file is the *code*
-backlog, in the order it should be done.
+**There are no `TODO(26.2-render)` markers left.** The count went 325 → 15 → 0 across the last two sessions.
+What remains is recorded as `NOTE(26.2-render)` at the point in the code it affects; `grep -rn "NOTE(26.2-render)"`
+is the authoritative list and each one states its own reason.
 
-## Step 0 (IN FLIGHT) — read the diagnostics
+## What closed last, and how
 
-`client/render/ACRenderDebug.java` is TEMPORARY. It logs the first 5 occurrences of each key and then every
-200th, so a per-frame path does not flood the log. Grep a run for `AC-RENDER-DEBUG`.
-
-| Key | Answers |
+| Was | Outcome |
 |---|---|
-| `book/submitState` | Does the screen submit a PiP state at all, and with what `bookScale` / `openGui` / entry |
-| `book/renderToTexture` | Is the PiP renderer registered and actually invoked — the make-or-break one |
-| `book/modelDraw` | Does the DEFERRED book geometry lambda run, i.e. does the submit survive to draw |
-| `book/pageType0..3` | Are the four page transforms reached |
-| `book/renderPage` | Does PageRenderer run, and does it have an entry, text lines and widgets |
-| `potionLayer/submit` | Does ACPotionEffectLayer attach and run, on which entity, with which effects + config flag |
-| `potionLayer/darkness` | Does the darkness branch run, and what intensity does it compute |
+| `PostEffectRegistry` (6 markers) | **Deleted.** `ACPostTarget` + `ACHologramTarget` had already superseded it: each effect owns a private target and the `OutputTarget` on the matching `ACRenderTypes` entry arms the composite when geometry is actually drawn, so `renderEffectForNextTick` had nothing left to do. The three `post_effect` JSONs went with it |
+| Submarine first-person cabin composite | **Done.** `GameRenderer.handAndScreenSubmitNodeStorage` is the submit hook the port was told did not exist — `renderItemInHand` and `ScreenEffectRenderer` both use it and `renderLevel` flushes it. Hook moved from before `renderItemInHand` to after it, which is also after the depth clear |
+| Luxtructosaurus sky darkening | **Done.** A `SKY_COLOR` environment-attribute layer. The old note said the blend was blocked on `acSkyOverrideColor` having no writer; the per-BIOME colour turned out to be obsolete (vanilla blends it), and the boss darkening — the part that really was missing — needs no such field |
+| Polarity armour trim invisible | **Done.** The mixin that injected it into vanilla's atlas could never apply in 26.2 (`SpriteResourceLoader` became an interface). Replaced with `assets/alexscaves/atlases/armor_trims.json`, and the textures moved to 26.2's `trims/entity/humanoid[_leggings]/` roots |
+| MagLev minecart still noisy | **Done.** `MinecartSoundInstanceMixin` was written but registered in no config, so only the *ridden* variant was being muted |
+| Jelly bean eat particle colourless | **Done.** `ItemColors` is gone and unreadable from a particle, but the lookup was never generic — two items emit it and both colour functions are in `:common` |
+| `SubmarineSound`, `ChunkCache#getShade`, `ACRenderTypes`, `ConfectionOvenBlockEntity`, `ClientLevelMixin` | Stale or non-gaps. See commit `08b8bf95` |
+| `AdvancedPathNavigate` path debug | Genuinely dropped, with the 26.2 replacement mechanism recorded |
 
-How to read them:
+## What is left — all `NOTE(26.2-render)`, none of it blocking
 
-- `submitState` yes, `renderToTexture` no → the PiP renderer is not in `GuiRenderer`'s pool. A registration
-  problem, not a drawing problem.
-- `renderToTexture` yes, `modelDraw` no → the submitted geometry is dropped inside the PiP pass (render type or
-  feature dispatcher).
-- Both yes, nothing visible → a transform problem. Prime suspect: the base transform's **negative Z scale**
-  (`poseStack.scale(s, s, -s)` in `PictureInPictureRenderer.prepare`). The 1.21.1 transform chain was written
-  for GUI handedness, so the book may be drawing inside-out or off the near plane. First thing to try is a
-  compensating `scale(1, 1, -1)` at the top of `CaveBookScreen.renderBook`.
-- `renderPage` reporting `entry=NULL` or `lines=0` → the page DATA is not reaching the renderer and the fault is
-  upstream of rendering entirely.
-- `potionLayer/submit` never appearing → `LivingEntityRendererPotionLayerMixin` is not attaching the layer, and
-  ALL four effects are dead, not just darkness.
+Ordered by how much a player would notice:
 
-**Delete `ACRenderDebug` and its call sites once both are settled.**
+1. **The four dynamic item tints** — cave tablet, cave codex, gazing pearl, jelly bean all render untinted. This
+   is the largest remaining visible gap and it is fully specified: `NeoForgeClientProxy.onItemColors` lists each
+   tint, its layer index and the function that must produce it. Needs an `ItemTintSource` with a MapCodec in
+   `:common` (so Fabric can register the same class) plus a `tints` array in each `items/*.json`.
+2. **Tremorsaurus culling box** — `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer`
+   has not taken the new hook, so it pops out at the screen edge. `AtlatitanRenderer` is the worked example.
+3. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.
+4. **Spinning peppermint's purple-witch aura** — `ItemStackRenderState#submit` offers no hook to redraw an item
+   with one of our render types.
+5. **Watcher possession fullscreen overlay**, **magnet head rotation from a render event**, the GUI z-level notes,
+   `BlockColorFinder`'s averaging approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
+6. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
 
-## Step 1 — the cave book, to "perfect"
+## Not render, and still open
 
-1. Fix whatever step 0 identifies.
-2. Then the five page widgets in `client/gui/book/widget/` (10 markers): `ImageWidget`, `ItemWidget`,
-   `EntityWidget`, `EntityBoxWidget`, `CraftingRecipeWidget`. Everything they need now exists: a real
-   `SubmitNodeCollector` on the page, `ACRenderTypes.getBookWidget(texture, sepia)`, `submitText`,
-   `ACNestedEntityRenderer` for entities, `ItemStackRenderState` for items, `level.recipeAccess()` for recipes.
-   `EntityWidget` also needs the 26.2 ValueInput API to build its display entity from NBT — see how
-   `client/render/blockentity/HologramProjectorBlockRenderer` already loads one.
-3. Restoring the widgets is what finally makes the `sepia` branches in ~10 entity renderers reachable; they are
-   ported but nothing has ever exercised them.
+Twelve `TODO(26.2)` / `TODO(26.2-runtime)` markers, a separate backlog from this one:
+`AbstractMinecartMixin` (4 — maglev interpolation and render offset, `getPos(DDD)` removed), `FlowingFluidMixin`
+(`canHoldFluid` went private static), `FoodDataMixin` (primordial armour raw-meat bonus), `IllagerMixin`
+(`isAlliedTo` is final now), `LocalPlayerMixin` (FluidType eye check), `ACRarityEnumParams` (3 — custom and
+animated item-name colours), `MagneticWeaponRenderer` (deferred lightning bolt).
 
-## Step 2 — the tractable gaps
+## The three "AI regressions" — not regressions
 
-These three were written off too early. Each has a real 26.2 route.
-
-- **Nuclear bomb / thrown waste drum heat tint.** `submitMovingBlock` takes no tint, but
-  `submitBlockModel(poseStack, renderType, List<BlockStateModelPart>, int[] tintLayers, light, overlay, outline)`
-  does. Resolve the block's model parts and pass the heat colour as a tint layer.
-- **Gummy bear held item.** Reuse the relaxed-bound layer the Deep Ones got
-  (`DeepOneRenderer.DeepOneItemInHandLayer`). Promote it to a shared `client/render/ACItemInHandLayer` while
-  doing so: `GingerbreadManRenderer` and `LicowitchRenderer` each carry their own copy of the same shape, and
-  `SeaPigRenderer` wants one.
-- **Spinning peppermint hurt flash.** The second full-red pass is expressible as overlay coords —
-  `OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(hurt))` on the existing draw.
-
-## Step 3 — the two first-person passes
-
-Both were called blocked on "a screen-space hook 26.2 does not offer". Re-test that: a **GUI layer** should
-serve for a fullscreen overlay, and AC already has HUD draw paths on both loaders (`HudNukeFlashMixin` on
-Fabric). If a GUI layer works for the bubble, the submarine cabin may follow the same route.
-
-- Bubbled first-person overlay — `ACPotionEffectLayer.renderBubbledFirstPerson`.
-- Submarine first-person second pass — `SubmarineRenderer.renderSubFirstPerson`. The submarine already renders
-  in first person through the ordinary entity pass; what is missing is only compositing the cabin on top.
-
-## Step 4 — the parked client mixins (18 markers in `mixin/client`)
-
-A session of their own: `CameraMixin` (mag camera / shake), `GameRendererMixin`, `LevelRendererMixin` (sky,
-mostly obsolete), `ItemFrameRendererMixin` (cave map in a frame), `ClientLevelMixin` (obsolete, likely
-deletable).
-
-## Not render — but blocking render testing
-
-Confirmed in play as AI/goal behaviour, not drawing:
-
-- Tremorsaurus does not attack villagers → the held-mob-in-jaw layer cannot be exercised.
-- Forsaken attacks but never picks mobs up → its held-mob layer cannot be exercised.
-- Gummy bear does not attack or hold.
-
-The Relicheirus DOES eat a Trilocaris and that layer is confirmed working — good evidence the nested-entity
-render path is sound and these three are server-side goal regressions from the Phase C AI migration. Own pass.
+Diffed against `git show 9cf97b2f:` originals; every difference is a correct 26.2 API migration and the goal
+lists are identical. The tests were wrong, not the code — see `TEST_LIST.md` §8. In short: a **creative player
+can never be targeted by anything**; the tremorsaurus has never attacked villagers; a gummy bear only picks up a
+Sweetish Fish of its own colour; and the Forsaken's real fix (`getStepHeight` was a NeoForge patch binding to
+nothing, so it was pinned at 0.6 step height and leapt instead of closing to melee) was already in the tree.
 
 ## Confirmed NOT bugs — do not re-investigate
 
@@ -106,5 +67,8 @@ render path is sound and these three are server-side goal regressions from the P
 | Tremorzilla / Luxtructosaurus not despawning on peaceful | Unchanged from 1.21.1; Tremorzilla is a TamableAnimal by design |
 | Spawn egg on an existing mob makes a baby | Vanilla `SpawnEggItem` behaviour |
 | Abyssal altar items sit partly sunk | Verified correct two sessions ago |
-| Darkness Incarnate "does nothing / despawns instantly" | `DarknessArmorItem` only grants it when `!isInLight(entity, 11)`. In daylight it is refused; **confirmed working at midnight**. The flight it grants is also the design, not a mix-up |
-| Cave book invisible in a large window | The picture-in-picture base transform scales DEPTH by the GUI scale, so the book was clipped by the far plane. Fixed; see `CaveBookScreen.renderBook` |
+| Darkness Incarnate "does nothing / despawns instantly" | `DarknessArmorItem` only grants it when `!isInLight(entity, 11)`. In daylight it is refused; **confirmed working at midnight**. The flight it grants is also the design |
+| Cave book invisible in a large window | The picture-in-picture base transform scales DEPTH by the GUI scale, so the book was clipped by the far plane. Fixed |
+| Tremorsaurus will not attack a villager | It never did. Not in its target list, in either version |
+| Gummy bear will not attack a pig | A pig is not in its target list either |
+| No AC mob attacks me | You are in creative. An invulnerable player fails `canBeSeenAsEnemy` |
