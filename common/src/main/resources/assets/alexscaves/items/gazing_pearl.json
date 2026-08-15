@@ -1,6 +1,9 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/gazing_pearl"
+    "model": "alexscaves:item/gazing_pearl",
+    "tints": [
+      { "type": "alexscaves:gazing_pearl" }
+    ]
   }
 }

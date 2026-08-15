@@ -24,6 +24,10 @@ accessible method net/minecraft/client/renderer/rendertype/RenderType create (Lj
 # RenderPipelines.register puts a pipeline on ShaderManager's precompile list. NeoForge exposes it via
 # RegisterRenderPipelinesEvent; Fabric has no API for it, so AlexsCavesFabricClient calls it directly.
 accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+# ItemTintSources holds its LateBoundIdMapper privately and offers no registration method; NeoForge reaches it
+# through RegisterColorHandlersEvent.ItemTintSources, Fabric has no equivalent event, so AlexsCavesFabricClient
+# puts AC's four tint codecs straight onto the mapper. LateBoundIdMapper#put is already public.
+accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
 
 # --- featuresPerStep snapshot refresh (see FabricBiomeInjection) ---
 # ChunkGenerator#featuresPerStep is a private final Suppliers.memoize over biomeSource.possibleBiomes().

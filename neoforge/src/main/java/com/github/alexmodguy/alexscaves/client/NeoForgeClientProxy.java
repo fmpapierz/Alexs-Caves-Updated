@@ -9,6 +9,7 @@ import com.github.alexmodguy.alexscaves.client.particle.*;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.ClientLayerRegistry;
 import com.github.alexmodguy.alexscaves.client.render.item.ACArmorRenderProperties;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemRenderProperties;
+import com.github.alexmodguy.alexscaves.client.render.item.ACItemTintSources;
 import com.github.alexmodguy.alexscaves.client.render.item.tooltip.ClientSackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
@@ -261,20 +262,13 @@ public class NeoForgeClientProxy extends ClientProxy {
         registry.registerSpriteSet(ACParticleRegistry.SUGAR_FLAKE.get(), SugarFlakeParticle.Factory::new);
     }
 
-    // NOTE(26.2-render): AC's four dynamic item tints are still missing and cannot be restored from here
-    // alone. 1.21.1 registered an ItemColor lambda per item; 26.2 made item tints data-driven — an
-    // ItemTintSource is a MapCodec registered by Identifier on this event, and it only ever runs if the
-    // item's model JSON opts in with a matching "tints" entry. Restoring them therefore needs, per tint,
-    // (a) an ItemTintSource implementation with a MapCodec — it belongs in :common so Fabric can register
-    // the same class — and (b) a "tints" array added to assets/alexscaves/items/<item>.json. Neither is a
-    // NeoForge file. The tints and the values they must produce:
-    //   CAVE_TABLET / CAVE_CODEX (tint layer 1) -> CaveInfoItem.getBiomeColorOf(level, stack, false) | 0xFF000000
-    //   GAZING_PEARL (tint layer 0)             -> GazingPearlItem.getPearlColor(stack)
-    //   JELLY_BEAN (tint layer 0)               -> JellyBeanItem.getBeanColor(stack)
-    //   BIOME_TREAT (tint layer 1)              -> BiomeTreatItem.getBiomeTreatColorOf(level, stack) | 0xFF000000
-    // ItemTintSource#calculate is handed (stack, ClientLevel, LivingEntity owner), so the level no longer
-    // has to be fished out of Minecraft.getInstance() as the 1.21.1 lambdas did.
+    // AC's four dynamic item tints. 1.21.1 registered an ItemColor lambda per item and the model's tintindex
+    // picked which ran; 26.2 made tints data-driven, so the codecs live in :common (ACItemTintSources, shared
+    // with Fabric) and each item's model JSON opts in through a "tints" entry. All this event does is hand over
+    // the registration sink. ItemTintSource#calculate is passed the ClientLevel, so the level no longer has to
+    // be fished out of Minecraft.getInstance() as the 1.21.1 lambdas did.
     public void onItemColors(RegisterColorHandlersEvent.ItemTintSources event) {
+        ACItemTintSources.register(event::register);
     }
 
     // Block tints did NOT become data-driven: BlockColors still maps a block to a list of BlockTintSource,

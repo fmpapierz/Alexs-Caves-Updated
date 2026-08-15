@@ -90,6 +90,24 @@ a pulsing red/blue glow. Walk around it — the shading should respond to the an
 ```
 **Expect:** the name renders above it. This is the `super.submit` fix.
 
+### 7b. The four dynamic item tints (brand new — never rendered in this port)
+
+```
+/give @s alexscaves:gazing_pearl
+/give @s alexscaves:jelly_bean
+/give @s alexscaves:cave_tablet
+/give @s alexscaves:biome_treat
+```
+**Expect:** the gazing pearl SHIMMERS through the hue wheel and the jelly bean is coloured (both animate off
+wall-clock time, so they change while you watch — plain grey means the tint is not running). The cave tablet's
+text layer and the biome treat's colour layer cycle a rainbow until they have a biome recorded; make one of each
+carry a biome (use a tablet on a cave biome, or craft a codex at a spelunkery table) and the layer should settle
+to that biome's colour. **A layer that goes fully invisible rather than white is the alpha bug** — a tint is
+multiplied into the quad colour including alpha, so a non-opaque tint erases the layer.
+
+Both loaders: the codecs are shared, but NeoForge registers them on an event and Fabric writes them straight
+onto an access-widened field, so check the pearl on Fabric too.
+
 ### 8. Held mobs — the three that were reported as AI regressions
 
 None of these three is a regression. The AI is a faithful port of the 1.21.1 code; what was wrong was the test.
@@ -293,7 +311,7 @@ first-person cabin. The parked-mixin list is down to `ItemFrameRendererMixin`. W
 
 | Thing | Why |
 |---|---|
-| The four dynamic item tints — cave tablet, cave codex, gazing pearl, jelly bean — render untinted | 26.2 made item tints data-driven. Each needs an `ItemTintSource` with a MapCodec plus a `tints` entry in its `items/*.json`. Recipe written out at `NeoForgeClientProxy.onItemColors` |
+| The two block tints — frosted chocolate, block of frosting — are NeoForge-only | `BlockColors` did not become data-driven; the Fabric side needs its own registration path |
 | Spinning peppermint's purple-witch AURA (not the hurt flash, which is back) | `ItemStackRenderState#submit` draws with the item's own render types and offers no hook to redraw it with one of ours |
 | Tremorsaurus pops out of view at the screen edge | `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer` does not override the new hook yet |
 | Underground-cabin icon on a vanilla filled map | Needs `data/alexscaves/map_decoration_type/underground_cabin.json` + an atlas sprite; the 1.21.1 route was a Forge extension method |

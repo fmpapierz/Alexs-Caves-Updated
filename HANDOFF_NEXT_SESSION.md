@@ -16,19 +16,16 @@ a `NOTE(26.2-render)` at the site it affects, with its own reason; `RENDER_BACKL
 > Read `HANDOFF_NEXT_SESSION.md` first, then `RENDER_BACKLOG.md` (what is left, and the not-a-bug table), and
 > the memories `mc-262-api-drift-gotchas` and `alexs-caves-262-port`.
 >
-> The render backlog is closed — zero `TODO(26.2-render)` markers. Two things are outstanding, in order:
+> The render backlog is closed — zero `TODO(26.2-render)` markers — and nothing from the last two sessions has
+> been confirmed by eye. So:
 >
 > 1. **Work `TEST_LIST.md` end to end in `:neoforge:runClient`**, then `:fabric:runClient` for section E5.
->    Nothing in the last session's work has been confirmed by eye. Read the game-mode warning at the top of the
->    test list first — a creative player cannot be targeted by any mob, which is what made three AI "regressions"
->    look real. Highest-value checks: the submarine's first-person cabin composite (new, never seen), the
->    polarity armour trim, a MagLev minecart's silence, and the jelly bean eat particle's colour.
-> 2. **Restore the four dynamic item tints** — cave tablet, cave codex, gazing pearl, jelly bean all render
->    untinted. The full recipe is written out at `NeoForgeClientProxy.onItemColors`: an `ItemTintSource` with a
->    MapCodec in `:common` so both loaders can register the same class, plus a `tints` array in each
->    `items/*.json`. This is the largest remaining visible gap.
+>    Read the game-mode warning at the top first — a creative player cannot be targeted by any mob, which is what
+>    made three AI "regressions" look real. Highest-value checks, all new and never seen: the submarine's
+>    first-person cabin composite, the four dynamic item tints (§7b), the polarity armour trim, a MagLev
+>    minecart's silence, and the jelly bean eat particle's colour.
 >
-> After those, `RENDER_BACKLOG.md` has the rest ranked, and there is a separate 12-marker `TODO(26.2-runtime)`
+> `RENDER_BACKLOG.md` ranks what is left after that. There is also a separate 12-marker `TODO(26.2-runtime)`
 > backlog that has never been touched (maglev minecart interpolation, primordial-armour food bonus, illager
 > allying, animated item-name colours).
 >
@@ -56,7 +53,13 @@ Four commits closing the tail, plus two more from what the tail turned up.
    and what it did — putting AC's polarity trim in the armour-trim atlas — is now data.
 5. **The three AI regressions are not regressions.** Diffed against `git show 9cf97b2f:`; the goal lists are
    identical and every difference is a correct 26.2 migration. `TEST_LIST.md` §8 now has tests that can pass.
-6. **34 missing-texture warnings per boot, gone.** AC shipped a 1.20.1-era override of vanilla's
+6. **The four dynamic item tints are back** — cave tablet, cave codex, gazing pearl, jelly bean. `ACItemTintSources`
+   in `:common` holds four `ItemTintSource` codecs; NeoForge registers them on
+   `RegisterColorHandlersEvent.ItemTintSources`, Fabric writes them onto the access-widened
+   `ItemTintSources.ID_MAPPER`, and each of the five `items/*.json` opts in with a `tints` array whose index is
+   the model layer. Verified end to end: both loaders boot with all four types registered and all five models
+   parsing clean. **The colours themselves have not been looked at** — that is `TEST_LIST.md` §7b.
+7. **34 missing-texture warnings per boot, gone.** AC shipped a 1.20.1-era override of vanilla's
    `assets/minecraft/atlases/armor_trims.json` listing every vanilla trim at the pre-26.2 `trims/models/armor/`
    root. Atlas sources merge across packs, so it was pure dead weight; deleted in favour of AC's own
    namespaced file. Two orphan `thornwood_leaves` model JSONs for a block that does not exist went with it.

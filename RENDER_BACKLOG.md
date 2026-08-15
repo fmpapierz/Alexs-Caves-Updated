@@ -19,15 +19,16 @@ is the authoritative list and each one states its own reason.
 | Jelly bean eat particle colourless | **Done.** `ItemColors` is gone and unreadable from a particle, but the lookup was never generic — two items emit it and both colour functions are in `:common` |
 | `SubmarineSound`, `ChunkCache#getShade`, `ACRenderTypes`, `ConfectionOvenBlockEntity`, `ClientLevelMixin` | Stale or non-gaps. See commit `08b8bf95` |
 | `AdvancedPathNavigate` path debug | Genuinely dropped, with the 26.2 replacement mechanism recorded |
+| The four dynamic item tints | **Done.** `ACItemTintSources` in `:common` — four `ItemTintSource` codecs registered under AC ids on both loaders (NeoForge event; Fabric writes to the access-widened `ItemTintSources.ID_MAPPER`), plus a `tints` array in each of the five `items/*.json`. Every value forced opaque, because a tint multiplies alpha too |
 
 ## What is left — all `NOTE(26.2-render)`, none of it blocking
 
 Ordered by how much a player would notice:
 
-1. **The four dynamic item tints** — cave tablet, cave codex, gazing pearl, jelly bean all render untinted. This
-   is the largest remaining visible gap and it is fully specified: `NeoForgeClientProxy.onItemColors` lists each
-   tint, its layer index and the function that must produce it. Needs an `ItemTintSource` with a MapCodec in
-   `:common` (so Fabric can register the same class) plus a `tints` array in each `items/*.json`.
+1. **The two block tints are NeoForge-only** — frosted chocolate and block of frosting. `BlockColors` did NOT
+   become data-driven (it still maps a block to a `List<BlockTintSource>` indexed by tintindex), so unlike the
+   item tints there is nothing to share: Fabric needs its own registration path. `NeoForgeClientProxy.FROSTING_TINT`
+   is the source to move into `:common` when doing it.
 2. **Tremorsaurus culling box** — `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer`
    has not taken the new hook, so it pops out at the screen edge. `AtlatitanRenderer` is the worked example.
 3. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.

@@ -7,6 +7,7 @@ import com.github.alexmodguy.alexscaves.client.gui.NuclearFurnaceScreen;
 import com.github.alexmodguy.alexscaves.client.gui.SpelunkeryTableScreen;
 import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.render.ACFluidModels;
+import com.github.alexmodguy.alexscaves.client.render.item.ACItemTintSources;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
@@ -30,9 +31,10 @@ import org.slf4j.LoggerFactory;
  * ({@link ACFabricHud}), and the client tick that samples
  * biome fog. The {@code istack} special item renderer is handled by a client mixin
  * ({@code SpecialModelRenderersMixin}); the fog, FOV, camera, nuke flash, contextual info bar and boss bars have no
- * Fabric event equivalent and are driven by client mixins over the same shared {@code :common} logic. Still deferred
- * (loader-specific polish that degrades gracefully to vanilla behaviour): item/block colour handlers (stubs on
- * NeoForge too), tooltip factories, and custom armor models.
+ * Fabric event equivalent and are driven by client mixins over the same shared {@code :common} logic. The four
+ * dynamic item tints are registered below from the shared {@link ACItemTintSources}. Still deferred
+ * (loader-specific polish that degrades gracefully to vanilla behaviour): the two block colour handlers, tooltip
+ * factories, and custom armor models.
  */
 public class AlexsCavesFabricClient implements ClientModInitializer {
 
@@ -75,6 +77,13 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // in the Minecraft constructor, before the initial resource reload compiles the static pipeline list.
         com.github.alexmodguy.alexscaves.client.render.ACInternalShaders.getPipelines()
                 .forEach(net.minecraft.client.renderer.RenderPipelines::register);
+
+        // AC's four dynamic item tints, same codecs and ids as NeoForge registers on
+        // RegisterColorHandlersEvent.ItemTintSources. Fabric has no such event and ItemTintSources keeps its
+        // LateBoundIdMapper private, so the field is access-widened and we put onto it directly. It must happen
+        // before item models are parsed -- an unknown tint type is a model parse error, not a fallback -- and
+        // this entrypoint runs in the Minecraft constructor, well ahead of the first resource reload.
+        ACItemTintSources.register(net.minecraft.client.color.item.ItemTintSources.ID_MAPPER::put);
 
         // Entity + block-entity renderers. ClientProxy.registerRenderers holds every (type, provider) pair and the
         // one-time client-init side effects; we supply Fabric's accessible registrars.

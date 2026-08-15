@@ -1,6 +1,10 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "alexscaves:item/biome_treat"
+    "model": "alexscaves:item/biome_treat",
+    "tints": [
+      { "type": "minecraft:constant", "value": -1 },
+      { "type": "alexscaves:biome_treat" }
+    ]
   }
 }
