@@ -108,6 +108,24 @@ multiplied into the quad colour including alpha, so a non-opaque tint erases the
 Both loaders: the codecs are shared, but NeoForge registers them on an event and Fabric writes them straight
 onto an access-widened field, so check the pearl on Fabric too.
 
+### 7c. The frosting block tint (new on Fabric — was NeoForge-only)
+
+```
+/setblock ~2 ~ ~ alexscaves:block_of_frosting
+/fill ~-8 ~ ~-8 ~8 ~ ~8 alexscaves:block_of_frosting
+/fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 alexscaves:block_of_frosted_chocolate
+```
+**Expect:** a *large* patch, not one block — the tint is a Voronoi swirl sampled from world position and most
+positions are plain white, so a single block proves nothing. Over a 16×16 patch you should see faint cream/blue
+swirls (the palette only goes from white down to about `#FAEBCD`, so it is subtle by design), and the pattern must
+stay put when you walk away and come back. Break one for the terrain particles, which take the same tint.
+
+**Two failure modes to tell apart:** faces going *invisible* is the alpha bug (a tint multiplies alpha, and the
+helper returns bare RGB for most positions, so `ARGB.opaque` is doing real work here); flat white everywhere is
+the registration not landing. Run this on **both loaders** — the tint itself is shared (`ACBlockTintSources`) but
+NeoForge registers it on `RegisterColorHandlersEvent.BlockTintSources` and Fabric on fabric-rendering-v1's
+`BlockColorRegistry`. Both were confirmed registered at boot; only the pixels are unseen.
+
 ### 8. Held mobs — the three that were reported as AI regressions
 
 None of these three is a regression. The AI is a faithful port of the 1.21.1 code; what was wrong was the test.
@@ -311,7 +329,6 @@ first-person cabin. The parked-mixin list is down to `ItemFrameRendererMixin`. W
 
 | Thing | Why |
 |---|---|
-| The two block tints — frosted chocolate, block of frosting — are NeoForge-only | `BlockColors` did not become data-driven; the Fabric side needs its own registration path |
 | Spinning peppermint's purple-witch AURA (not the hurt flash, which is back) | `ItemStackRenderState#submit` draws with the item's own render types and offers no hook to redraw it with one of ours |
 | Tremorsaurus pops out of view at the screen edge | `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer` does not override the new hook yet |
 | Underground-cabin icon on a vanilla filled map | Needs `data/alexscaves/map_decoration_type/underground_cabin.json` + an atlas sprite; the 1.21.1 route was a Forge extension method |

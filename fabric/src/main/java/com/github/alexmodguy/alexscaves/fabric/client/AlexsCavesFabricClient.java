@@ -7,9 +7,11 @@ import com.github.alexmodguy.alexscaves.client.gui.NuclearFurnaceScreen;
 import com.github.alexmodguy.alexscaves.client.gui.SpelunkeryTableScreen;
 import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.render.ACFluidModels;
+import com.github.alexmodguy.alexscaves.client.render.block.ACBlockTintSources;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemTintSources;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
 import net.fabricmc.api.ClientModInitializer;
@@ -32,9 +34,9 @@ import org.slf4j.LoggerFactory;
  * biome fog. The {@code istack} special item renderer is handled by a client mixin
  * ({@code SpecialModelRenderersMixin}); the fog, FOV, camera, nuke flash, contextual info bar and boss bars have no
  * Fabric event equivalent and are driven by client mixins over the same shared {@code :common} logic. The four
- * dynamic item tints are registered below from the shared {@link ACItemTintSources}. Still deferred
- * (loader-specific polish that degrades gracefully to vanilla behaviour): the two block colour handlers, tooltip
- * factories, and custom armor models.
+ * dynamic item tints and the frosting block tint are registered below from the shared
+ * {@link ACItemTintSources} / {@link ACBlockTintSources}. Still deferred (loader-specific polish that degrades
+ * gracefully to vanilla behaviour): tooltip factories and custom armor models.
  */
 public class AlexsCavesFabricClient implements ClientModInitializer {
 
@@ -84,6 +86,14 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // before item models are parsed -- an unknown tint type is a model parse error, not a fallback -- and
         // this entrypoint runs in the Minecraft constructor, well ahead of the first resource reload.
         ACItemTintSources.register(net.minecraft.client.color.item.ItemTintSources.ID_MAPPER::put);
+
+        // The frosting block tint (block of frosted chocolate + block of frosting). Block tints did NOT go
+        // data-driven with item tints -- BlockColors is still a code-side map from block to
+        // List<BlockTintSource> indexed by the model's tintindex -- so each loader needs its own sink and only
+        // the tint itself is shared. NeoForge uses RegisterColorHandlersEvent.BlockTintSources; this is
+        // fabric-rendering-v1's equivalent, and it queues registrations made before BlockColors.createDefault
+        // runs, so it does not matter that a client entrypoint may run either side of that.
+        ACBlockTintSources.register(BlockColorRegistry::register);
 
         // Entity + block-entity renderers. ClientProxy.registerRenderers holds every (type, provider) pair and the
         // one-time client-init side effects; we supply Fabric's accessible registrars.

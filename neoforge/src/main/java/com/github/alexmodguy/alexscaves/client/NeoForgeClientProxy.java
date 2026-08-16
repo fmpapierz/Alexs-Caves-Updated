@@ -6,24 +6,19 @@ import com.github.alexmodguy.alexscaves.client.gui.NuclearFurnaceScreen;
 import com.github.alexmodguy.alexscaves.client.gui.SpelunkeryTableScreen;
 import com.github.alexmodguy.alexscaves.client.model.baked.BakedModelShadeLayerFullbright;
 import com.github.alexmodguy.alexscaves.client.particle.*;
+import com.github.alexmodguy.alexscaves.client.render.block.ACBlockTintSources;
 import com.github.alexmodguy.alexscaves.client.render.entity.layer.ClientLayerRegistry;
 import com.github.alexmodguy.alexscaves.client.render.item.ACArmorRenderProperties;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemRenderProperties;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemTintSources;
 import com.github.alexmodguy.alexscaves.client.render.item.tooltip.ClientSackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
-import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
-import com.github.alexmodguy.alexscaves.server.block.FrostedChocolateBlock;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
 import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.ARGB;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.common.NeoForge;
@@ -271,32 +266,12 @@ public class NeoForgeClientProxy extends ClientProxy {
         ACItemTintSources.register(event::register);
     }
 
-    // Block tints did NOT become data-driven: BlockColors still maps a block to a list of BlockTintSource,
-    // and the list index is the model's tintindex. So the 1.21.1 "colorIn != 0 ? -1 : frosting" lambda is a
-    // one-element list holding the tint for layer 0.
+    // Block tints did NOT become data-driven: BlockColors still maps a block to a list of BlockTintSource, and
+    // the list index is the model's tintindex, so there is no id/codec/JSON half the way item tints have one.
+    // The tint itself is still shared (ACBlockTintSources in :common); only this sink is NeoForge's.
     public void onBlockColors(RegisterColorHandlersEvent.BlockTintSources event) {
-        event.register(List.of(FROSTING_TINT), ACBlockRegistry.BLOCK_OF_FROSTED_CHOCOLATE.get(),
-                ACBlockRegistry.BLOCK_OF_FROSTING.get());
+        ACBlockTintSources.register(event::register);
     }
-
-    /**
-     * The swirled frosting colour, sampled from a Voronoi field at the block's position. 26.2 multiplies the
-     * tint into the quad colour with {@link net.minecraft.util.ARGB#multiply}, which multiplies the alpha
-     * channel too — {@code calculateFrostingColor} returns a bare RGB, so it has to be made opaque or the
-     * block draws away to nothing.
-     */
-    private static final BlockTintSource FROSTING_TINT = new BlockTintSource() {
-        @Override
-        public int color(BlockState state) {
-            // No position: matches the null-BlockPos branch of the helper, i.e. plain white.
-            return ARGB.opaque(FrostedChocolateBlock.calculateFrostingColor(null));
-        }
-
-        @Override
-        public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
-            return ARGB.opaque(FrostedChocolateBlock.calculateFrostingColor(pos));
-        }
-    };
 
     private void onRegisterTooltips(RegisterClientTooltipComponentFactoriesEvent registry) {
         registry.register(SackOfSatingTooltip.class, ClientSackOfSatingTooltip::new);

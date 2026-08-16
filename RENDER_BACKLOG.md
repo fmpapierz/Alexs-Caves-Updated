@@ -20,23 +20,20 @@ is the authoritative list and each one states its own reason.
 | `SubmarineSound`, `ChunkCache#getShade`, `ACRenderTypes`, `ConfectionOvenBlockEntity`, `ClientLevelMixin` | Stale or non-gaps. See commit `08b8bf95` |
 | `AdvancedPathNavigate` path debug | Genuinely dropped, with the 26.2 replacement mechanism recorded |
 | The four dynamic item tints | **Done.** `ACItemTintSources` in `:common` — four `ItemTintSource` codecs registered under AC ids on both loaders (NeoForge event; Fabric writes to the access-widened `ItemTintSources.ID_MAPPER`), plus a `tints` array in each of the five `items/*.json`. Every value forced opaque, because a tint multiplies alpha too |
+| The frosting block tint on Fabric | **Done.** The tint moved to `ACBlockTintSources` in `:common` and Fabric registers it through fabric-rendering-v1's `BlockColorRegistry`, which is the exact shape of NeoForge's event (`List<BlockTintSource>`, `Block...`) and queues anything registered before `BlockColors.createDefault`. No data half exists for block tints; the models' `"tintindex": 0` was already there |
 
 ## What is left — all `NOTE(26.2-render)`, none of it blocking
 
 Ordered by how much a player would notice:
 
-1. **The two block tints are NeoForge-only** — frosted chocolate and block of frosting. `BlockColors` did NOT
-   become data-driven (it still maps a block to a `List<BlockTintSource>` indexed by tintindex), so unlike the
-   item tints there is nothing to share: Fabric needs its own registration path. `NeoForgeClientProxy.FROSTING_TINT`
-   is the source to move into `:common` when doing it.
-2. **Tremorsaurus culling box** — `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer`
+1. **Tremorsaurus culling box** — `Entity#getBoundingBoxForCulling` moved to the renderer; `TremorsaurusRenderer`
    has not taken the new hook, so it pops out at the screen edge. `AtlatitanRenderer` is the worked example.
-3. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.
-4. **Spinning peppermint's purple-witch aura** — `ItemStackRenderState#submit` offers no hook to redraw an item
+2. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.
+3. **Spinning peppermint's purple-witch aura** — `ItemStackRenderState#submit` offers no hook to redraw an item
    with one of our render types.
-5. **Watcher possession fullscreen overlay**, **magnet head rotation from a render event**, the GUI z-level notes,
+4. **Watcher possession fullscreen overlay**, **magnet head rotation from a render event**, the GUI z-level notes,
    `BlockColorFinder`'s averaging approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
-6. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
+5. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
 
 ## Not render, and still open
 

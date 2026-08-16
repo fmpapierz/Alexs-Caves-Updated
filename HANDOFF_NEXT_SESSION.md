@@ -1,11 +1,12 @@
-# Next session — in-game regression pass, then the item tints
+# Next session — the in-game regression pass
 
-Updated 2026-08-13. Branch `phase-g-fabric-port`.
-All three modules compile green under `--rerun-tasks`. `:neoforge:runClient` boots to the main menu with no
-mixin-apply failures.
+Updated 2026-08-16. Branch `phase-g-fabric-port`.
+All three modules compile green under `--rerun-tasks`. Both `:neoforge:runClient` and `:fabric:runClient` boot to
+the main menu with no mixin-apply failures and zero missing textures.
 
-**The render marker backlog is at zero.** 325 → 15 → 0 across the last two sessions. Everything still missing is
-a `NOTE(26.2-render)` at the site it affects, with its own reason; `RENDER_BACKLOG.md` ranks them.
+**The render marker backlog is at zero,** and with the block tint below, **every colour handler AC had in 1.21.1
+is now registered on both loaders.** Everything still missing is a `NOTE(26.2-render)` at the site it affects,
+with its own reason; `RENDER_BACKLOG.md` ranks them.
 
 ---
 
@@ -16,14 +17,15 @@ a `NOTE(26.2-render)` at the site it affects, with its own reason; `RENDER_BACKL
 > Read `HANDOFF_NEXT_SESSION.md` first, then `RENDER_BACKLOG.md` (what is left, and the not-a-bug table), and
 > the memories `mc-262-api-drift-gotchas` and `alexs-caves-262-port`.
 >
-> The render backlog is closed — zero `TODO(26.2-render)` markers — and nothing from the last two sessions has
-> been confirmed by eye. So:
+> The render backlog is closed — zero `TODO(26.2-render)` markers — and almost nothing from the last three
+> sessions has been confirmed by eye. So:
 >
 > 1. **Work `TEST_LIST.md` end to end in `:neoforge:runClient`**, then `:fabric:runClient` for section E5.
 >    Read the game-mode warning at the top first — a creative player cannot be targeted by any mob, which is what
 >    made three AI "regressions" look real. Highest-value checks, all new and never seen: the submarine's
->    first-person cabin composite, the four dynamic item tints (§7b), the polarity armour trim, a MagLev
->    minecart's silence, and the jelly bean eat particle's colour.
+>    first-person cabin composite, the four dynamic item tints (§7b), the frosting block tint (§7c — needs a
+>    *patch* of blocks, not one), the polarity armour trim, a MagLev minecart's silence, and the jelly bean eat
+>    particle's colour.
 >
 > `RENDER_BACKLOG.md` ranks what is left after that. There is also a separate 12-marker `TODO(26.2-runtime)`
 > backlog that has never been touched (maglev minecart interpolation, primordial-armour food bonus, illager
@@ -35,6 +37,24 @@ a `NOTE(26.2-render)` at the site it affects, with its own reason; `RENDER_BACKL
 ---
 
 ## What this session did
+
+**The frosting block tint works on Fabric.** It was the top item on the render backlog and the last of AC's
+1.21.1 colour handlers that was still NeoForge-only. Unlike item tints, **block tints did NOT go data-driven** —
+`BlockColors` is still a code-side `Block → List<BlockTintSource>` indexed by the model's `tintindex` — so there
+is no shared id/codec/JSON half and each loader needs its own registration call. The tint itself moved out of
+`NeoForgeClientProxy` into `ACBlockTintSources` in `:common`, and both sinks turn out to have literally the same
+shape (`List<BlockTintSource>`, `Block...`), so one method reference serves each: NeoForge
+`RegisterColorHandlersEvent.BlockTintSources`, Fabric fabric-rendering-v1's `BlockColorRegistry` (which also
+queues anything registered before `BlockColors.createDefault`, so entrypoint order does not matter).
+
+Verified with a temporary boot probe on both loaders, since a code-side registration produces no log line of its
+own: `getTintSource(state, 0)` returns the shared `ACBlockTintSources` instance for both blocks on both loaders,
+and a 256×256 position sweep gives 63 distinct colours — so the Voronoi swirl is live, not degenerate. **All of
+them carry alpha `ff`, which matters:** `calculateFrostingColor` returns bare `0xFFFFFF` for ~35% of positions,
+so without the forced `ARGB.opaque` most of the block's faces would be *erased* rather than tinted. The pixels
+themselves are still unseen — that is `TEST_LIST.md` §7c.
+
+## What the session before it did
 
 Four commits closing the tail, plus two more from what the tail turned up.
 
