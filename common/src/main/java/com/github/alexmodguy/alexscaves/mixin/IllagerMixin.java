@@ -32,6 +32,10 @@ public abstract class IllagerMixin {
 
     @Unique
     private static boolean isPossessed(Entity e) {
-        return e.getPersistentData().getBooleanOr("TotemPossessed", false);
+        // Services.ENTITY_DATA, not Entity#getPersistentData(): the latter is a NeoForge EXTENSION method with no
+        // import line, so it compiles fine in :neoforge and vanishes in :common. This is the same abstraction
+        // TotemOfPossessionItem#setPossessed writes through, so the two stay in step.
+        return com.github.alexmodguy.alexscaves.platform.Services.ENTITY_DATA.getPersistentData(e)
+                .getBooleanOr("TotemPossessed", false);
     }
 }
