@@ -276,10 +276,18 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
                     // every tick whether or not anything was hit, and anything it writes to deltaMovement is then
                     // overwritten by restitute. Vanilla only calls this when something was actually collided
                     // with, which is the "did we land" gate the old call site gave us for free.
+                    // NOTE THE FIVE ARGUMENTS. NeoForge PATCHES move() to call its own
+                    // restituteMovementAfterCollisions(BlockPos, BlockState, boolean, boolean, Vec3) overload
+                    // ("Pass down the bounce position to our extensions"); vanilla's 4-arg form still exists but
+                    // is @Deprecated and is NOT the one move() calls here. Targeting the vanilla signature -- read
+                    // from the vanilla sources jar -- matched nothing, and because this config sets
+                    // injectors.defaultRequire 0, it failed SILENTLY and the boots simply stopped bouncing.
+                    // Hence require = 1 below: this must never fail quietly again.
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/Entity;restituteMovementAfterCollisions(Lnet/minecraft/world/level/block/state/BlockState;ZZLnet/minecraft/world/phys/Vec3;)V",
+                    target = "Lnet/minecraft/world/entity/Entity;restituteMovementAfterCollisions(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;ZZLnet/minecraft/world/phys/Vec3;)V",
                     shift = At.Shift.AFTER
-            )}
+            )},
+            require = 1
     )
     public void ac_move(MoverType moverType, Vec3 vec3, CallbackInfo ci) {
         // verticalCollisionBelow, not just onGround(): this must be the frame we hit the floor, not a wall

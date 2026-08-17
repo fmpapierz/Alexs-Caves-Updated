@@ -287,7 +287,22 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
         return getBoundEntityUUID(stack) != null;
     }
 
-    public void postHurtEnemy(ItemStack stack, LivingEntity hurtMob, LivingEntity livingEntity1) {
+    /**
+     * Binds the totem to whatever you hit with it.
+     *
+     * <p><b>This must be {@code hurtEnemy}, not {@code postHurtEnemy}.</b> 26.2 gates the post-hit hook behind the
+     * attacking stack being a weapon: {@code ItemStack#hurtEnemy} returns false unless the stack carries
+     * {@code DataComponents.WEAPON}, and {@code Player#itemAttackInteraction} only calls
+     * {@code postHurtEnemy} {@code if (itemHurtEnemy)}. The totem is not a weapon, so its binding hook was never
+     * reached and hitting a mob with it did nothing at all. {@code Item#hurtEnemy} is called for EVERY item,
+     * weapon or not, and only on the server — which is where this belongs anyway.</p>
+     *
+     * <p>AC's five other {@code postHurtEnemy} users (desolate dagger, extinction spear, frostmint spear,
+     * ortholance, spear) are all genuine weapons, so they carry the component and still work. The totem was the
+     * only non-weapon using it, and so the only one broken.</p>
+     */
+    @Override
+    public void hurtEnemy(ItemStack stack, LivingEntity hurtMob, LivingEntity livingEntity1) {
         if (hurtMob.getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_TOTEM_OF_POSSESSION) || hurtMob instanceof Player && !AlexsCaves.COMMON_CONFIG.totemOfPossessionPlayers.get()) {
             if (livingEntity1 instanceof net.minecraft.server.level.ServerPlayer player) {
                 player.sendSystemMessage(Component.translatable("item.alexscaves.totem_of_possession.invalid"), true);
@@ -302,7 +317,7 @@ public class TotemOfPossessionItem extends Item implements UpdatesStackTags {
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             livingEntity1.playSound(ACSoundRegistry.TOTEM_OF_POSSESSION_USE.get());
         }
-        super.postHurtEnemy(stack, hurtMob, livingEntity1);
+        super.hurtEnemy(stack, hurtMob, livingEntity1);
     }
 
     private static void setPossessed(@Nullable Entity e, boolean v) {
