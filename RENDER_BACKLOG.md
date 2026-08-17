@@ -64,6 +64,32 @@ Ordered by how much a player would notice:
    approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
 8. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
 
+## ⭐ FOUR PATCHES ALREADY AUTHORED AND VERIFIED — apply these first next session
+
+All four were researched against the vanilla AND NeoForge-patched sources, came back `feasible: yes` at high
+confidence, and are saved in full. **Read them before re-investigating anything below.**
+
+```
+(local tooling log)
+```
+One JSON object per line; the `patch` field of each `{"type":"result"}` entry holds the exact edits.
+
+1. **Item magnetism** — the big one, and the reason it was not applied: it moves the whole magnetic core out of
+   the `:neoforge` `EntityMixin` into a new `:common` `EntityMagnetismMixin` on **`Entity#tick`**, the hottest
+   path in the game, with `@Shadow` on private vanilla fields (`position`, `dimensions`). It also deletes
+   `ItemEntityMixin` (its work is covered because `ItemEntity.tick()` calls `super.tick()` — keeping both would
+   apply magnetism twice a tick). Wants a fresh session and a boot test, not a tired one.
+   Diagnosis worth keeping: **Fabric has no magnetic entity layer at all** — `tickMagnetism` has no caller there,
+   nothing implements the duck, so every read is `Vec3.ZERO`. The only live force is `MagnetBlockEntity.pushEntity`,
+   a flat unaccumulated `0.2`/tick impulse inside a one-block beam. That is exactly why ingots "sometimes"
+   attract and why several behave worse than one: without the per-entity accumulator (blend ×0.9, decay to 8%)
+   every source sums linearly instead of converging.
+2. **JEI Nuclear Furnace** — rewire to 26.2's network-synced `RecipeMap`. The category is dropped entirely today
+   because `registerRecipes` registers an empty list.
+3. **Spinning peppermint aura** — feasible after all, via a `submitItem`-intercepting collector proxy, the same
+   pattern `ItemWidget` already uses. The `NOTE(26.2-render)` claiming no hook exists is wrong.
+4. **Fabric rarity colours** — item tags plus three name-styling mixins, with the complete item lists worked out.
+
 ## Not render, and still open
 
 Twelve `TODO(26.2)` / `TODO(26.2-runtime)` markers, a separate backlog from this one:
