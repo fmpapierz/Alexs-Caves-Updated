@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.TremorsaurusModel;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
@@ -57,6 +58,22 @@ public class TremorsaurusRenderer extends MobRenderer<TremorsaurusEntity, Tremor
     @Override
     public Identifier getTextureLocation(RenderState state) {
         return state.texture;
+    }
+
+    /**
+     * Stops the tremorsaurus blinking out at the edge of the screen.
+     *
+     * <p>26.2 moved culling off the entity: {@code EntityRenderer#shouldRender} tests
+     * {@code getBoundingBoxForCulling(entity).inflate(0.5)}, and the default returns the bare hitbox.
+     * {@code TremorsaurusEntity#getBoundingBoxForCulling} survived the port as an orphan — it stopped overriding
+     * anything and nothing called it — so the model was being culled against a 2.5-wide box while its tail
+     * reaches about 4.4 blocks behind the origin. The whole dinosaur vanished in one frame with metres of tail
+     * still on screen. The {@code inflate(3, 3, 3)} is the 1.21.1 value, kept on the entity so the two cannot
+     * drift apart.</p>
+     */
+    @Override
+    protected AABB getBoundingBoxForCulling(TremorsaurusEntity entity) {
+        return entity.getBoundingBoxForCulling();
     }
 
     public static class RenderState extends LivingEntityRenderState {

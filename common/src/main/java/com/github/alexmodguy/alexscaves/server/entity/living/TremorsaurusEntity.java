@@ -334,11 +334,15 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         return this.entityData.get(TAME_ATTEMPTS);
     }
 
-    // NOTE(26.2-render): Entity#getBoundingBoxForCulling is gone in 26.2 -- the hook moved to the renderer
-    // (EntityRenderer#getBoundingBoxForCulling(T entity)). This is no longer an override, only a helper, and
-    // nothing calls it yet, so the tremorsaurus is culled against its bare hitbox and pops out at the screen
-    // edge. TremorsaurusRenderer needs to override the renderer-side hook and return this box, the way
-    // AtlatitanRenderer already does for the sauropod parts.
+    // 26.2 moved culling to the renderer (EntityRenderer#getBoundingBoxForCulling(T)); this is no longer an
+    // override, just the box, and TremorsaurusRenderer returns it from the renderer-side hook. Kept here so the
+    // value stays with the entity that knows how far its tail reaches.
+    // NOTE(26.2-render): 13 OTHER entities still carry this method as a dead orphan, culled against their bare
+    // hitboxes exactly as the tremorsaurus was (confirmed in game: it blinked out with metres of tail on screen).
+    // Corrodent(+Tail), Gloomoth, GumWorm(+Segment), Magnetron, QuarrySmasherHead, Relicheirus, SauropodBase,
+    // Subterranodon, Tremorzilla(+Part), Vesper. Each needs the same one-line override on its renderer. Only
+    // SauropodPartEntity, GossamerWormPartEntity and HullbreakerPartEntity are still live, via a shouldRender
+    // override that walks their PartEntity boxes.
     public AABB getBoundingBoxForCulling() {
         return this.getBoundingBox().inflate(3, 3, 3);
     }

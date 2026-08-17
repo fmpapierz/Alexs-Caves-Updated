@@ -268,22 +268,24 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
             remap = true,
             cancellable = true,
             at = {@At(
-                    // 26.2: Block#updateEntityAfterFallOn was removed; fall handling now runs via Entity#checkFallDamage in move().
+                    // 1.21.1 injected after Block#updateEntityAfterFallOn, which vanilla called ONLY once the
+                    // collision response had already been applied -- so the bounce it wrote was the last word.
+                    // 26.2 deleted that method and generalised bounce into Entity#restituteMovementAfterCollisions
+                    // (block/entity restitution), which is THE equivalent point and, crucially, runs AFTER
+                    // checkFallDamage. Anchoring on checkFallDamage instead was wrong twice over: it fires on
+                    // every tick whether or not anything was hit, and anything it writes to deltaMovement is then
+                    // overwritten by restitute. Vanilla only calls this when something was actually collided
+                    // with, which is the "did we land" gate the old call site gave us for free.
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/Entity;checkFallDamage(DZLnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;)V",
+                    target = "Lnet/minecraft/world/entity/Entity;restituteMovementAfterCollisions(Lnet/minecraft/world/level/block/state/BlockState;ZZLnet/minecraft/world/phys/Vec3;)V",
                     shift = At.Shift.AFTER
             )}
     )
     public void ac_move(MoverType moverType, Vec3 vec3, CallbackInfo ci) {
-        // The onGround() guard is LOAD-BEARING, and its absence sent the wearer to lightspeed.
-        // 1.21.1 injected after Block#updateEntityAfterFallOn, which vanilla called ONLY from inside the
-        // `if (onGround)` branch of the move/fall path -- so the bounce fired exactly once, on the frame you
-        // landed. 26.2 deleted that method and the port re-anchored onto checkFallDamage, which move() calls on
-        // EVERY tick, airborne or not. onEntityLand's own guards (vec3.y < 0, |y| > 0.2) are all true throughout a
-        // fall, and it multiplies horizontal velocity by 1.9 each time -- so it compounded once per tick, ~1.9^n,
-        // and a couple of seconds of falling was enough to fling the player far enough to hang the client.
-        // setOnGroundWithMovement runs before checkFallDamage, so onGround() is already correct here.
-        if ((Object) this instanceof LivingEntity living && living.onGround()
+        // verticalCollisionBelow, not just onGround(): this must be the frame we hit the floor, not a wall
+        // scrape or a ceiling bump. onEntityLand multiplies horizontal velocity by 1.9, so every spurious call
+        // compounds -- firing it per-tick mid-air is what sent the wearer to lightspeed at ~1.9^n.
+        if ((Object) this instanceof LivingEntity living && living.verticalCollisionBelow
                 && living.getItemBySlot(EquipmentSlot.FEET).is(ACItemRegistry.RAINBOUNCE_BOOTS.get())) {
             RainbounceBootsItem.onEntityLand(living, vec3);
         }
