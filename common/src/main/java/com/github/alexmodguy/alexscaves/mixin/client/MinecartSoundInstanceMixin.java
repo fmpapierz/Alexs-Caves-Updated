@@ -32,7 +32,11 @@ public abstract class MinecartSoundInstanceMixin extends AbstractTickableSoundIn
             cancellable = true
     )
     public void ac_tick(CallbackInfo ci) {
-        if (((MinecartAccessor) minecart).isOnMagLevRail()) {
+        // instanceof, NOT a cast: this mixin is in :common so it runs on both loaders, but the duck it needs is
+        // implemented by AbstractMinecartMixin, which currently exists only in :neoforge. On Fabric no minecart
+        // implements MinecartAccessor and an unconditional cast is a hard ClassCastException crash the first time
+        // any minecart makes a sound. Degrade to "not on a maglev rail" instead, which is the truth there anyway.
+        if (minecart instanceof MinecartAccessor accessor && accessor.isOnMagLevRail()) {
             volume = 0.0F;
             ci.cancel();
         }

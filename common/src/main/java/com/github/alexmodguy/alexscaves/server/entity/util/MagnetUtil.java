@@ -306,7 +306,9 @@ public class MagnetUtil {
     }
 
     public static Vec3 getEyePositionForAttachment(Entity entity, Direction face, float partialTicks) {
-        float progress = ((MagneticEntityAccessor) entity).getAttachmentProgress(partialTicks);
+        // instanceof, not a cast: MagneticEntityAccessor is implemented by a :neoforge-only mixin, so on Fabric
+        // this is a ClassCastException. Progress 0 means "not attached", which is the honest answer there.
+        float progress = entity instanceof MagneticEntityAccessor magnetic ? magnetic.getAttachmentProgress(partialTicks) : 0.0F;
         double eyeHeight = entity.getEyeHeight(Pose.STANDING);
         double d0 = Mth.lerp((double) partialTicks, entity.xo, entity.getX());
         double d1 = Mth.lerp((double) partialTicks, entity.yo, entity.getY());
@@ -337,7 +339,9 @@ public class MagnetUtil {
     }
 
     public static void turnEntityOnMagnet(Entity entity, double xBy, double yBy, Direction magneticAttachmentFace) {
-        float progress = ((MagneticEntityAccessor) entity).getAttachmentProgress(AlexsCaves.PROXY.getPartialTicks());
+        // See getEyePositionForAttachment: :neoforge-only duck, so guard rather than cast.
+        float progress = entity instanceof MagneticEntityAccessor magnetic
+                ? magnetic.getAttachmentProgress(AlexsCaves.PROXY.getPartialTicks()) : 0.0F;
         float f = (float) xBy * 0.15F;
         float f1 = (float) yBy * 0.15F * (magneticAttachmentFace == Direction.UP ? -1F : 1F);
         float magnetOffset = (magneticAttachmentFace == Direction.UP ? -180 : -90) * progress;

@@ -359,7 +359,11 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
             lastPossessionTimestamp = tickCount;
             if (living instanceof Player player) {
                 setLastPossessedTimeFor(player);
-                ((WatcherPossessionAccessor)player).setPossessedByWatcher(true);
+                // instanceof, not a cast: WatcherPossessionAccessor is implemented by a :neoforge-only mixin, so
+                // an unconditional cast crashes the Fabric client the moment a watcher possesses the player.
+                if (player instanceof WatcherPossessionAccessor possessed) {
+                    possessed.setPossessedByWatcher(true);
+                }
             }
             return true;
         }

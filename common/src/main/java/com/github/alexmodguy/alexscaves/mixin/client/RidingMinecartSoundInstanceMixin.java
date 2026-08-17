@@ -32,7 +32,9 @@ public abstract class RidingMinecartSoundInstanceMixin extends AbstractTickableS
             cancellable = true
     )
     public void ac_tick(CallbackInfo ci) {
-        if (((MinecartAccessor) minecart).isOnMagLevRail()) {
+        // See MinecartSoundInstanceMixin: instanceof, not a cast. MinecartAccessor is implemented by
+        // AbstractMinecartMixin, which lives only in :neoforge, so on Fabric this cast crashes the client.
+        if (minecart instanceof MinecartAccessor accessor && accessor.isOnMagLevRail()) {
             volume = 0.0F;
             ci.cancel();
         }

@@ -215,7 +215,10 @@ public class FrostmintExplosion {
                             }
                             if (!flag) {
                                 living.setTicksFrozen(living.getTicksRequiredToFreeze() + 200);
-                                ((FrostmintFreezableAccessor) living).setFrostmintFreezing(true);
+                                // See FrostmintSpearEntity: the duck is :neoforge-only, so guard rather than cast.
+                                if (living instanceof FrostmintFreezableAccessor freezable) {
+                                    freezable.setFrostmintFreezing(true);
+                                }
                             }
                         }
                     }

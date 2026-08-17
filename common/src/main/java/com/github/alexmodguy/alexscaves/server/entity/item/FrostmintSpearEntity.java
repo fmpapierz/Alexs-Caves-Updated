@@ -122,7 +122,12 @@ public class FrostmintSpearEntity extends AbstractArrow {
 
     protected void doPostHurtEffects(LivingEntity living) {
         living.setTicksFrozen(living.getTicksRequiredToFreeze() + 200);
-        ((FrostmintFreezableAccessor)living).setFrostmintFreezing(true);
+        // instanceof, not a cast: FrostmintFreezableAccessor is implemented by a mixin that exists only in
+        // :neoforge, so on Fabric an unconditional cast here is a ClassCastException crash. The vanilla freeze
+        // above still applies; only AC's extra frostmint visual is lost until the mixin is shared.
+        if (living instanceof FrostmintFreezableAccessor freezable) {
+            freezable.setFrostmintFreezing(true);
+        }
     }
 
     protected SoundEvent getDefaultHitGroundSoundEvent() {

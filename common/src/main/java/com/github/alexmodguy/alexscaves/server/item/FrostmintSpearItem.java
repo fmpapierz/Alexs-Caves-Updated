@@ -46,7 +46,10 @@ public class FrostmintSpearItem extends SpearItem {
 
     public void postHurtEnemy(ItemStack stack, LivingEntity hurtEntity, LivingEntity player) {
         hurtEntity.setTicksFrozen(hurtEntity.getTicksRequiredToFreeze() + 200);
-        ((FrostmintFreezableAccessor)hurtEntity).setFrostmintFreezing(true);
+        // See FrostmintSpearEntity: the duck is :neoforge-only, so guard rather than cast.
+        if (hurtEntity instanceof FrostmintFreezableAccessor freezable) {
+            freezable.setFrostmintFreezing(true);
+        }
         super.postHurtEnemy(stack, hurtEntity, player);
     }
 }
