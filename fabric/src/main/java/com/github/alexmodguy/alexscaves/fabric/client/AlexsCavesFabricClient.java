@@ -9,9 +9,12 @@ import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.render.ACFluidModels;
 import com.github.alexmodguy.alexscaves.client.render.block.ACBlockTintSources;
 import com.github.alexmodguy.alexscaves.client.render.item.ACItemTintSources;
+import com.github.alexmodguy.alexscaves.client.render.item.tooltip.ClientSackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
+import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
 import net.fabricmc.api.ClientModInitializer;
@@ -35,8 +38,9 @@ import org.slf4j.LoggerFactory;
  * ({@code SpecialModelRenderersMixin}); the fog, FOV, camera, nuke flash, contextual info bar and boss bars have no
  * Fabric event equivalent and are driven by client mixins over the same shared {@code :common} logic. The four
  * dynamic item tints and the frosting block tint are registered below from the shared
- * {@link ACItemTintSources} / {@link ACBlockTintSources}. Still deferred (loader-specific polish that degrades
- * gracefully to vanilla behaviour): tooltip factories and custom armor models.
+ * {@link ACItemTintSources} / {@link ACBlockTintSources}, and the sack-of-sating tooltip factory below (which is
+ * not optional: an unregistered {@code TooltipComponent} is a crash, not a fallback). Custom armour models need
+ * nothing here -- {@code HumanoidArmorLayerMixin} in {@code :common} draws every AC set on both loaders.
  */
 public class AlexsCavesFabricClient implements ClientModInitializer {
 
@@ -94,6 +98,14 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // fabric-rendering-v1's equivalent, and it queues registrations made before BlockColors.createDefault
         // runs, so it does not matter that a client entrypoint may run either side of that.
         ACBlockTintSources.register(BlockColorRegistry::register);
+
+        // The sack of sating's custom tooltip. This is NOT optional polish: vanilla
+        // ClientTooltipComponent.create THROWS IllegalArgumentException("Unknown TooltipComponent") for a
+        // TooltipComponent it does not recognise, so without this, merely HOVERING a sack of sating -- in the
+        // creative menu, an inventory, anywhere -- crashes the client while rendering the screen. NeoForge
+        // registers the same pair through RegisterClientTooltipComponentFactoriesEvent.
+        ClientTooltipComponentCallback.EVENT.register(component ->
+                component instanceof SackOfSatingTooltip sackOfSating ? new ClientSackOfSatingTooltip(sackOfSating) : null);
 
         // Entity + block-entity renderers. ClientProxy.registerRenderers holds every (type, provider) pair and the
         // one-time client-init side effects; we supply Fabric's accessible registrars.
