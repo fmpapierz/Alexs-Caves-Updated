@@ -1,12 +1,12 @@
-# Next session — the in-game regression pass
+# Next session — finish the four unported features
 
-Updated 2026-08-16. Branch `phase-g-fabric-port`.
+Updated 2026-08-17. Branch `phase-g-fabric-port`, HEAD `86ef101a`.
 All three modules compile green under `--rerun-tasks`. Both `:neoforge:runClient` and `:fabric:runClient` boot to
-the main menu with no mixin-apply failures and zero missing textures.
+the main menu with zero missing textures and zero mixin failures.
 
-**The render marker backlog is at zero,** and with the block tint below, **every colour handler AC had in 1.21.1
-is now registered on both loaders.** Everything still missing is a `NOTE(26.2-render)` at the site it affects,
-with its own reason; `RENDER_BACKLOG.md` ranks them.
+**Last session was the first real in-game test pass** — the user worked `TEST_LIST.md` end to end on BOTH loaders
+and reported ~25 issues. 20 commits fixed almost all of them. Four features remain unported, and **all four
+already have patches written**; see below.
 
 ---
 
@@ -14,75 +14,100 @@ with its own reason; `RENDER_BACKLOG.md` ranks them.
 
 > Continue the Alex's Caves 26.2 port on branch `phase-g-fabric-port`.
 >
-> Read `HANDOFF_NEXT_SESSION.md` first, then `RENDER_BACKLOG.md` (what is left, and the not-a-bug table), and
-> the memories `mc-262-api-drift-gotchas` and `alexs-caves-262-port`.
+> Read `HANDOFF_NEXT_SESSION.md`, then `RENDER_BACKLOG.md`, then the memories `mc-262-api-drift-gotchas` (read
+> the mixin section FIRST — it is the hard-won part) and `alexs-caves-262-port`.
 >
-> The render backlog is closed — zero `TODO(26.2-render)` markers — and almost nothing from the last three
-> sessions has been confirmed by eye. So:
+> **Port the four remaining unported features, in parallel where you can:**
 >
-> 1. **Work `TEST_LIST.md` end to end in `:neoforge:runClient`**, then `:fabric:runClient` for section E5.
->    Read the game-mode warning at the top first — a creative player cannot be targeted by any mob, which is what
->    made three AI "regressions" look real. Highest-value checks, all new and never seen: the submarine's
->    first-person cabin composite, the four dynamic item tints (§7b), the frosting block tint (§7c — needs a
->    *patch* of blocks, not one), the polarity armour trim, a MagLev minecart's silence, and the jelly bean eat
->    particle's colour.
+> 1. **The Watcher "bubble"** — the `alexscaves:watcher_perspective` post effect. This is the one the user asked
+>    for by name. NEW WORK, no patch written yet.
+> 2. **Item magnetism** — patch authored, deliberately not applied last session because it is the riskiest.
+> 3. **JEI nuclear furnace category** — patch authored.
+> 4. **Fabric rarity name colours** — patch authored.
 >
-> `RENDER_BACKLOG.md` ranks what is left after that. There is also a separate 12-marker `TODO(26.2-runtime)`
-> backlog that has never been touched (maglev minecart interpolation, primordial-armour food bonus, illager
-> allying, animated item-name colours).
+> Patches 2–4 are saved in full at
+> `(local tooling log)
+> — one JSON object per line, the `patch` field of each `{"type":"result"}` entry. **Read them before
+> re-investigating anything.**
 >
-> Audit markers before counting them as work — most of this port's remaining markers have turned out to be stale
-> comments above code that already does the job.
+> Then run both clients and give me a step-by-step test list for what changed.
+>
+> **Two rules that cost six bugs last session, do not relearn them:**
+> `require = 1` on every new injection (this repo's NeoForge config sets `defaultRequire: 0`, which turns every
+> wrong target into silence), and **a mixin compiling proves nothing — only a boot proves it applies.**
+> `:fabric:runServer` reaching "Done" with the common config at `defaultRequire: 1` is the cheap batch proof.
 
 ---
 
-## What this session did
+## The four remaining features
 
-**The frosting block tint works on Fabric.** It was the top item on the render backlog and the last of AC's
-1.21.1 colour handlers that was still NeoForge-only. Unlike item tints, **block tints did NOT go data-driven** —
-`BlockColors` is still a code-side `Block → List<BlockTintSource>` indexed by the model's `tintindex` — so there
-is no shared id/codec/JSON half and each loader needs its own registration call. The tint itself moved out of
-`NeoForgeClientProxy` into `ACBlockTintSources` in `:common`, and both sinks turn out to have literally the same
-shape (`List<BlockTintSource>`, `Block...`), so one method reference serves each: NeoForge
-`RegisterColorHandlersEvent.BlockTintSources`, Fabric fabric-rendering-v1's `BlockColorRegistry` (which also
-queues anything registered before `BlockColors.createDefault`, so entrypoint order does not matter).
+### 1. Watcher post effect — the "bubble" (NEW WORK)
 
-Verified with a temporary boot probe on both loaders, since a code-side registration produces no log line of its
-own: `getTintSource(state, 0)` returns the shared `ACBlockTintSources` instance for both blocks on both loaders,
-and a 256×256 position sweep gives 63 distinct colours — so the Voronoi swirl is live, not degenerate. **All of
-them carry alpha `ff`, which matters:** `calculateFrostingColor` returns bare `0xFFFFFF` for ~35% of positions,
-so without the forced `ARGB.opaque` most of the block's faces would be *erased* rather than tinted. The pixels
-themselves are still unseen — that is `TEST_LIST.md` §7c.
+The user reports a "slight red flashing" during possession and expects a bubble. **The red flash is correct** —
+`watcher_effect.png` is a 32x32 flat opaque dark red, byte-identical to 1.21.1, and the overlay restored in
+`b5481e54` is working. The "bubble" is a **separate, still-unported feature**: the `alexscaves:watcher_perspective`
+post-processing chain, which 1.21.1 drove from `ClientEvents#postRenderStage` (AFTER_SKY) via
+`GameRenderer#loadEffect`. Its `watcher_blur.fsh` keeps the screen centre sharp and blends in a 15-radius blur
+growing quadratically toward the edges, then blits through `ColorModulate [1.0, 0.6, 0.4, 1.0]` — a sharp middle
+inside a warm blurred rim, on screen for the whole possession.
 
-## What the session before it did
+What the research already established:
+- **The only blocker is `GameRenderer#setPostEffect(Identifier)`: `private` in vanilla, `public` in the
+  NeoForge-patched jar.** Use an `@Invoker` (works on both) rather than a direct call — this is exactly the
+  vanilla-vs-patched divergence that cost three attempts on the rainbounce hook.
+- `clearPostEffect()` and `currentPostEffect()` are public in both.
+- Chains load from `assets/<ns>/post_effect/<id>.json`, fragment shaders from `assets/<ns>/shaders/post/<name>.fsh`,
+  and `PostPass` binds inputs as `samplerName + "Sampler"`. Vanilla's `spider.json` / `spiderclip.fsh` is a
+  direct model for a two-input pass.
+- The 1.21.1 chain's two `citadel:blur` passes map onto vanilla's own `minecraft:post/box_blur`, so **nothing here
+  needs Citadel**. (Caveat already recorded: vanilla's `box_blur` is unusable from a mod when you need its UBOs —
+  check whether this use hits that, and copy it with compile-time defines if so.)
+- The old files still in the tree are pre-26.2 format: `assets/alexscaves/shaders/post/watcher_perspective.json`,
+  `shaders/program/watcher_blur.{json,vsh,fsh}`.
 
-Four commits closing the tail, plus two more from what the tail turned up.
+### 2. Item magnetism — patch authored, NOT applied
 
-1. **`PostEffectRegistry` deleted.** `ACPostTarget` + `ACHologramTarget` had superseded it: the `OutputTarget` on
-   each `ACRenderTypes` entry arms its composite when geometry is actually submitted, so the 15
-   `renderEffectForNextTick` call sites had nothing left to do. The three `post_effect` JSONs went too.
-2. **The submarine's first-person cabin composite works again.** The hook the port was told did not exist is
-   `GameRenderer.handAndScreenSubmitNodeStorage` — `renderItemInHand` and `ScreenEffectRenderer` both submit into
-   it and `renderLevel` flushes it. **Never confirmed in game; test it first.**
-3. **Seven small markers closed.** Three stale cross-references, two non-gaps, one genuine drop recorded properly,
-   and two real bugs: the jelly bean eat particle had lost its colour, and the Luxtructosaurus sky darkening was
-   missing (now a `SKY_COLOR` environment-attribute layer).
-4. **The two unregistered mixins settled** — and they were not the same case. `MinecartSoundInstanceMixin` was a
-   lost feature (only the *ridden* minecart was being silenced on a MagLev rail), so it is registered, not
-   deleted. `SpriteResourceLoaderMixin` genuinely cannot apply (26.2 made `SpriteResourceLoader` an interface),
-   and what it did — putting AC's polarity trim in the armour-trim atlas — is now data.
-5. **The three AI regressions are not regressions.** Diffed against `git show 9cf97b2f:`; the goal lists are
-   identical and every difference is a correct 26.2 migration. `TEST_LIST.md` §8 now has tests that can pass.
-6. **The four dynamic item tints are back** — cave tablet, cave codex, gazing pearl, jelly bean. `ACItemTintSources`
-   in `:common` holds four `ItemTintSource` codecs; NeoForge registers them on
-   `RegisterColorHandlersEvent.ItemTintSources`, Fabric writes them onto the access-widened
-   `ItemTintSources.ID_MAPPER`, and each of the five `items/*.json` opts in with a `tints` array whose index is
-   the model layer. Verified end to end: both loaders boot with all four types registered and all five models
-   parsing clean. **The colours themselves have not been looked at** — that is `TEST_LIST.md` §7b.
-7. **34 missing-texture warnings per boot, gone.** AC shipped a 1.20.1-era override of vanilla's
-   `assets/minecraft/atlases/armor_trims.json` listing every vanilla trim at the pre-26.2 `trims/models/armor/`
-   root. Atlas sources merge across packs, so it was pure dead weight; deleted in favour of AC's own
-   namespaced file. Two orphan `thornwood_leaves` model JSONs for a block that does not exist went with it.
+Held back deliberately: it puts a new mixin on **`Entity#tick`** (every entity, every tick) with `@Shadow` on
+private vanilla fields (`position`, `dimensions`), and **deletes `ItemEntityMixin`** — whose work is covered
+because `ItemEntity.tick()` calls `super.tick()`, so keeping both would apply magnetism twice per tick.
+
+The diagnosis is the valuable part: **Fabric has no magnetic entity layer at all.** `MagnetUtil.tickMagnetism` has
+no caller there, nothing implements `MagneticEntityAccessor`, so every read is `Vec3.ZERO`. The only live force is
+`MagnetBlockEntity.pushEntity` — a flat, unaccumulated `0.2`/tick impulse inside a one-block beam. That is exactly
+why the user sees ingots "sometimes" attract and **several behave worse than one**: without the per-entity
+accumulator (blend x0.9, decay to 8%) every source sums linearly instead of converging.
+
+The third unguarded `MagneticEntityAccessor` cast (`MagnetUtil:71`) was already guarded in `399092b2` so this fix
+cannot detonate it.
+
+### 3. JEI nuclear furnace — patch authored
+
+Confirmed in game: the category does not appear at all, because `AlexsCavesPlugin#registerRecipes` builds an
+**empty** list and registers it, so JEI drops the category. 26.2 removed the client-side `RecipeManager` lookups.
+The patch rewires it onto 26.2's network-synced `RecipeMap`. Also covers the empty output slot
+(`SingleItemRecipe.result()` is protected), the `alex_meal` hiding, and the cave-map scroll subtype.
+
+### 4. Fabric rarity colours — patch authored
+
+NeoForge is fixed (`52429aba`) — its `Rarity` still takes a `UnaryOperator<Style>`, so sweet is real `0xFF8ACD`
+pink and rainbow animates. Vanilla's `Rarity` carries only a `ChatFormatting`, so Fabric needs mixins at the three
+places vanilla tints an item name (`ItemStack#getStyledHoverName`, `ItemStack#getDisplayName`,
+`Hud#extractSelectedItemName`), selecting by item TAG so the ~15 `.rarity(...)` call sites stay untouched. The
+patch includes the complete item lists for the four tag files — **the part most likely to be got wrong by hand.**
+Colours are already shared in `ACRarityStyles`. Mixins must be Fabric-side only; NeoForge would double-style.
+
+---
+
+## Also open, lower priority
+
+- **13 more culling boxes** were swept last session but `CorrodentTailEntity`'s remains genuinely dead code.
+- **`ACArmorRenderProperties` (`:neoforge`) is now wholly dead** — registered with no `RegisterClientExtensionsEvent`,
+  and its two NOTE markers claiming `HumanoidArmorLayerMixin` is "still stubbed" are stale. Delete or register it.
+- **5 mixins still `:neoforge`-only** and needing real work, not a move: `EntityMixin`, `LivingEntityMixin`,
+  `ItemEntityMixin` (all three are the magnetism patch), `AbstractMinecartMixin` (maglev + implements a duck),
+  `NaturalSpawnerMixin`.
+- **A cave map in a GLOW item frame** renders at ambient light. Same in 1.21.1 — a deliberate change, not a fix.
+- `ClientProxy#preScreenRender` is now vestigial and could be deleted with its callers.
 
 ## Build and run
 
@@ -90,32 +115,28 @@ Four commits closing the tail, plus two more from what the tail turned up.
 cd "C:/Users/warwa/ModDev/Alex's Caves/Alex's Caves 26.2"
 export JAVA_HOME="C:/Users/warwa/ModDev/_toolchain/jdk-25.0.3+9"
 ./gradlew :common:compileJava :neoforge:compileJava :fabric:compileJava --rerun-tasks
-./gradlew :neoforge:runClient      # run dir is neoforge/run, NOT neoforge/runs/client
-./gradlew :fabric:runClient        # run dir is fabric/runs/client
+./gradlew :neoforge:runClient      # run dir neoforge/run
+./gradlew :fabric:runClient        # run dir fabric/runs/client
+./gradlew :fabric:runServer        # the cheap mixin-batch proof: "Done (0.3s)!" + 0 mixin failures
 ```
 
-An incremental `:common:compileJava` hides errors in unchanged files; the loader compiles are the real gate and
-`--rerun-tasks` is the honest one. Never `gradlew --stop` (machine rule — it kills other projects' running games);
-kill a stuck dev client by PID after matching its command line to this project's path.
+Never `gradlew --stop` (machine rule — it kills other projects' running games); kill a stuck dev client by PID
+after matching its command line to this project's path.
 
-## Standing cautions, all paid for in this port
+## Standing cautions — all paid for in this port
 
-- **`ModDev/neoforge262-ref` is the NeoForge-PATCHED tree.** It lies about access modifiers AND about which
-  members exist in vanilla at all. Read what `:common` actually compiles against:
-  `jar --extract --file common/build/moddev/artifacts/vanilla-26.2-1-sources.jar net/minecraft/<path>.java`
-- **Never implement a vanilla INTERFACE from `:common`** — Fabric's API adds methods to some
-  (`SubmitNodeCollector` gains `submitCustom`), so it compiles on NeoForge and fails on Fabric. Subclass a
-  vanilla CLASS instead, or use a `java.lang.reflect.Proxy`.
-- **`submitCustomGeometry` DEFERS**, and that bites twice: the pose, and any per-entity FIELD on a shared model
-  (`young`, colour, `straighten`). Re-pose inside the deferred lambda.
-- **`submitModel` on a Citadel model draws nothing** (its vanilla root is empty). Use `ACEntityRenderHelper`.
-- **A new `:common` client mixin must be listed in BOTH** `common/.../alexscaves.common-client.mixins.json` (bare
-  name) and `neoforge/.../alexscaves.mixins.json` (`client.`-prefixed). NeoForge does not load the common config.
-  This session found two mixins that were in neither, one of which was a working feature.
-- **A renamed vanilla asset path is a missing texture, never an error.** After `minecraft:chain` →
-  `iron_chain` last session, this one hit `trims/models/armor/` → `trims/entity/humanoid[_leggings]/`. When a
-  vanilla id or path moves, grep the client assets for it too — and read the boot log's
-  `Unable to find texture` / `Missing block model` lines, which is how both were finally caught.
-- **Audit markers before counting them as work.** Across this port the majority have been stale comments sitting
-  above code that already does the job — 79 of 80 in `client/model`, all five lightning-particle markers, and
-  five of the last fourteen.
+- **`require = 1` on every injection.** This repo's NeoForge config sets `injectors.defaultRequire: 0`, which
+  turned four separate wrong targets into silence last session.
+- **A mixin compiling proves nothing.** Only a boot proves it applies.
+- **For anything `:neoforge`, read `minecraft-patched-<ver>-sources.jar`, not the vanilla jar.** NeoForge patches
+  method BODIES to call its own overloads — `Entity#move` calls a 5-arg `restituteMovementAfterCollisions` while
+  vanilla's 4-arg form is deprecated and never called.
+- **`@Shadow` does not resolve an INHERITED field** — use `@Accessor` on the declaring class.
+- **Extension methods are invisible to an import grep** (`Entity#getPersistentData` is one). Compile into
+  `:common` to find loader coupling.
+- **Never implement a vanilla INTERFACE from `:common`** — Fabric's API adds methods to some. Use a
+  `java.lang.reflect.Proxy` (see `SpinningPeppermintRenderer.auraCollector` and `ItemWidget`).
+- **A new `:common` client mixin must be listed in BOTH** the common client config (bare name) and the neoforge
+  config (`client.`-prefixed). NeoForge does not load the common config.
+- **Audit markers before believing them** — but note last session inverted this twice: `ACRarityEnumParams` claimed
+  an API was gone when it was still there, and `SpinningPeppermintRenderer` claimed a hook did not exist when it did.
