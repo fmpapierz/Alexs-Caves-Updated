@@ -75,18 +75,7 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
      * ({@code MultiPlayerGameMode.attack}/{@code interact} both call {@code part.getId()}). Mirror vanilla
      * {@code EnderDragon}: assign each part {@code parent.getId()+i+1} once the mob is recreated from its packet.
      */
-    @Inject(method = "recreateFromPacket", at = @At("TAIL"))
-    private void ac_assignPartIds(net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet, CallbackInfo ci) {
-        Entity self = (Entity) (Object) this;
-        if (self instanceof com.github.alexmodguy.alexscaves.server.entity.util.IMultipartEntity multipart && multipart.isMultipart()) {
-            com.github.alexmodguy.alexscaves.server.entity.util.PartEntity<?>[] parts = multipart.getMultiParts();
-            if (parts != null) {
-                for (int i = 0; i < parts.length; i++) {
-                    parts[i].setId(i + packet.getId() + 1);
-                }
-            }
-        }
-    }
+    // Moved to :common LivingEntityPartIdMixin so Fabric gets it too — see the note in EntityMixin.
 
     @Inject(
             method = {"Lnet/minecraft/world/entity/LivingEntity;calculateEntityAnimation(Z)V"},

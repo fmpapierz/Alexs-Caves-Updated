@@ -5,7 +5,9 @@
   "target": "@env(DEFAULT)",
   "refmap": "alexscaves.refmap.json",
   "mixins": [
+    "EntityPartIdMixin",
     "LivingEntityCitadelDataMixin",
+    "LivingEntityPartIdMixin",
     "LocateCommandMixin",
     "NoiseGeneratorSettingsMixin",
     "AbstractArrowMixin",
