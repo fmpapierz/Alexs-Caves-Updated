@@ -22,6 +22,7 @@
     "client.HudContextualBarMixin",
     "client.HudNukeFlashMixin",
     "client.ItemInHandRendererMixin",
+    "client.LevelExtractorLocalPlayerMixin",
     "client.ScreenEffectRendererMixin",
     "client.SpecialModelRenderersMixin"
   ],
