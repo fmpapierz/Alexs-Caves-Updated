@@ -4,12 +4,22 @@ package com.github.alexmodguy.alexscaves.mixin.client;
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.layered.ACModelLayers;
 import com.github.alexmodguy.alexscaves.client.model.layered.DarknessArmorModel;
+import com.github.alexmodguy.alexscaves.client.model.layered.DivingArmorModel;
+import com.github.alexmodguy.alexscaves.client.model.layered.GingerbreadArmorModel;
+import com.github.alexmodguy.alexscaves.client.model.layered.HazmatArmorModel;
+import com.github.alexmodguy.alexscaves.client.model.layered.PrimordialArmorModel;
 import com.github.alexmodguy.alexscaves.client.model.layered.RainbounceArmorModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.github.alexmodguy.alexscaves.server.item.CustomArmorPostRender;
 import com.github.alexmodguy.alexscaves.server.item.DarknessArmorItem;
+import com.github.alexmodguy.alexscaves.server.item.DivingArmorItem;
+import com.github.alexmodguy.alexscaves.server.item.GingerbreadArmorItem;
+import com.github.alexmodguy.alexscaves.server.item.HazmatArmorItem;
+import com.github.alexmodguy.alexscaves.server.item.PrimordialArmorItem;
 import com.github.alexmodguy.alexscaves.server.item.RainbounceBootsItem;
+import net.minecraft.world.item.Item;
+import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -35,9 +45,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Replaces vanilla's equipment-asset armour draw for the two AC armours that need a non-standard render type:
- * the darkness set (translucent body + emissive glow overlay) and the rainbounce boots (tesla-bulb type at full
- * bright). Both are tagged with {@link CustomArmorPostRender}; every other AC armour keeps the vanilla path.
+ * Draws EVERY AC armour set. Vanilla's own path cannot: 26.2 takes the model and texture from the EQUIPPABLE
+ * component's asset id via {@code EquipmentClientInfo}/{@code EquipmentLayerRenderer}, AC ships no
+ * {@code assets/alexscaves/equipment/*.json}, and {@code EquipmentLayerRenderer.renderLayers} early-returns on an
+ * empty layer list — so an AC armour piece drew <em>nothing at all</em>, with no warning and no missing-texture
+ * line. That silently cost primordial, hazmat, diving and gingerbread (15 of 17 pieces); darkness and rainbounce
+ * only ever appeared because they are tagged {@link CustomArmorPostRender} and this mixin already drew them.
+ *
+ * <p>Supplying the equipment JSONs would not have been enough on its own. AC's armour models are custom
+ * {@link HumanoidModel} subclasses baked at 128x128 (64x64 for diving) with crests, flaps, tanks and hoses at
+ * texOffs far outside vanilla's 64x32 armour layout, so on vanilla's per-slot {@code ArmorModelSet} box model the
+ * textures would render as garbage. Substituting the model is a NeoForge-only extension hook
+ * ({@code IClientItemExtensions#getHumanoidArmorModel}) with no Fabric equivalent, so the draw has to happen here,
+ * in {@code :common}, where both loaders get it.</p>
+ *
+ * <p>{@link CustomArmorPostRender} now selects only the non-standard RENDER TYPE — darkness (translucent body plus
+ * an emissive glow overlay) and rainbounce (tesla-bulb at full bright). The other four sets take the ordinary
+ * {@code armorCutoutNoCull} draw that {@code EquipmentLayerRenderer} would have made, just with AC's model.</p>
  *
  * <p>26.2 rewrote the layer completely:
  * {@code renderArmorPiece(PoseStack, MultiBufferSource, LivingEntity, EquipmentSlot, int, HumanoidModel, 6 floats)}
@@ -60,6 +84,24 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
     private static final Identifier AC_DARKNESS_ARMOR_GLOW = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/darkness_armor_glow.png");
     @Unique
     private static final Identifier AC_RAINBOUNCE_BOOTS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/rainbounce_boots.png");
+    // The _0/_1 split is the 1.21.1 getArmorTexture convention these sets were authored against: _1 is the
+    // leggings sheet, _0 everything else.
+    @Unique
+    private static final Identifier AC_PRIMORDIAL = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_0.png");
+    @Unique
+    private static final Identifier AC_PRIMORDIAL_LEGS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/primordial_armor_1.png");
+    @Unique
+    private static final Identifier AC_HAZMAT = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/hazmat_suit_0.png");
+    @Unique
+    private static final Identifier AC_HAZMAT_LEGS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/hazmat_suit_1.png");
+    @Unique
+    private static final Identifier AC_DIVING = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_0.png");
+    @Unique
+    private static final Identifier AC_DIVING_LEGS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/diving_suit_1.png");
+    @Unique
+    private static final Identifier AC_GINGERBREAD = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/gingerbread_armor_0.png");
+    @Unique
+    private static final Identifier AC_GINGERBREAD_LEGS = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "textures/armor/gingerbread_armor_1.png");
 
     @Unique
     private static EntityModelSet alexscaves$bakedFrom;
@@ -67,6 +109,14 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
     private static DarknessArmorModel alexscaves$darknessArmorModel;
     @Unique
     private static RainbounceArmorModel alexscaves$rainbounceArmorModel;
+    @Unique
+    private static PrimordialArmorModel alexscaves$primordialArmorModel;
+    @Unique
+    private static HazmatArmorModel alexscaves$hazmatArmorModel;
+    @Unique
+    private static DivingArmorModel alexscaves$divingArmorModel;
+    @Unique
+    private static GingerbreadArmorModel alexscaves$gingerbreadArmorModel;
 
     public HumanoidArmorLayerMixin(RenderLayerParent renderLayerParent) {
         super(renderLayerParent);
@@ -79,7 +129,9 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
             cancellable = true
     )
     private void ac_renderArmorPiece(PoseStack poseStack, SubmitNodeCollector submitNodeCollector, ItemStack itemStack, EquipmentSlot equipmentSlot, int lightCoords, HumanoidRenderState state, CallbackInfo ci) {
-        if (!(itemStack.getItem() instanceof CustomArmorPostRender)) {
+        Item item = itemStack.getItem();
+        HumanoidModel model = ac_modelFor(item);
+        if (model == null) {
             return;
         }
         ci.cancel();
@@ -87,26 +139,26 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
         if (equippable == null || equippable.slot() != equipmentSlot) {
             return;
         }
-        boolean darkness = itemStack.getItem() instanceof DarknessArmorItem;
-        boolean rainbounce = itemStack.getItem() instanceof RainbounceBootsItem;
-        if (!darkness && !rainbounce) {
-            return;
-        }
-        HumanoidModel model = darkness ? ac_darknessArmorModel() : ac_rainbounceArmorModel();
-        // The entity is not on the render state in 26.2; DarknessArmorModel#withAnimations still needs it for the
-        // cape/horn sway, so it comes off the AC duck EntityRendererExtractMixin fills in at extract time.
+        // The entity is not on the render state in 26.2; the models' withAnimations still need it for the
+        // cape/flap/hose sway, so it comes off the AC duck EntityRendererExtractMixin fills in at extract time.
         LivingEntity wearer = ACEntityRenderHelper.source(state, LivingEntity.class);
         // submitCustomGeometry DEFERS: these models are shared statics, so posing them here would leave every
         // deferred draw on screen using the LAST wearer's pose. Pose inside the lambda instead.
         Runnable pose = () -> {
             model.setupAnim(state);
-            if (wearer != null && model instanceof DarknessArmorModel darknessModel) {
-                darknessModel.withAnimations(wearer);
+            if (wearer != null) {
+                if (model instanceof DarknessArmorModel darknessModel) {
+                    darknessModel.withAnimations(wearer);
+                } else if (model instanceof PrimordialArmorModel primordialModel) {
+                    primordialModel.withAnimations(wearer);
+                } else if (model instanceof HazmatArmorModel hazmatModel) {
+                    hazmatModel.withAnimations(wearer);
+                }
             }
             ac_setPartVisibility(model, equipmentSlot);
         };
         boolean foil = itemStack.hasFoil();
-        if (darkness) {
+        if (item instanceof DarknessArmorItem) {
             ac_submitArmor(submitNodeCollector, poseStack, RenderTypes.entityTranslucent(AC_DARKNESS_ARMOR), model, lightCoords, 1, pose);
             if (foil) {
                 // 1.21.1 folded the glint into the base draw with VertexMultiConsumer(entityGlintDirect, …);
@@ -115,10 +167,16 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
                 ac_submitArmor(submitNodeCollector, poseStack, RenderTypes.armorEntityGlint(), model, lightCoords, 2, pose);
             }
             ac_submitArmor(submitNodeCollector, poseStack, ACRenderTypes.getEyesAlphaEnabled(AC_DARKNESS_ARMOR_GLOW), model, 240, 3, pose);
-        } else {
+        } else if (item instanceof RainbounceBootsItem) {
             ac_submitArmor(submitNodeCollector, poseStack, ACRenderTypes.getTeslaBulb(AC_RAINBOUNCE_BOOTS), model, 240, 1, pose);
             if (foil) {
                 ac_submitArmor(submitNodeCollector, poseStack, RenderTypes.armorEntityGlint(), model, 240, 2, pose);
+            }
+        } else {
+            // The four ordinary sets: exactly the draw EquipmentLayerRenderer would have made, but with AC's model.
+            ac_submitArmor(submitNodeCollector, poseStack, RenderTypes.armorCutoutNoCull(ac_textureFor(item, equipmentSlot)), model, lightCoords, 1, pose);
+            if (foil) {
+                ac_submitArmor(submitNodeCollector, poseStack, RenderTypes.armorEntityGlint(), model, lightCoords, 2, pose);
             }
         }
     }
@@ -177,16 +235,47 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
         }
     }
 
+    /** The AC model for an armour item, or null if the item is not AC armour and vanilla should handle it. */
     @Unique
-    private static DarknessArmorModel ac_darknessArmorModel() {
+    @Nullable
+    private static HumanoidModel ac_modelFor(Item item) {
+        if (!(item instanceof PrimordialArmorItem || item instanceof HazmatArmorItem || item instanceof DivingArmorItem
+                || item instanceof GingerbreadArmorItem || item instanceof DarknessArmorItem || item instanceof RainbounceBootsItem)) {
+            return null;
+        }
         ac_bakeModels();
-        return alexscaves$darknessArmorModel;
+        if (item instanceof PrimordialArmorItem) {
+            return alexscaves$primordialArmorModel;
+        }
+        if (item instanceof HazmatArmorItem) {
+            return alexscaves$hazmatArmorModel;
+        }
+        if (item instanceof DivingArmorItem) {
+            return alexscaves$divingArmorModel;
+        }
+        if (item instanceof GingerbreadArmorItem) {
+            return alexscaves$gingerbreadArmorModel;
+        }
+        if (item instanceof DarknessArmorItem) {
+            return alexscaves$darknessArmorModel;
+        }
+        return alexscaves$rainbounceArmorModel;
     }
 
+    /** Leggings take the {@code _1} sheet, every other slot {@code _0} — the 1.21.1 getArmorTexture convention. */
     @Unique
-    private static RainbounceArmorModel ac_rainbounceArmorModel() {
-        ac_bakeModels();
-        return alexscaves$rainbounceArmorModel;
+    private static Identifier ac_textureFor(Item item, EquipmentSlot slot) {
+        boolean legs = slot == EquipmentSlot.LEGS;
+        if (item instanceof PrimordialArmorItem) {
+            return legs ? AC_PRIMORDIAL_LEGS : AC_PRIMORDIAL;
+        }
+        if (item instanceof HazmatArmorItem) {
+            return legs ? AC_HAZMAT_LEGS : AC_HAZMAT;
+        }
+        if (item instanceof DivingArmorItem) {
+            return legs ? AC_DIVING_LEGS : AC_DIVING;
+        }
+        return legs ? AC_GINGERBREAD_LEGS : AC_GINGERBREAD;
     }
 
     /** Re-bakes when the EntityModelSet is swapped out, i.e. across a resource reload. */
@@ -196,6 +285,10 @@ public abstract class HumanoidArmorLayerMixin extends RenderLayer {
         if (alexscaves$bakedFrom != models) {
             alexscaves$darknessArmorModel = new DarknessArmorModel(models.bakeLayer(ACModelLayers.DARKNESS_ARMOR));
             alexscaves$rainbounceArmorModel = new RainbounceArmorModel(models.bakeLayer(ACModelLayers.RAINBOUNCE_ARMOR));
+            alexscaves$primordialArmorModel = new PrimordialArmorModel(models.bakeLayer(ACModelLayers.PRIMORDIAL_ARMOR));
+            alexscaves$hazmatArmorModel = new HazmatArmorModel(models.bakeLayer(ACModelLayers.HAZMAT_ARMOR));
+            alexscaves$divingArmorModel = new DivingArmorModel(models.bakeLayer(ACModelLayers.DIVING_ARMOR));
+            alexscaves$gingerbreadArmorModel = new GingerbreadArmorModel(models.bakeLayer(ACModelLayers.GINGERBREAD_ARMOR));
             alexscaves$bakedFrom = models;
         }
     }
