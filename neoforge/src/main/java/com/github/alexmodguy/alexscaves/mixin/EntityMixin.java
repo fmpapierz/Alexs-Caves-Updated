@@ -275,7 +275,16 @@ public abstract class EntityMixin implements MagneticEntityAccessor {
             )}
     )
     public void ac_move(MoverType moverType, Vec3 vec3, CallbackInfo ci) {
-        if ((Object) this instanceof LivingEntity living && living.getItemBySlot(EquipmentSlot.FEET).is(ACItemRegistry.RAINBOUNCE_BOOTS.get())) {
+        // The onGround() guard is LOAD-BEARING, and its absence sent the wearer to lightspeed.
+        // 1.21.1 injected after Block#updateEntityAfterFallOn, which vanilla called ONLY from inside the
+        // `if (onGround)` branch of the move/fall path -- so the bounce fired exactly once, on the frame you
+        // landed. 26.2 deleted that method and the port re-anchored onto checkFallDamage, which move() calls on
+        // EVERY tick, airborne or not. onEntityLand's own guards (vec3.y < 0, |y| > 0.2) are all true throughout a
+        // fall, and it multiplies horizontal velocity by 1.9 each time -- so it compounded once per tick, ~1.9^n,
+        // and a couple of seconds of falling was enough to fling the player far enough to hang the client.
+        // setOnGroundWithMovement runs before checkFallDamage, so onGround() is already correct here.
+        if ((Object) this instanceof LivingEntity living && living.onGround()
+                && living.getItemBySlot(EquipmentSlot.FEET).is(ACItemRegistry.RAINBOUNCE_BOOTS.get())) {
             RainbounceBootsItem.onEntityLand(living, vec3);
         }
     }
