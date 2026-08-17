@@ -379,7 +379,11 @@ public class WatcherEntity extends Monster implements IAnimatedEntity, Possesses
 
     public void onPossessionKeyPacket(Entity keyPresser, int type) {
         Entity possessed = this.getPossessedEntity();
-        if (possessed.equals(keyPresser)) {
+        // Null-guard: the client sends one of these every tick while you mash keys to break free, so packets are
+        // still in flight after possession ends server-side. Without the guard the last few NPE here, which aborts
+        // payload processing and spams the log at the end of essentially every successful escape. Upstream 1.21.1
+        // defect, not a port regression -- seen in this port's own run log on 2026-08-16.
+        if (possessed != null && possessed.equals(keyPresser)) {
             this.setPossessionStrength(this.getPossessionStrength(1.0F) + 0.07F);
         }
     }

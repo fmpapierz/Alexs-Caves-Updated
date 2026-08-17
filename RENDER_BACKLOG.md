@@ -31,9 +31,25 @@ Ordered by how much a player would notice:
 2. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.
 3. **Spinning peppermint's purple-witch aura** — `ItemStackRenderState#submit` offers no hook to redraw an item
    with one of our render types.
-4. **Watcher possession fullscreen overlay**, **magnet head rotation from a render event**, the GUI z-level notes,
-   `BlockColorFinder`'s averaging approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
-5. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
+4. **The Watcher possession overlay — DEFERRED POLISH, and the highest-value item left.** Reported in game as
+   "a third-person view that moves around wildly while my body stays still". **The camera is not broken.** The
+   whole possession chain was audited against the 1.21.1 original and is faithfully ported: entity event 77 →
+   `ClientProxy.setRenderViewEntity` → `Minecraft.setCameraEntity` reparents the camera onto the Watcher and pins
+   first person, the frozen body is `WatcherEntity` deliberately zeroing the player's movement inputs, and your own
+   model is not drawn while the camera is parented elsewhere — the same rule in both versions. Riding the Watcher's
+   eyes is the design.
+   What is missing is the pair of **masks** that covered it: (a) the `WATCHER_EFFECT` fullscreen blit that
+   `ClientProxy.preScreenRender` used to draw, which was **fully opaque at both ends of the possession** because
+   possession strength is forced to 1.0 at the start and driven back to 1.0 as you mash to escape — so the swoop
+   was never visible unmasked; and (b) the `alexscaves:shaders/post/watcher` post effect covering the middle,
+   whose chain JSON is still pre-26.2 and whose `GameRenderer#loadEffect` is gone.
+   **The overlay alone removes the reported symptom** and is a contained job: an `ACHudHandler.drawWatcherPossession`
+   mirroring `drawNukeFlash`, wired from the two hooks that already feed it (NeoForge `RenderGuiEvent.Post`, Fabric
+   `HudNukeFlashMixin`). Full detail and the exact patch are in the `NOTE(26.2-render)` on
+   `ClientProxy.preScreenRender`.
+5. **Magnet head rotation from a render event**, the GUI z-level notes, `BlockColorFinder`'s averaging
+   approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
+6. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
 
 ## Not render, and still open
 
