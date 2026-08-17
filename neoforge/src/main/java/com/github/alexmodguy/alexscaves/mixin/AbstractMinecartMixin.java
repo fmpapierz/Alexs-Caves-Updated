@@ -16,6 +16,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
+import net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseRailBlock;
@@ -39,23 +40,12 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     @Shadow
     private boolean flipped;
 
-    // TODO(26.2-runtime): interpolation/lerp state moved off AbstractMinecart into
-    // MinecartBehavior#getInterpolation()/InterpolationHandler in 26.2. These are no longer
-    // shadowable fields; kept as inert local state so the client-side lerp branch in ac_tick
-    // compiles and the maglev mechanic still drives motion server-side via moveMinecartOnMagLev.
-    private int lerpSteps;
-    private double lerpX;
-    private double lerpY;
-    private double lerpZ;
-    private double lerpYRot;
-    private double lerpXRot;
-
-    // TODO(26.2-runtime): AbstractMinecart#getPos(DDD) was removed in 26.2 (rail-snapped position
-    // now lives in OldMinecartBehavior#getPos). Provide a best-effort local fallback returning the
-    // current entity position so the maglev hover/track logic keeps moving the cart.
+    // 26.2 moved the rail-snapped position to OldMinecartBehavior#getPos. Route to the real implementation
+    // rather than returning the raw entity position, which fed a small phantom drag into the hover maths below.
     @Nullable
     private Vec3 getPos(double x, double y, double z) {
-        return new Vec3(x, y, z);
+        return ((AbstractMinecart) (Entity) this).getBehavior() instanceof OldMinecartBehavior old
+                ? old.getPos(x, y, z) : new Vec3(x, y, z);
     }
 
     @Shadow
@@ -122,20 +112,18 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
                 this.checkBelowWorld();
                 this.handlePortal();
                 if (this.level().isClientSide()) {
-                    if (this.lerpSteps > 0) {
-                        double d5 = this.getX() + (this.lerpX - this.getX()) / (double) this.lerpSteps;
-                        double d6 = this.getY() + (this.lerpY - this.getY()) / (double) this.lerpSteps;
-                        double d7 = this.getZ() + (this.lerpZ - this.getZ()) / (double) this.lerpSteps;
-                        double d2 = Mth.wrapDegrees(this.lerpYRot - (double) this.getYRot());
-                        this.setYRot(this.getYRot() + (float) d2 / (float) this.lerpSteps);
-                        this.setXRot(this.getXRot() + (float) (this.lerpXRot - (double) this.getXRot()) / (float) this.lerpSteps);
-                        --this.lerpSteps;
-                        this.setPos(d5, d6, d7);
-                        this.setRot(this.getYRot(), this.getXRot());
-                    } else {
-                        this.reapplyPosition();
-                        this.setRot(this.getYRot(), this.getXRot());
-                    }
+                    // THIS LINE IS WHY THE CART WAS UNBREAKABLE. 1.21.1 could re-implement the client lerp here
+                    // from shadowed lerpSteps/lerpX/... fields; 26.2 moved interpolation off AbstractMinecart into
+                    // MinecartBehavior, and cancelling tick() at HEAD also cancels behavior.tick() -- the ONLY
+                    // place the client advances InterpolationHandler (OldMinecartBehavior) or the lerp-step list
+                    // (NewMinecartBehavior). Nothing else drives it: ClientPacketListener only calls
+                    // interpolateTo(). So the client entity froze at the position its spawn packet gave it, flat
+                    // on the rail, while the server cart hovered 1-2 blocks up and then accelerated away. The
+                    // crosshair hit that frozen ghost, but handleAttack validates isWithinAttackRange against the
+                    // SERVER hitbox -- so once the cart had been nudged it could not be hit, ridden or picked at
+                    // all. MinecartBehavior#tick() gates its server half on `level() instanceof ServerLevel`, so
+                    // calling it from this client branch runs the client half only.
+                    ((AbstractMinecart) (Entity) this).getBehavior().tick();
                 } else {
                     if (!this.isNoGravity()) {
                         double d0 = this.isInWater() ? -0.005D : -0.04D;
@@ -368,52 +356,14 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
 
     }
 
-    // TODO(26.2-runtime): re-anchor maglev client render offset — AbstractMinecart#getPos(DDD) was
-    // removed in 26.2 (moved to OldMinecartBehavior#getPos). No equivalent hook on AbstractMinecart;
-    // optional so the server boots. Recover by mixing into OldMinecartBehavior#getPos later.
-    @Inject(
-            method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPos(DDD)Lnet/minecraft/world/phys/Vec3;"},
-            remap = true,
-            require = 0,
-            at = @At(value = "RETURN"),
-            cancellable = true
-    )
-    public void ac_getPos(double x, double y, double z, CallbackInfoReturnable<Vec3> cir) {
-        double magLevAmount = prevMagLevProgress + (magLevProgress - prevMagLevProgress) * AlexsCaves.PROXY.getPartialTicks();
-        if (magLevAmount >= 0.0F) {
-            double yClientSide = yOld + (this.getY() - yOld) * AlexsCaves.PROXY.getPartialTicks();
-            Vec3 prev = cir.getReturnValue();
-            Vec3 modified = prev == null ? this.getPosition(AlexsCaves.PROXY.getPartialTicks()) : new Vec3(prev.x, prev.y + (yClientSide - prev.y) * magLevAmount, prev.z);
-            cir.setReturnValue(modified);
-        }
-    }
-
-    // TODO(26.2-runtime): re-anchor maglev client render offset — AbstractMinecart#getPosOffs(DDDD)
-    // was removed in 26.2 (moved to OldMinecartBehavior#getPosOffs). No equivalent hook on
-    // AbstractMinecart; optional so the server boots. Recover via OldMinecartBehavior#getPosOffs later.
-    @Inject(
-            method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;"},
-            remap = true,
-            require = 0,
-            at = @At(value = "RETURN"),
-            cancellable = true
-    )
-    public void ac_getPosOffs(double x, double y, double z, double offset, CallbackInfoReturnable<Vec3> cir) {
-        double magLevAmount = prevMagLevProgress + (magLevProgress - prevMagLevProgress) * AlexsCaves.PROXY.getPartialTicks();
-        if (magLevAmount >= 0.0F) {
-            double yClientSide = yOld + (this.getY() - yOld) * AlexsCaves.PROXY.getPartialTicks();
-            Vec3 prev = cir.getReturnValue();
-            Vec3 modified = prev == null ? this.getPosition(AlexsCaves.PROXY.getPartialTicks()) : new Vec3(prev.x, prev.y + (yClientSide - prev.y) * magLevAmount, prev.z);
-            cir.setReturnValue(modified);
-        }
-    }
 
     public void moveMinecartOnMagLev(BlockPos pos) { //Non-default because getMaximumSpeed is protected
         double d24 = this.isVehicle() ? 0.75D : 1.0D;
 
-        // 26.2/NeoForge removed BaseRailBlock#getRailMaxSpeed; the magnetic levitation rail never overrode it,
-        // so the vanilla default rail speed (0.4) was always used.
-        double d25 = 0.4D;
+        // 26.2/NeoForge removed BaseRailBlock#getRailMaxSpeed. The old comment here claimed the magnetic
+        // levitation rail never overrode it -- it did: `super.getRailMaxSpeed(...) + 0.3F` (git 9cf97b2f), so
+        // MagLev carts have been running at ordinary rail speed. Inline the value that override produced.
+        double d25 = 0.7D;
         Vec3 vec3d1 = this.getDeltaMovement();
         this.move(MoverType.SELF, new Vec3(Mth.clamp(d24 * vec3d1.x, -d25, d25), vec3d1.y, Mth.clamp(d24 * vec3d1.z, -d25, d25)));
     }
@@ -421,5 +371,15 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     @Override
     public boolean isOnMagLevRail() {
         return magLevProgress >= 0.5F;
+    }
+
+    /**
+     * Read by {@code OldMinecartBehaviorMixin} to lift the rendered model off the rail. The hover offset used to
+     * be applied by two injections right here, on {@code AbstractMinecart#getPos}/{@code getPosOffs} — but 26.2
+     * moved both to {@code OldMinecartBehavior}, so those injections had silently matched nothing.
+     */
+    @Override
+    public float getMagLevProgress(float partialTicks) {
+        return prevMagLevProgress + (magLevProgress - prevMagLevProgress) * partialTicks;
     }
 }
