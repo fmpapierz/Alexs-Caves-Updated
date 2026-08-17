@@ -3,7 +3,7 @@
     {
       "enum": "net/minecraft/world/item/Rarity",
       "name": "ALEXSCAVES_DEMONIC",
-      "constructor": "(ILjava/lang/String;Lnet/minecraft/ChatFormatting;)V",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
       "parameters": {
         "class": "com/github/alexmodguy/alexscaves/server/item/ACRarityEnumParams",
         "method": "getDemonicRarityParameter"
@@ -12,7 +12,7 @@
     {
       "enum": "net/minecraft/world/item/Rarity",
       "name": "ALEXSCAVES_NUCLEAR",
-      "constructor": "(ILjava/lang/String;Lnet/minecraft/ChatFormatting;)V",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
       "parameters": {
         "class": "com/github/alexmodguy/alexscaves/server/item/ACRarityEnumParams",
         "method": "getNuclearRarityParameter"
@@ -21,7 +21,7 @@
     {
       "enum": "net/minecraft/world/item/Rarity",
       "name": "ALEXSCAVES_SWEET",
-      "constructor": "(ILjava/lang/String;Lnet/minecraft/ChatFormatting;)V",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
       "parameters": {
         "class": "com/github/alexmodguy/alexscaves/server/item/ACRarityEnumParams",
         "method": "getSweetRarityParameter"
@@ -30,7 +30,7 @@
     {
       "enum": "net/minecraft/world/item/Rarity",
       "name": "ALEXSCAVES_RAINBOW",
-      "constructor": "(ILjava/lang/String;Lnet/minecraft/ChatFormatting;)V",
+      "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
       "parameters": {
         "class": "com/github/alexmodguy/alexscaves/server/item/ACRarityEnumParams",
         "method": "getRainbowRarityParameter"

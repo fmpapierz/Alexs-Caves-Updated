@@ -47,9 +47,22 @@ Ordered by how much a player would notice:
    mirroring `drawNukeFlash`, wired from the two hooks that already feed it (NeoForge `RenderGuiEvent.Post`, Fabric
    `HudNukeFlashMixin`). Full detail and the exact patch are in the `NOTE(26.2-render)` on
    `ClientProxy.preScreenRender`.
-5. **Magnet head rotation from a render event**, the GUI z-level notes, `BlockColorFinder`'s averaging
+5. **AC's four custom rarity name colours on FABRIC.** Fixed on NeoForge (its `Rarity` still takes a
+   `UnaryOperator<Style>`, so sweet is its real `0xFF8ACD` pink and rainbow animates again). Vanilla's `Rarity`
+   carries only a `ChatFormatting` with no arbitrary-RGB slot, and Fabric has no enum extension, so
+   `ACItemRegistry.safeRarity` collapses all four to `EPIC` there. Giving Fabric the real colours means mirroring
+   NeoForge's patch with mixins at the three places vanilla tints an item name — `ItemStack#getStyledHoverName`,
+   `ItemStack#getDisplayName`, `Hud#extractSelectedItemName` — reading `ACRarityStyles` and selecting by item tag
+   (`demonic_rarity` / `nuclear_rarity` / `sweet_rarity` / `rainbow_rarity`), which keeps the ~15
+   `.rarity(getRarityX())` call sites untouched and makes it datapack-overridable. Animation works on both
+   loaders: the style operator is re-applied per frame.
+6. **Item magnetisation is rough** — reported in game as "sometimes ingots attract, works best with one, worse
+   with several; also attracts the player when holding an ingot". The magnet block drives attraction from its own
+   tick in `:common`, which is why it works at all on Fabric, but `ItemEntityMixin` (the per-item-entity half) is
+   `:neoforge`-only. Parked for a polish pass with the Watcher overlay at the user's request.
+7. **Magnet head rotation from a render event**, the GUI z-level notes, `BlockColorFinder`'s averaging
    approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
-6. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
+8. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
 
 ## Not render, and still open
 

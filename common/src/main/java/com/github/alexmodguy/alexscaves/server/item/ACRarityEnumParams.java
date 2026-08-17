@@ -1,19 +1,31 @@
 package com.github.alexmodguy.alexscaves.server.item;
 
-import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Style;
+
+import java.util.function.UnaryOperator;
 
 /**
- * Parameter providers for custom Rarity enum extensions.
- * Used by enumextensions.json to construct custom rarities.
+ * Parameter providers for AC's custom Rarity enum extensions (NeoForge only; see META-INF/enumextensions.json).
  *
- * 26.2 Rarity constructor: Rarity(int id, String name, ChatFormatting color)
- *   index 0: int id (-1 for modded)
- *   index 1: String name (e.g., "alexscaves:demonic")
- *   index 2: ChatFormatting color
+ * <p>NeoForge 26.2 still patches {@code Rarity} with a second constructor
+ * {@code Rarity(int id, String name, UnaryOperator<Style> styleModifier)}, and still routes
+ * {@code ItemStack#getStyledHoverName}, {@code ItemStack#getDisplayName} and {@code Hud#extractSelectedItemName}
+ * through {@code Rarity#getStyleModifier()}. That is what lets SWEET be a pink no {@code ChatFormatting} can
+ * express, and RAINBOW animate.</p>
  *
- * NOTE: 26.2 replaced the old UnaryOperator&lt;Style&gt; styleModifier with a flat ChatFormatting color,
- * so the custom SWEET pink (0xFF8ACD) and the animated RAINBOW are approximated with the nearest
- * named ChatFormatting. TODO(26.2): restore custom/animated item-name colors via the new item name styling.
+ * <p>An earlier port commit rewrote this file and enumextensions.json onto vanilla's
+ * {@code Rarity(int, String, ChatFormatting)} constructor, on the stated grounds that "26.2 replaced the old
+ * UnaryOperator styleModifier with a flat ChatFormatting color". <b>That was false for NeoForge</b> — both
+ * constructors are present in 26.2.0.7-beta and every consumer still reads the operator — so nothing had been
+ * lost to 26.2; the capability was thrown away. Symptom: sweet items showed standard light purple and rainbow
+ * items showed plain white.</p>
+ *
+ * <p>Parameters: index 0 the int id (-1 for modded), 1 the name, 2 the {@code UnaryOperator<Style>}.
+ * The colours themselves live in {@link ACRarityStyles} so the Fabric side can reuse them verbatim.</p>
+ *
+ * <p>Known and pre-existing, also true of upstream AC on 1.21.1: with the operator constructor NeoForge leaves
+ * {@code Rarity#color()} as {@code BLACK}, so third-party code calling that deprecated getter renders these names
+ * black. No AC code calls it and all three vanilla call sites are patched.</p>
  */
 public class ACRarityEnumParams {
 
@@ -22,7 +34,7 @@ public class ACRarityEnumParams {
         return type.cast(switch (idx) {
             case 0 -> -1;
             case 1 -> "alexscaves:demonic";
-            case 2 -> ChatFormatting.DARK_RED;
+            case 2 -> (UnaryOperator<Style>) ACRarityStyles.DEMONIC;
             default -> throw new IllegalArgumentException("Unexpected parameter index: " + idx);
         });
     }
@@ -32,7 +44,7 @@ public class ACRarityEnumParams {
         return type.cast(switch (idx) {
             case 0 -> -1;
             case 1 -> "alexscaves:nuclear";
-            case 2 -> ChatFormatting.GREEN;
+            case 2 -> (UnaryOperator<Style>) ACRarityStyles.NUCLEAR;
             default -> throw new IllegalArgumentException("Unexpected parameter index: " + idx);
         });
     }
@@ -42,7 +54,7 @@ public class ACRarityEnumParams {
         return type.cast(switch (idx) {
             case 0 -> -1;
             case 1 -> "alexscaves:sweet";
-            case 2 -> ChatFormatting.LIGHT_PURPLE; // TODO(26.2): was custom pink 0xFF8ACD
+            case 2 -> (UnaryOperator<Style>) ACRarityStyles.SWEET;
             default -> throw new IllegalArgumentException("Unexpected parameter index: " + idx);
         });
     }
@@ -52,7 +64,7 @@ public class ACRarityEnumParams {
         return type.cast(switch (idx) {
             case 0 -> -1;
             case 1 -> "alexscaves:rainbow";
-            case 2 -> ChatFormatting.WHITE; // TODO(26.2): was animated HSB rainbow
+            case 2 -> (UnaryOperator<Style>) ACRarityStyles.RAINBOW;
             default -> throw new IllegalArgumentException("Unexpected parameter index: " + idx);
         });
     }
