@@ -68,7 +68,18 @@ public class MagnetUtil {
         // Client receives magneticDelta via attachment sync
         Vec3 vec3 = getEntityMagneticDelta(entity);
         Direction dir = getEntityMagneticDirection(entity);
-        MagneticEntityAccessor magneticAccessor = (MagneticEntityAccessor) entity;
+        // The THIRD unguarded cast to this duck, and the one the earlier crash sweep missed because it binds to a
+        // local rather than appearing inline. MagneticEntityAccessor is implemented only by a :neoforge mixin, so
+        // on Fabric this is a ClassCastException the moment tickMagnetism runs for anything. It cannot fire there
+        // today only because nothing on Fabric calls tickMagnetism at all -- which is itself the bug, and fixing
+        // that would arm this. Guarded first so the real fix cannot detonate it.
+        //
+        // An early return rather than a null-check, because the rest of this method is entirely about reading and
+        // writing that per-entity magnetic state: with no duck there is nothing to read, nothing to write, and
+        // nothing meaningful left to do.
+        if (!(entity instanceof MagneticEntityAccessor magneticAccessor)) {
+            return;
+        }
         boolean attatchesToMagnets = AlexsCaves.COMMON_CONFIG.walkingOnMagnets.get() && attachesToMagnets(entity);
         float progress = magneticAccessor.getAttachmentProgress(1.0F);
         if (vec3 != Vec3.ZERO) {
