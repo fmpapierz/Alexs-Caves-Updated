@@ -1,9 +1,8 @@
 package com.github.alexmodguy.alexscaves.mixin.client;
 
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
+import com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper;
 import com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderer;
-import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
-import com.github.alexmodguy.alexscaves.server.item.CaveMapItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -54,7 +53,7 @@ public abstract class ItemFrameRendererMixin {
             at = @At(value = "TAIL")
     )
     private void ac_extractCaveMapFrameModel(ItemFrame entity, ItemFrameRenderState state, float partialTicks, CallbackInfo ci) {
-        if (!state.isInvisible && ac_isFilledCaveMap(entity.getItem())) {
+        if (!state.isInvisible && ac_isRenderableCaveMap(entity.getItem())) {
             this.blockModelResolver.updateForItemFrame(state.frameModel, state.isGlowFrame, true);
         }
     }
@@ -80,7 +79,7 @@ public abstract class ItemFrameRendererMixin {
             return;
         }
         ItemStack itemstack = entity.getItem();
-        if (!ac_isFilledCaveMap(itemstack)) {
+        if (!ac_isRenderableCaveMap(itemstack)) {
             return;
         }
         ci.cancel();
@@ -121,7 +120,7 @@ public abstract class ItemFrameRendererMixin {
     }
 
     @Unique
-    private static boolean ac_isFilledCaveMap(ItemStack stack) {
-        return stack.is(ACItemRegistry.CAVE_MAP.get()) && CaveMapItem.isFilled(stack);
+    private static boolean ac_isRenderableCaveMap(ItemStack stack) {
+        return CaveMapRenderHelper.shouldRenderAsCaveMap(stack);
     }
 }

@@ -94,6 +94,39 @@ public final class ACHudHandler {
     }
 
     /**
+     * The Watcher possession mask — the other half of the 1.21.1 {@code ClientProxy#preScreenRender} pair, rehomed
+     * exactly as the nuke flash above was.
+     *
+     * <p><b>This is what made possession look broken without it.</b> Reported in game as "a third-person view that
+     * moves around wildly while my body stays still" — but the camera is faithful to 1.21.1 and the frozen body is
+     * deliberate. What was missing is the mask: possession strength snaps to 1.0F the instant a Watcher takes the
+     * camera and is driven back to 1.0F as the player mashes to escape, so this overlay is fully opaque at both
+     * ends and the camera swoop was never meant to be seen raw.</p>
+     */
+    public static void drawWatcherPossession(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
+        float partial = deltaTracker.getGameTimeDeltaPartialTick(false);
+        float strength = AlexsCaves.PROXY.getPossessionStrengthAmount(partial);
+        if (strength <= 0.001F) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float intensity = mc.options.screenEffectScale().get().floatValue();
+        // The clamp is load-bearing, not cosmetic: ARGB.white is floor(alpha * 255) << 24 with no clamping of its
+        // own, so anything above 1.0F overflows the alpha byte into the RGB bits and the mask vanishes entirely.
+        float alpha = Math.min(1.0F, strength * intensity);
+        if (alpha <= 0.001F) {
+            return;
+        }
+        int screenWidth = mc.getWindow().getGuiScaledWidth();
+        int screenHeight = mc.getWindow().getGuiScaledHeight();
+        // 13-arg blit: width/height are the DESTINATION rect (the whole screen) while srcWidth/srcHeight and
+        // textureWidth/textureHeight are both the texture's real 32x32, which makes the uv pair span exactly 0..1 —
+        // the same hardcoded UVs the 1.21.1 POSITION_TEX quad used — so the texture stretches instead of tiling.
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ClientProxy.WATCHER_EFFECT, 0, 0, 0.0F, 0.0F,
+                screenWidth, screenHeight, 32, 32, 32, 32, ARGB.white(alpha));
+    }
+
+    /**
      * The riding meter and the darkness-armor charge meter. These MUST stay in one call: the local
      * {@code hudY} is written by the riding-meter block and read by the darkness-armor block.
      */

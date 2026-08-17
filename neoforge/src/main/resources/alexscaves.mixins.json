@@ -82,6 +82,7 @@
     "client.GameRendererAccessor",
     "client.GameRendererMixin",
     "client.HumanoidArmorLayerMixin",
+    "client.ItemFrameRendererMixin",
     "client.LightTextureMixin",
     "client.LiquidBlockRendererMixin",
     "client.LocalPlayerMixin",
@@ -93,8 +94,5 @@
   "injectors": {
     "defaultRequire": 0
   },
-  "minVersion": "0.8",
-  "_clientDisabledForRenderBringup": [
-    "client.ItemFrameRendererMixin"
-  ]
+  "minVersion": "0.8"
 }

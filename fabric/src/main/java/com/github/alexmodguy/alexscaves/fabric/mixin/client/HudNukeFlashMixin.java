@@ -26,6 +26,8 @@ public class HudNukeFlashMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
             at = @At("TAIL"))
     private void alexscaves$nukeFlash(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+        // AC's two fullscreen overlays, in 1.21.1's order: flash first, possession mask on top.
         ACHudHandler.drawNukeFlash(graphics, deltaTracker);
+        ACHudHandler.drawWatcherPossession(graphics, deltaTracker);
     }
 }

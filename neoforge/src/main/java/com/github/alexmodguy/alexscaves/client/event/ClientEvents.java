@@ -221,7 +221,9 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onNukeFlashOverlay(RenderGuiEvent.Post event) {
+        // AC's two fullscreen overlays, in 1.21.1's order: flash first, possession mask on top.
         ACHudHandler.drawNukeFlash(event.getGuiGraphics(), event.getPartialTick());
+        ACHudHandler.drawWatcherPossession(event.getGuiGraphics(), event.getPartialTick());
     }
 
     @SubscribeEvent

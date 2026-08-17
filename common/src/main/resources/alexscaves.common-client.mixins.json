@@ -23,6 +23,7 @@
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "HumanoidModelPoseArmMixin",
+    "ItemFrameRendererMixin",
     "LightTextureMixin",
     "LiquidBlockRendererMixin",
     "LivingEntityRenderStateMixin",

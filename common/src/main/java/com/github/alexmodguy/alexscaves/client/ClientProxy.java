@@ -906,33 +906,12 @@ public class ClientProxy extends CommonProxy {
      * {@code GuiGraphicsExtractor} (the HUD extract phase) or a {@code SubmitNodeCollector} (the level pass),
      * and this hook is handed nothing but a partial tick.
      *
-     * <p>The nuclear flash was rehomed rather than ported in place: {@code ACHudHandler#drawNukeFlash} paints it
-     * through the GUI pipeline, fed on NeoForge from {@code RenderGuiEvent.Post} and on Fabric from
-     * {@code HudNukeFlashMixin}. It reads {@link #getNukeFlashAmount} and the same
-     * {@code screenEffectScale} option this method used, so nothing is lost by leaving it out here.
+     * <p>BOTH overlays were rehomed rather than ported in place, into {@code ACHudHandler#drawNukeFlash} and
+     * {@code ACHudHandler#drawWatcherPossession}, fed on NeoForge from {@code RenderGuiEvent.Post} and on Fabric
+     * from {@code HudNukeFlashMixin}. They read {@link #getNukeFlashAmount} / {@link #getPossessionStrengthAmount}
+     * and the same {@code screenEffectScale} option this method used, so nothing is lost by leaving them out here.
+     * This method is now genuinely vestigial and could be deleted once its remaining callers are unpicked.
      *
-     * <p><b>NOTE(26.2-render): the Watcher possession overlay is the whole reason possession LOOKS broken, and
-     * the camera is not at fault.</b> Player report, 2026-08-16: "when I get attacked by a watcher it gives a
-     * third-person view that moves around wildly and my body stays still." Every link in the possession camera
-     * chain was audited against the 1.21.1 original and is faithfully ported and live — {@code handleEntityEvent(77)}
-     * → {@link #setRenderViewEntity} → {@code Minecraft.setCameraEntity} reparents the camera onto the Watcher and
-     * pins {@code FIRST_PERSON}; the frozen body is {@code WatcherEntity} deliberately zeroing the player's
-     * {@code zza/yya/xxa}; and your own model is not drawn while the camera is parented elsewhere, in 26.2 and
-     * 1.21.1 alike. Riding the Watcher's eyes as it flies at you IS the design.
-     *
-     * <p>What is missing is the MASK. In 1.21.1 this method blitted {@link #WATCHER_EFFECT} at
-     * {@code getPossessionStrengthAmount(partialTick) * screenEffectScale}, and possession strength is forced to
-     * 1.0F the instant possession begins and driven back to 1.0F as you mash keys to escape — so the overlay was
-     * FULLY OPAQUE at both ends and the camera swoop was never seen unmasked. The middle was covered by the
-     * {@code alexscaves:shaders/post/watcher} post effect, also unported (see the note in NeoForge
-     * {@code ClientEvents}; its chain JSON is still in the pre-26.2 format and {@code GameRenderer#loadEffect} is
-     * gone). Restore the overlay and the reported symptom disappears; restore the post effect for full parity.
-     *
-     * <p>The overlay wants the same treatment the nuke flash got: an {@code ACHudHandler#drawWatcherPossession}
-     * taking a {@code GuiGraphicsExtractor}, wired from the two hooks that already feed {@code drawNukeFlash}
-     * (NeoForge {@code RenderGuiEvent.Post}, Fabric {@code HudNukeFlashMixin}). Unlike the flash it is a texture
-     * blit, not a flat fill: the 13-arg {@code blit} overload with the 32x32 texture stretched over the whole
-     * gui-scaled area and {@code ARGB.white(alpha)} for the fade. Deferred to a polish pass at the user's request.
      */
     public void preScreenRender(float partialTick) {
     }
