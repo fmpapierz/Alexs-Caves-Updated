@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.SubterranodonModel;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
@@ -60,4 +62,11 @@ public class SubterranodonRenderer extends MobRenderer<SubterranodonEntity, Subt
         public float flight;
         public float flightRoll;
     }
+    // 26.2 moved culling to the renderer; SubterranodonEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(SubterranodonEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

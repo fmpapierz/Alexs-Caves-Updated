@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.RelicheirusModel;
 import com.github.alexmodguy.alexscaves.client.render.ACNestedEntityRenderer;
@@ -54,4 +56,11 @@ public class RelicheirusRenderer extends MobRenderer<RelicheirusEntity, Relichei
         public Identifier texture = TEXTURE;
         public @Nullable ACNestedEntityRenderer.Nested heldTrilocaris;
     }
+    // 26.2 moved culling to the renderer; RelicheirusEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(RelicheirusEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

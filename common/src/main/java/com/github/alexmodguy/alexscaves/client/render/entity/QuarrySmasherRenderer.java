@@ -1,5 +1,9 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import com.github.alexmodguy.alexscaves.server.entity.item.QuarrySmasherHeadEntity;
+
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.BoundroidModel;
 import com.github.alexmodguy.alexscaves.client.model.QuarrySmasherModel;
@@ -57,7 +61,12 @@ public class QuarrySmasherRenderer extends EntityRenderer<QuarrySmasherEntity, E
             return true;
         } else {
             for (PartEntity part : entity.getMultiParts()) {
-                if (camera.isVisible(part.getBoundingBox())) {
+                // getBoundingBoxForCulling, not getBoundingBox: QuarrySmasherHeadEntity inflates by (1, 1, 1) and
+                // that is what 1.21.1 culled against. The dangling head lost its reach when the port read the
+                // bare hitbox here.
+                AABB box = part instanceof QuarrySmasherHeadEntity headPart
+                        ? headPart.getBoundingBoxForCulling() : part.getBoundingBox();
+                if (camera.isVisible(box)) {
                     return true;
                 }
             }

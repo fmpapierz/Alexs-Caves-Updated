@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import com.github.alexmodguy.alexscaves.server.entity.living.TremorzillaPartEntity;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.TremorzillaBeamModel;
 import com.github.alexmodguy.alexscaves.client.model.TremorzillaModel;
@@ -276,7 +278,12 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             return true;
         } else {
             for (PartEntity part : entity.getMultiParts()) {
-                if (camera.isVisible(part.getBoundingBox())) {
+                // getBoundingBoxForCulling, not getBoundingBox: TremorzillaPartEntity inflates by (2, 0.5, 2) and
+                // that is what 1.21.1 culled the parts against. The port dropped the inflation on all five tail
+                // segments by reading the bare hitbox here.
+                AABB box = part instanceof TremorzillaPartEntity zillaPart
+                        ? zillaPart.getBoundingBoxForCulling() : part.getBoundingBox();
+                if (camera.isVisible(box)) {
                     return true;
                 }
             }
@@ -337,4 +344,15 @@ public class TremorzillaRenderer extends MobRenderer<TremorzillaEntity, Tremorzi
             }
         }
     }
+    /**
+     * Restores the branch the part walk never covered. In 1.21.1 the super.shouldRender that runs FIRST read
+     * the entity own inflated box and the part loop ran on top of it; 26.2 moved that first read onto the
+     * renderer and defaulted it to the bare hitbox, silently dropping the body box. This adds no second
+     * traversal -- it only changes what super.shouldRender tests, and it can only widen, never narrow.
+     */
+    @Override
+    protected AABB getBoundingBoxForCulling(TremorzillaEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

@@ -149,4 +149,11 @@ public class GumWormSegmentRenderer extends EntityRenderer<GumWormSegmentEntity,
         GumWormSegmentEntity entity = ACEntityRenderHelper.source(state, GumWormSegmentEntity.class);
         return entity != null ? getTextureLocation(entity) : TEXTURE_0;
     }
+    // 26.2 moved culling to the renderer; GumWormSegmentEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(GumWormSegmentEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

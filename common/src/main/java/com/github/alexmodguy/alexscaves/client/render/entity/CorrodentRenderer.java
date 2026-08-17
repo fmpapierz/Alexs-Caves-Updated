@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.CorrodentModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
@@ -151,4 +153,11 @@ public class CorrodentRenderer extends MobRenderer<CorrodentEntity, LivingEntity
                     this.getParentModel(), state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, alpha));
         }
     }
+    // 26.2 moved culling to the renderer; CorrodentEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(CorrodentEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

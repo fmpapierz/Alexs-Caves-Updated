@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.citadel.client.render.LightningBoltData;
 import com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender;
@@ -256,4 +258,11 @@ public class MagnetronRenderer extends MobRenderer<MagnetronEntity, MagnetronRen
                     model, state, lightCoords, -1);
         }
     }
+    // 26.2 moved culling to the renderer; MagnetronEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(MagnetronEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

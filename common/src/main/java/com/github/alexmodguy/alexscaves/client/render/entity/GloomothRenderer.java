@@ -1,5 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.render.entity;
 
+import net.minecraft.world.phys.AABB;
+
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.model.GloomothModel;
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
@@ -49,4 +51,11 @@ public class GloomothRenderer extends MobRenderer<GloomothEntity, LivingEntityRe
                     this.getParentModel(), state, lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, 0.33F));
         }
     }
+    // 26.2 moved culling to the renderer; GloomothEntity#getBoundingBoxForCulling stopped overriding
+    // anything on the port, so the model was culled against its bare hitbox. See TremorsaurusRenderer.
+    @Override
+    protected AABB getBoundingBoxForCulling(GloomothEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

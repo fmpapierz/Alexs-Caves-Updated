@@ -122,4 +122,15 @@ public class AtlatitanRenderer extends MobRenderer<AtlatitanEntity, AtlatitanRen
         /** ACMath.cullAnimationTick over ANIMATION_STOMP, 0..30; shifts the saddle back as the neck rears. */
         public float stompProgress;
     }
+    /**
+     * Restores the branch the part walk never covered. In 1.21.1 the super.shouldRender that runs FIRST read
+     * the entity own inflated box and the part loop ran on top of it; 26.2 moved that first read onto the
+     * renderer and defaulted it to the bare hitbox, silently dropping the body box. This adds no second
+     * traversal -- it only changes what super.shouldRender tests, and it can only widen, never narrow.
+     */
+    @Override
+    protected AABB getBoundingBoxForCulling(AtlatitanEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }

@@ -153,4 +153,15 @@ public class LuxtructosaurusRenderer extends MobRenderer<LuxtructosaurusEntity, 
                     lightCoords, ColorUtil.packColor(1.0F, 1.0F, 1.0F, enragedAlpha));
         }
     }
+    /**
+     * Restores the branch the part walk never covered. In 1.21.1 the super.shouldRender that runs FIRST read
+     * the entity own inflated box and the part loop ran on top of it; 26.2 moved that first read onto the
+     * renderer and defaulted it to the bare hitbox, silently dropping the body box. This adds no second
+     * traversal -- it only changes what super.shouldRender tests, and it can only widen, never narrow.
+     */
+    @Override
+    protected AABB getBoundingBoxForCulling(LuxtructosaurusEntity entity) {
+        return entity.getBoundingBoxForCulling();
+    }
+
 }
