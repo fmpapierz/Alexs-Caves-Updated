@@ -110,6 +110,7 @@ nothing, so it was pinned at 0.6 step height and leapt instead of closing to mel
 
 | Report | Reality |
 |---|---|
+| Abyssal chasm is full of water | **Correct — it is a flooded deep-ocean trench by design.** Its spawn lists are `water_ambient` (lanternfish, tripodfish, sea pig, gossamer worm), `water_creature` (squid, dolphin) and `underground_water_creature` (glow squid, **hullbreaker** — a boss that hunts boats and submarines), it ships `water_fog_color` / `water_color`, and its structures are `ocean_trench` and `abyssal_ruins`. Reported on both loaders, which was itself the hint it was not a parity bug |
 | Dinosaur alt skins always default | Applied with an **Amber Curiosity** (retro) or **Tectonic Shard** (tectonic); never random |
 | Deep One Knight noon texture | `isNoon()` is a **name** check — name it "noon" or "stinkyfish" |
 | Caramel cube textures look the same | Three near-identical caramel skins; selection is correct |
