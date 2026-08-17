@@ -3,6 +3,7 @@ package com.github.alexmodguy.alexscaves.server.item;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.Consumables;
@@ -92,6 +93,15 @@ public class ACFoods {
     public static final FoodProperties ROCK_CANDY = (new FoodProperties.Builder()).nutrition(2).saturationModifier(0.1F).build();
     public static final Consumable ROCK_CANDY_CONSUMABLE = sugarRush(0.01F);
     public static final FoodProperties JELLY_BEAN = (new FoodProperties.Builder()).nutrition(1).saturationModifier(0.05F).build();
+    // Jelly beans and biome treats spawn their OWN coloured JELLY_BEAN_EAT crumbs from onUseTick, so vanilla's
+    // uncoloured ones have to be OFF or you get both -- which is exactly the "half the crumbs are white" report.
+    // In 1.21.1 that came free: both items used UseAnim.DRINK and LivingEntity only spawned item particles for
+    // EAT. In 26.2 the switch moved onto the consumable component's hasConsumeParticles, which defaultDrink()
+    // clears -- and note that overriding Item#getUseAnimation does NOT do it (BiomeTreatItem still overrides it
+    // to DRINK and still emitted white crumbs; that override only changes the held pose). sound(GENERIC_EAT)
+    // restores the getDrinkingSound override both classes had in 1.21.1, and consumeSeconds 0.8F matches the 16
+    // ticks getUseDuration returns, so the eat sound keeps its cadence.
+    public static final Consumable JELLY_BEAN_CONSUMABLE = Consumables.defaultDrink().consumeSeconds(0.8F).sound(SoundEvents.GENERIC_EAT).build();
     public static final FoodProperties GINGERBREAD = (new FoodProperties.Builder()).nutrition(4).saturationModifier(0.1F).build();
     public static final Consumable GINGERBREAD_CONSUMABLE = sugarRush(0.01F);
     public static final FoodProperties GINGERBREAD_HALF = (new FoodProperties.Builder()).nutrition(2).saturationModifier(0.1F).build();
@@ -117,6 +127,8 @@ public class ACFoods {
     public static final FoodProperties ALEX_MEAL = (new FoodProperties.Builder()).nutrition(40).saturationModifier(5.0F).build();
     public static final Consumable ALEX_MEAL_CONSUMABLE = Consumables.defaultFood().onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.NAUSEA, 200), 1.0F)).onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.BAD_OMEN, 48000), 1.0F)).build();
     public static final FoodProperties BIOME_TREAT = (new FoodProperties.Builder()).nutrition(20).saturationModifier(0.1F).build();
+    /** See {@link #JELLY_BEAN_CONSUMABLE} — the biome treat emits the same coloured crumb and needs the same gate. */
+    public static final Consumable BIOME_TREAT_CONSUMABLE = Consumables.defaultDrink().sound(SoundEvents.GENERIC_EAT).build();
     public static final FoodProperties BIOME_TREAT_DONE = (new FoodProperties.Builder()).nutrition(1).saturationModifier(0.1F).build();
 
     private static Consumable sugarRush(float probability) {

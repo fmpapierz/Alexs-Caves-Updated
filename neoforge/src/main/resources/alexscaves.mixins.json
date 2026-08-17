@@ -20,7 +20,7 @@
     "EntityMixin",
     "FallingBlockEntityMixin",
     "FlowingFluidMixin",
-    "FoodDataMixin",
+    "FoodPropertiesPrimordialArmorMixin",
     "FrogMixin",
     "GeodeFeatureMixin",
     "IllagerMixin",

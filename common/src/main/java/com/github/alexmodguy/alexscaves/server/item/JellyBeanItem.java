@@ -6,6 +6,7 @@ import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
@@ -29,7 +30,27 @@ import java.util.List;
 public class JellyBeanItem extends PotionItem {
 
     public JellyBeanItem(Item.Properties properties) {
-        super(properties.food(ACFoods.JELLY_BEAN).stacksTo(16));
+        super(properties.food(ACFoods.JELLY_BEAN, ACFoods.JELLY_BEAN_CONSUMABLE).stacksTo(16));
+    }
+
+    /**
+     * Keeps the name "Jelly Bean" instead of letting {@link PotionItem} name it per potion.
+     *
+     * <p>1.21.1 AC overrode {@code getDescriptionId(ItemStack)} to defeat exactly this, so the item always read
+     * "Jelly Bean" and the flavour went on the {@code .desc} tooltip line. 26.2 deleted
+     * {@code Item.getDescriptionId(ItemStack)} and moved the hook to {@code getName(ItemStack)}, which PotionItem
+     * builds as {@code item.alexscaves.jelly_bean.effect.<potion>} — a key AC has never shipped in any language,
+     * so every potion-carrying bean (i.e. every one in the creative tab) showed a raw translation key.</p>
+     *
+     * <p>Fixing this with lang entries would be wrong twice over: the creative tab iterates every registered
+     * non-instant potion, so it would need ~24 keys plus one for every potion any other mod adds, and it would
+     * contradict the design. This is {@code Item#getName}'s own body reproduced verbatim, because
+     * {@code super.getName} is PotionItem's and Java cannot reach the grandparent. Reading the component map
+     * rather than hardcoding the translatable keeps any {@code ITEM_NAME} override working.</p>
+     */
+    @Override
+    public Component getName(ItemStack itemStack) {
+        return itemStack.getComponents().getOrDefault(DataComponents.ITEM_NAME, CommonComponents.EMPTY);
     }
 
     public static int getBeanColor(ItemStack stack) {
