@@ -70,6 +70,7 @@
     "client.ClientLevelMixin",
     "client.ClientPacketListenerMixin",
     "client.MinecartSoundInstanceMixin",
+    "client.MinecartBehaviorAccessor",
     "client.OldMinecartBehaviorMixin",
     "client.OptionsMixin",
     "client.RidingMinecartSoundInstanceMixin",

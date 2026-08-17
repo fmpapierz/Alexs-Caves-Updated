@@ -5,9 +5,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.MinecartAccessor;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.minecart.OldMinecartBehavior;
 import net.minecraft.world.phys.Vec3;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,11 +29,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(OldMinecartBehavior.class)
 public abstract class OldMinecartBehaviorMixin {
 
-    /** Inherited from {@code MinecartBehavior}. */
-    @Shadow
-    @Final
-    protected AbstractMinecart minecart;
-
     @Inject(method = "getPos(DDD)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
     private void ac_getPos(double x, double y, double z, CallbackInfoReturnable<Vec3> cir) {
         alexscaves$applyMagLevHover(cir);
@@ -49,7 +42,10 @@ public abstract class OldMinecartBehaviorMixin {
     /** Blends the rail-snapped Y back toward the cart's real Y by how far it has risen onto the rail. */
     @Unique
     private void alexscaves$applyMagLevHover(CallbackInfoReturnable<Vec3> cir) {
-        if (!(this.minecart instanceof MinecartAccessor accessor)) {
+        // Via the accessor, NOT a @Shadow: `minecart` is declared on MinecartBehavior, and a @Shadow of an
+        // inherited field does not resolve against the subclass target -- that crashed the client at boot.
+        AbstractMinecart cart = ((MinecartBehaviorAccessor) this).ac_getMinecart();
+        if (!(cart instanceof MinecartAccessor accessor)) {
             return;
         }
         float partialTicks = AlexsCaves.PROXY.getPartialTicks();
@@ -60,10 +56,10 @@ public abstract class OldMinecartBehaviorMixin {
         if (magLevAmount <= 0.0D) {
             return;
         }
-        double yClientSide = this.minecart.yOld + (this.minecart.getY() - this.minecart.yOld) * partialTicks;
+        double yClientSide = cart.yOld + (cart.getY() - cart.yOld) * partialTicks;
         Vec3 prev = cir.getReturnValue();
         cir.setReturnValue(prev == null
-                ? this.minecart.getPosition(partialTicks)
+                ? cart.getPosition(partialTicks)
                 : new Vec3(prev.x, prev.y + (yClientSide - prev.y) * magLevAmount, prev.z));
     }
 }
