@@ -209,8 +209,13 @@ public class ClientEvents {
 
     @SubscribeEvent
     public void onPreRenderGuiOverlay(RenderGuiLayerEvent.Pre event) {
+        // CONTEXTUAL_INFO_BAR_BACKGROUND as well as the bar: 1.21.1 cancelled EXPERIENCE_BAR outright, but 26.2
+        // split that into a bar and a separate background frame. Cancelling only the bar left an empty XP frame
+        // floating on an otherwise-blank screen for the whole possession -- reported in game as "all gui
+        // disappears except the experience bar".
         if (ACHudHandler.hideWhilePossessing() && (event.getName().equals(VanillaGuiLayers.CROSSHAIR)
                 || event.getName().equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR)
+                || event.getName().equals(VanillaGuiLayers.CONTEXTUAL_INFO_BAR_BACKGROUND)
                 || event.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME))) {
             event.setCanceled(true);
         }
