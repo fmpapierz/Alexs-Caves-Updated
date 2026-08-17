@@ -4,12 +4,23 @@
   "package": "com.github.alexmodguy.alexscaves.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "CoralFeatureMixin",
     "EntityPartIdMixin",
     "FoodPropertiesPrimordialArmorMixin",
+    "GeodeFeatureMixin",
+    "JigsawStructureMixin",
+    "KelpFeatureMixin",
+    "LakeFeatureMixin",
     "LivingEntityCitadelDataMixin",
     "LivingEntityPartIdMixin",
     "LocateCommandMixin",
-    "NoiseGeneratorSettingsMixin"
+    "MultifaceGrowthFeatureMixin",
+    "NoiseGeneratorSettingsMixin",
+    "OceanMonumentStructureMixin",
+    "OreFeatureMixin",
+    "SeagrassFeatureMixin",
+    "ShipwreckStructureMixin",
+    "SwampHutPieceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
