@@ -5,11 +5,13 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.CaveInfoItem;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -48,6 +50,15 @@ public class SpelunkeryTableRecipeCategory implements IRecipeCategory<Spelunkery
     @Override
     public IDrawable getIcon() {
         return icon;
+    }
+
+    // Same fix as NuclearFurnaceRecipeCategory#draw, and for the same reason: JEI 27 removed
+    // IRecipeCategory#getBackground, so JEI no longer draws our panel and the category was rendering as
+    // three floating slots on a bare background. guiGraphics is already translated to the recipe's origin.
+    @Override
+    public void draw(SpelunkeryTableRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics,
+                     double mouseX, double mouseY) {
+        background.draw(guiGraphics);
     }
 
     @Override

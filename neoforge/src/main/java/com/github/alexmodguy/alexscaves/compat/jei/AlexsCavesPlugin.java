@@ -8,29 +8,42 @@ import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
-import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.api.registration.*;
-import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
-import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
 @JeiPlugin
 public class AlexsCavesPlugin implements IModPlugin {
     public static final Identifier MOD = Identifier.fromNamespaceAndPath(AlexsCaves.MODID, AlexsCaves.MODID);
     public static final RecipeType<SpelunkeryTableRecipe> SPELUNKERY_TABLE_RECIPE_TYPE = RecipeType.create(AlexsCaves.MODID, "spelunkery_table", SpelunkeryTableRecipe.class);
-    public static final RecipeType<AbstractCookingRecipe> NUCLEAR_FURNACE_RECIPE_TYPE = RecipeType.create(AlexsCaves.MODID, "nuclear_furnace", AbstractCookingRecipe.class);
+
+    // 26.2: the client only ever sees RecipeHolders, so the JEI type is an IRecipeHolderType.
+    // Keep our OWN uid here: IRecipeHolderType.create(vanillaRecipeType) derives the uid from
+    // BuiltInRegistries.RECIPE_TYPE, which is "minecraft:blasting" in the default config - that would collide
+    // with JEI's own blasting category.
+    public static final IRecipeHolderType<AbstractCookingRecipe> NUCLEAR_FURNACE_RECIPE_TYPE =
+            IRecipeHolderType.create(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "nuclear_furnace"));
+
+    private static final ResourceKey<Recipe<?>> ALEX_MEAL_RECIPE = ResourceKey.create(Registries.RECIPE,
+            Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alex_meal"));
+
+    public AlexsCavesPlugin() {
+        // Start listening for the network-synced RecipeMap. JEI constructs plugins during mod loading, so this
+        // is registered well before the first RecipesReceivedEvent.
+        ACClientSyncedRecipes.register();
+    }
 
     @Override
     public Identifier getPluginUid() {
@@ -48,20 +61,24 @@ public class AlexsCavesPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(SPELUNKERY_TABLE_RECIPE_TYPE, ACRecipeMaker.createSpelunkeryTableRecipes());
-        registration.addRecipes(RecipeTypes.CRAFTING, ACRecipeMaker.createCaveMapRecipes());
-        // TODO(jei): 26.2 removed client-side RecipeManager#getAllRecipesFor; the client recipe model is now
-        // display-based (ClientRecipeBook / RecipeAccess marker). Re-wire nuclear furnace recipe gathering once
-        // the 26.2 client recipe-lookup path is established.
-        if(Minecraft.getInstance().level != null){
-            List<AbstractCookingRecipe> abstractCookingRecipeList = new ArrayList<>();
-            registration.addRecipes(NUCLEAR_FURNACE_RECIPE_TYPE, abstractCookingRecipeList);
-        }
+        registration.addRecipes(RecipeTypes.CRAFTING, ACRecipeMaker.createCaveMapRecipes(registration.getVanillaRecipeFactory()));
+        // 26.2: RecipeManager#getAllRecipesFor is server-side only. The client's recipes come from the RecipeMap
+        // NeoForge posts on RecipesReceivedEvent - the same source JEI's own vanilla plugin reads.
+        List<RecipeHolder<AbstractCookingRecipe>> nuclearFurnaceRecipes =
+                ACClientSyncedRecipes.cookingRecipes(NuclearFurnaceBlockEntity.getRecipeType());
+        registration.addRecipes(NUCLEAR_FURNACE_RECIPE_TYPE, nuclearFurnaceRecipes);
     }
 
     @Override
     public void registerRuntime(IRuntimeRegistration registration) {
-        // TODO(jei): 26.2 removed client-side RecipeManager#byKey/hideRecipes by RecipeHolder.
-        // Hiding the "alex_meal" crafting recipe needs the new 26.2 client recipe-lookup path; stubbed for compile.
+        // 26.2: RecipeManager#byKey is server-side only; RecipeMap#byKey is the client-side equivalent.
+        // This is the same RecipeHolder instance JEI registered, so hideRecipes matches it.
+        RecipeHolder<?> holder = ACClientSyncedRecipes.byKey(ALEX_MEAL_RECIPE);
+        if (holder != null && holder.value() instanceof CraftingRecipe) {
+            @SuppressWarnings("unchecked")
+            RecipeHolder<CraftingRecipe> craftingHolder = (RecipeHolder<CraftingRecipe>) holder;
+            registration.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, List.of(craftingHolder));
+        }
     }
 
     @Override

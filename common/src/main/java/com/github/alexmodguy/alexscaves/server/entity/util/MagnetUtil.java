@@ -68,11 +68,11 @@ public class MagnetUtil {
         // Client receives magneticDelta via attachment sync
         Vec3 vec3 = getEntityMagneticDelta(entity);
         Direction dir = getEntityMagneticDirection(entity);
-        // The THIRD unguarded cast to this duck, and the one the earlier crash sweep missed because it binds to a
-        // local rather than appearing inline. MagneticEntityAccessor is implemented only by a :neoforge mixin, so
-        // on Fabric this is a ClassCastException the moment tickMagnetism runs for anything. It cannot fire there
-        // today only because nothing on Fabric calls tickMagnetism at all -- which is itself the bug, and fixing
-        // that would arm this. Guarded first so the real fix cannot detonate it.
+        // This was the THIRD unguarded cast to the duck, and the one the earlier crash sweep missed because it
+        // binds to a local rather than appearing inline. Back then MagneticEntityAccessor was implemented only by
+        // a :neoforge mixin, so on Fabric this was a ClassCastException waiting for tickMagnetism to gain a caller.
+        // The duck is now implemented in :common by EntityMagnetismMixin, so it always holds -- but keep the guard
+        // rather than restoring the cast, the same way getEyePositionForAttachment/turnEntityOnMagnet do.
         //
         // An early return rather than a null-check, because the rest of this method is entirely about reading and
         // writing that per-entity magnetic state: with no duck there is nothing to read, nothing to write, and
@@ -138,6 +138,9 @@ public class MagnetUtil {
             entity.refreshDimensions();
             entity.setPose(Pose.STANDING);
         }
+        // one packet per entity per tick, instead of one per setter call per magnet POI. FallingBlockEntity only
+        // ever reaches a flush through here: its tick() does not call super, so Entity#tick's TAIL never runs for it.
+        magneticAccessor.flushMagneticSync();
     }
 
     public static boolean isEntityOnMovingMetal(Entity entity) {
@@ -317,8 +320,9 @@ public class MagnetUtil {
     }
 
     public static Vec3 getEyePositionForAttachment(Entity entity, Direction face, float partialTicks) {
-        // instanceof, not a cast: MagneticEntityAccessor is implemented by a :neoforge-only mixin, so on Fabric
-        // this is a ClassCastException. Progress 0 means "not attached", which is the honest answer there.
+        // instanceof, not a cast: the duck used to be implemented by a :neoforge-only mixin, so on Fabric this was
+        // a ClassCastException. It is :common (EntityMagnetismMixin) now, but keep the guard -- progress 0 means
+        // "not attached", which stays the honest answer for anything the mixin somehow does not cover.
         float progress = entity instanceof MagneticEntityAccessor magnetic ? magnetic.getAttachmentProgress(partialTicks) : 0.0F;
         double eyeHeight = entity.getEyeHeight(Pose.STANDING);
         double d0 = Mth.lerp((double) partialTicks, entity.xo, entity.getX());
@@ -350,7 +354,9 @@ public class MagnetUtil {
     }
 
     public static void turnEntityOnMagnet(Entity entity, double xBy, double yBy, Direction magneticAttachmentFace) {
-        // See getEyePositionForAttachment: :neoforge-only duck, so guard rather than cast.
+        // See getEyePositionForAttachment: guard rather than cast. Note the argument order -- vanilla
+        // Entity.turn(xo, yo) makes its PITCH delta from the second argument and its YAW delta from the first, so
+        // the caller (EntityMagnetismMixin.ac_turn) hands us (pitch, yaw) as (xBy, yBy).
         float progress = entity instanceof MagneticEntityAccessor magnetic
                 ? magnetic.getAttachmentProgress(AlexsCaves.PROXY.getPartialTicks()) : 0.0F;
         float f = (float) xBy * 0.15F;

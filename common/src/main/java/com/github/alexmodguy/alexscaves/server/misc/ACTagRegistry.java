@@ -63,6 +63,13 @@ public class ACTagRegistry {
     public static final TagKey<Item> RESTRICTED_FROM_SACK_OF_SATING = registerItemTag("restricted_from_sack_of_sating");
     public static final TagKey<Item> EXPLODES_SACK_OF_SATING = registerItemTag("explodes_sack_of_sating");
     public static final TagKey<Item> RESTRICTED_BIOME_LOCATORS = registerItemTag("restricted_biome_locators");
+    // AC's four custom item-name colours. NeoForge gets them off the extended Rarity enum; Fabric has no enum
+    // extension, so its three name-styling mixins resolve the style from these tags instead. Tag-driven so the
+    // ~15 .rarity(getRarityX()) call sites need no edits and packs can move an item between colours.
+    public static final TagKey<Item> DEMONIC_RARITY = registerItemTag("demonic_rarity");
+    public static final TagKey<Item> NUCLEAR_RARITY = registerItemTag("nuclear_rarity");
+    public static final TagKey<Item> SWEET_RARITY = registerItemTag("sweet_rarity");
+    public static final TagKey<Item> RAINBOW_RARITY = registerItemTag("rainbow_rarity");
     public static final TagKey<EntityType<?>> MAGNETIC_ENTITIES = registerEntityTag("ferromagnetic_entities");
     public static final TagKey<EntityType<?>> NOTOR_IGNORES = registerEntityTag("notor_ignores");
     public static final TagKey<EntityType<?>> DINOSAURS = registerEntityTag("dinosaurs");

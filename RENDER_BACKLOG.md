@@ -31,40 +31,56 @@ Ordered by how much a player would notice:
 2. **Underground-cabin icon on a vanilla filled map** — needs a `map_decoration_type` JSON and an atlas sprite.
 3. **Spinning peppermint's purple-witch aura** — `ItemStackRenderState#submit` offers no hook to redraw an item
    with one of our render types.
-4. **The Watcher possession overlay — DEFERRED POLISH, and the highest-value item left.** Reported in game as
-   "a third-person view that moves around wildly while my body stays still". **The camera is not broken.** The
-   whole possession chain was audited against the 1.21.1 original and is faithfully ported: entity event 77 →
-   `ClientProxy.setRenderViewEntity` → `Minecraft.setCameraEntity` reparents the camera onto the Watcher and pins
-   first person, the frozen body is `WatcherEntity` deliberately zeroing the player's movement inputs, and your own
-   model is not drawn while the camera is parented elsewhere — the same rule in both versions. Riding the Watcher's
-   eyes is the design.
-   What is missing is the pair of **masks** that covered it: (a) the `WATCHER_EFFECT` fullscreen blit that
-   `ClientProxy.preScreenRender` used to draw, which was **fully opaque at both ends of the possession** because
-   possession strength is forced to 1.0 at the start and driven back to 1.0 as you mash to escape — so the swoop
-   was never visible unmasked; and (b) the `alexscaves:shaders/post/watcher` post effect covering the middle,
-   whose chain JSON is still pre-26.2 and whose `GameRenderer#loadEffect` is gone.
-   **The overlay alone removes the reported symptom** and is a contained job: an `ACHudHandler.drawWatcherPossession`
-   mirroring `drawNukeFlash`, wired from the two hooks that already feed it (NeoForge `RenderGuiEvent.Post`, Fabric
-   `HudNukeFlashMixin`). Full detail and the exact patch are in the `NOTE(26.2-render)` on
-   `ClientProxy.preScreenRender`.
-5. **AC's four custom rarity name colours on FABRIC.** Fixed on NeoForge (its `Rarity` still takes a
-   `UnaryOperator<Style>`, so sweet is its real `0xFF8ACD` pink and rainbow animates again). Vanilla's `Rarity`
-   carries only a `ChatFormatting` with no arbitrary-RGB slot, and Fabric has no enum extension, so
-   `ACItemRegistry.safeRarity` collapses all four to `EPIC` there. Giving Fabric the real colours means mirroring
-   NeoForge's patch with mixins at the three places vanilla tints an item name — `ItemStack#getStyledHoverName`,
-   `ItemStack#getDisplayName`, `Hud#extractSelectedItemName` — reading `ACRarityStyles` and selecting by item tag
-   (`demonic_rarity` / `nuclear_rarity` / `sweet_rarity` / `rainbow_rarity`), which keeps the ~15
-   `.rarity(getRarityX())` call sites untouched and makes it datapack-overridable. Animation works on both
-   loaders: the style operator is re-applied per frame.
-6. **Item magnetisation is rough** — reported in game as "sometimes ingots attract, works best with one, worse
-   with several; also attracts the player when holding an ingot". The magnet block drives attraction from its own
-   tick in `:common`, which is why it works at all on Fabric, but `ItemEntityMixin` (the per-item-entity half) is
-   `:neoforge`-only. Parked for a polish pass with the Watcher overlay at the user's request.
+4. ~~**The Watcher possession overlay.**~~ Done, in two halves. The `WATCHER_EFFECT` fullscreen red blit landed
+   last session as `ACHudHandler.drawWatcherPossession`. The other half — the **"bubble"**, i.e. the
+   `alexscaves:watcher_perspective` post chain — landed this session: the chain is now at
+   `assets/alexscaves/post_effect/watcher_perspective.json` in 26.2 format (two `minecraft:post/box_blur` passes
+   standing in for the two `citadel:blur` ones, AC's own `alexscaves:post/watcher_blur` compositing them, and a
+   `minecraft:post/blit` carrying the original `ColorModulate [1.0, 0.6, 0.4, 1.0]`), and it is driven from
+   `:common` by `ACWatcherPostEffect`, ticked by `ACClientTickHandler` on both loaders.
+   Facts worth keeping: **`minecraft:post/box_blur` and `minecraft:post/blit` ARE usable from a mod's chain JSON**
+   — the memory note that box_blur is unusable applies only to driving a blur by hand from Java (`ACPostTarget`),
+   because from a chain JSON `PostChain` fills the `BlurConfig`/`BlitConfig`/`SamplerInfo` UBOs itself. A
+   mod-declared UBO also works (vanilla's own `spiderclip.fsh` does it), but its value is baked once from the JSON
+   in the `PostPass` constructor and can never be updated from Java. Target names must be legal `Identifier` paths,
+   so the old chain's `largeBlur` would not have parsed. `GameRenderer#setPostEffect` is private in vanilla and
+   public in the patched jar, so it is reached with two `@Accessor`s on the private `postEffectId`/`effectActive`
+   fields instead of an `@Invoker` — same on both loaders.
+5. ~~**AC's four custom rarity name colours on FABRIC.**~~ Done. Fabric restyles the name at the three places
+   vanilla tints one — `ItemStack#getStyledHoverName` and `ItemStack#getDisplayName` (`ItemStackRarityNameMixin`)
+   and `Hud#extractSelectedItemName` (`client.HudSelectedItemNameMixin`) — selecting the `ACRarityStyles` operator
+   by item tag (`alexscaves:demonic_rarity` / `nuclear_rarity` / `sweet_rarity` / `rainbow_rarity`), so the ~15
+   `.rarity(getRarityX())` call sites stayed untouched and the mapping is datapack-overridable. The mixins are
+   **Fabric-only on purpose**: NeoForge's extended `Rarity` is already the source of truth there, and a second
+   tag-driven one would let a pack recolour a name on one loader but not the other. Rainbow animates on both.
+   Known divergence, recorded on `ACRarityStyles.byTag`: on Fabric the tag outranks an explicitly overridden
+   `minecraft:rarity` component, where on NeoForge the component wins.
+6. ~~**Item magnetisation is rough.**~~ Done. The diagnosis was that **Fabric had no magnetic entity layer at
+   all** — `MagnetUtil.tickMagnetism` had no caller and nothing implemented `MagneticEntityAccessor`, so every
+   read was `Vec3.ZERO` and the only live force was `MagnetBlockEntity.pushEntity`, a flat unaccumulated
+   `0.2`/tick impulse inside a one-block beam. That is why ingots only "sometimes" attracted and why several
+   behaved worse than one: without the per-entity accumulator (blend ×0.9, decay to 8%) every source summed
+   linearly. The magnetic half of the `:neoforge` `EntityMixin` is now the `:common` `EntityMagnetismMixin` on
+   `Entity#tick`, and `ItemEntityMixin` was **deleted** — `ItemEntity.tick()` calls `super.tick()` in both jars,
+   so keeping it applied magnetism twice a tick on NeoForge. Being pulled while *holding* an iron ingot is
+   upstream behaviour, not a bug. **Still divergent:** the eye-height half of the walk-on-magnets feature is a
+   NeoForge-only `EntityEvent.Size` handler (`CommonEvents.resizeEntity`) with no `:common` equivalent, so a
+   magnet-attached entity's eye height is wrong on Fabric — see the leftovers list below.
 7. **Magnet head rotation from a render event**, the GUI z-level notes, `BlockColorFinder`'s averaging
    approximation, and the book widgets' lost `Lighting.setupForFlatItems`.
 8. **`ItemFrameRendererMixin`** — the one remaining parked mixin (cave map in an item frame).
+9. **The magnet eye-height hook is still NeoForge-only** (new, found while porting item 6). `CommonEvents.resizeEntity`
+   is an `EntityEvent.Size` handler, and that event exists only because NeoForge *patches* `Entity#refreshDimensions`
+   to fire it — vanilla's has no hook, so `:common`/Fabric never gets it. Consequence: on Fabric a ceiling-attached
+   entity's interpolated eye position and every `getEyeY()` reader keep the standing value.
+   `EntityMagnetismMixin.ac_getEyePositionLerp` deliberately does not cancel for `Direction.UP` *because* it assumes
+   that hook exists. Fix is a `:common` `@Inject` at the TAIL of `refreshDimensions()V` with a `@Shadow` on the
+   private `eyeHeight` field, then delete the NeoForge handler so both loaders run one path.
+10. **`WatcherPossessionAccessor` is implemented only by the `:neoforge` `LivingEntityMixin`**, so
+    `FabricCommonEvents.java:201`'s `instanceof` is always false and the possession damage-immunity silently does
+    nothing on Fabric. Same shape of fix as item 9.
 
-## ⭐ FOUR PATCHES ALREADY AUTHORED AND VERIFIED — apply these first next session
+## ⭐ THE FOUR AUTHORED PATCHES ARE ALL APPLIED — this section is history, not a to-do
 
 All four were researched against the vanilla AND NeoForge-patched sources, came back `feasible: yes` at high
 confidence, and are saved in full. **Read them before re-investigating anything below.**

@@ -174,12 +174,18 @@ public class ClientEvents {
     //     RaygunRenderHelper#renderRay is itself still a stub, and with a single submit point the pass
     //     ordering that used to come from the two render stages has to come from the render types instead —
     //     a decision for whoever finishes that helper.
-    //   * The submarine / watcher / sugar-rush full-screen post effects are blocked twice over. Their chains
-    //     are still at assets/alexscaves/shaders/post/*.json in the pre-26.2 format (only hologram, irradiated
-    //     and purple_witch were migrated to assets/alexscaves/post_effect/), and GameRenderer#loadEffect is
-    //     gone: 26.2 selects a chain through the private GameRenderer#setPostEffect(Identifier), which needs
-    //     an invoker added to :common's GameRendererAccessor. Reading the current one (currentPostEffect())
-    //     and clearing it (clearPostEffect()/checkEntityPostEffect(null)) are both still public.
+    //   * The watcher full-screen post effect is DONE and no longer lives here at all. Its chain is migrated
+    //     to assets/alexscaves/post_effect/watcher_perspective.json (26.2 format, two minecraft:post/box_blur
+    //     passes standing in for the two citadel:blur ones) and it is driven from :common by
+    //     ACWatcherPostEffect, ticked by ACClientTickHandler on both loaders. GameRenderer#loadEffect is
+    //     indeed gone, but nothing is blocked: 26.2 selects a chain by writing GameRenderer's postEffectId /
+    //     effectActive, which :common reaches through the already-registered GameRendererAccessor, and the
+    //     chain JSON itself needs no registration -- ShaderManager discovers post_effect/*.json from the
+    //     resource pack. THREE files are still left at assets/alexscaves/shaders/post/*.json in the pre-26.2
+    //     format, and they are not all the same kind of leftover: submarine_light.json and sugar_rush.json are
+    //     genuinely UNPORTED chains (watcher_perspective is the worked example to copy for both), while
+    //     sepia.json is DEAD rather than unported -- the book GUI's sepia pass became a render type,
+    //     ACRenderTypes.getBookWidget(texture, sepia), so nothing will ever load that chain again.
 
     @SubscribeEvent
     public void computeCameraAngles(ViewportEvent.ComputeCameraAngles event) {

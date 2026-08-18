@@ -25,6 +25,14 @@ public interface MagneticEntityAccessor {
 
     void setMagneticAttachmentFace(Direction dir);
 
+    /**
+     * Sends this entity's magnetic state to tracking clients if any setter changed it since the last
+     * flush; no-op on the client. Called once at the end of {@code Entity#tick} and once at the end of
+     * {@link MagnetUtil#tickMagnetism} (which is the only path FallingBlockEntity gets, since its tick
+     * does not call super).
+     */
+    void flushMagneticSync();
+
     void postMagnetJump();
 
     boolean canChangeDirection();

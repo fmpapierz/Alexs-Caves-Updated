@@ -91,6 +91,7 @@ public class AlexsCavesNeoForge {
         NeoForge.EVENT_BUS.register(new CommonEvents());
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(com.github.alexmodguy.alexscaves.neoforge.brewing.NeoForgeBrewing::registerBrewingRecipes);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.OnDatapackSyncEvent.class, AlexsCavesNeoForge::onDatapackSync);
         ACEntityDataRegistry.init(); // populates the entity-data-serializer DeferredRegister via the platform service
         com.github.alexmodguy.alexscaves.neoforge.entity.NeoForgeEntityDataSerializerService.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);
@@ -114,6 +115,37 @@ public class AlexsCavesNeoForge {
         this.modEventBus = modEventBus;
         AlexsCaves.PROXY.commonInit(modEventBus);
         ACBiomeRegistry.init();
+    }
+
+    /**
+     * 26.2 no longer ships recipes to the client unless a mod asks for them (see
+     * net.neoforged.neoforge.client.event.RecipesReceivedEvent). JEI requests the seven vanilla types itself, but
+     * not alexscaves:nuclear_furnace - so with nuclearFurnaceCustomType on, the client would receive nothing and
+     * the JEI category would stay empty.
+     *
+     * <p>Unconditional, not gated on the type being the custom one. Two reasons, both real:
+     * <ul>
+     *   <li>A dedicated server does not necessarily have JEI installed. Nobody else then requests BLASTING or
+     *       SMELTING, so a JEI client joining it would see an empty Nuclear Blasting category in the DEFAULT
+     *       config - the very bug this whole change is fixing.</li>
+     *   <li>Gated, this handler never fires in the shipped config (nuclear_furnace_custom_type defaults to
+     *       false), so nothing would exercise it short of editing the toml.</li>
+     * </ul>
+     * Re-requesting a type JEI already asked for is free: OnDatapackSyncEvent backs the set with a
+     * ReferenceOpenHashSet, so the duplicate collapses.
+     *
+     * <p>KNOWN LIMIT, and it is inherent rather than introduced here: which type this sends is the SERVER's
+     * nuclearFurnaceCustomType, while which type AlexsCavesPlugin looks up is the CLIENT's. That key lives in
+     * ModConfig.Type.COMMON, which NeoForge does not sync. On a multiplayer server whose alexscaves-general.toml
+     * disagrees with the joining client's, the category shows the wrong contents or none. Single-player and any
+     * server with matching config are unaffected.
+     */
+    private static void onDatapackSync(final net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        // Declared as RecipeType<?> on purpose: it lets the RecipeType<?>... varargs array be created without an
+        // unchecked-generic-array warning.
+        net.minecraft.world.item.crafting.RecipeType<?> type =
+                com.github.alexmodguy.alexscaves.server.block.blockentity.NuclearFurnaceBlockEntity.getRecipeType();
+        event.sendRecipes(type);
     }
 
     private void loadConfig(final ModConfigEvent.Loading event) {

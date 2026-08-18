@@ -5,6 +5,7 @@
   "target": "@env(DEFAULT)",
   "refmap": "alexscaves.refmap.json",
   "mixins": [
+    "EntityMagnetismMixin",
     "EntityPartIdMixin",
     "LivingEntityCitadelDataMixin",
     "LivingEntityPartIdMixin",
@@ -24,7 +25,6 @@
     "FrogMixin",
     "GeodeFeatureMixin",
     "IllagerMixin",
-    "ItemEntityMixin",
     "JigsawStructureMixin",
     "KelpFeatureMixin",
     "LakeFeatureMixin",

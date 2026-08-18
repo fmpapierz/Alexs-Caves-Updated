@@ -69,12 +69,16 @@ public class UpdateMagneticDataMessage implements CustomPacketPayload {
         Player player = AlexsCaves.PROXY.getClientSidePlayer();
         if (player != null) {
             Entity entity = player.level().getEntity(message.entityId);
-            if (entity != null) {
-                MagneticEntityData data = com.github.alexmodguy.alexscaves.platform.Services.MAGNETIC_DATA.get(entity);
-                data.setDeltaX(message.deltaX);
-                data.setDeltaY(message.deltaY);
-                data.setDeltaZ(message.deltaZ);
-                data.setAttachmentDirection(message.attachmentDirection);
+            // Write through the duck (:common EntityMagnetismMixin), not Services.MAGNETIC_DATA: the magnetic
+            // state now lives in mixin fields on the entity itself, which is where every reader looks. On Fabric
+            // the service was a WeakHashMap keyed by an id-based equals, so the client copy and the server copy
+            // of the same entity shared one record; on NeoForge the attachment auto-created a serialised NBT tag
+            // for every entity that was merely asked about magnetism.
+            if (entity instanceof com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityAccessor magnetic) {
+                magnetic.setMagneticDeltaX(message.deltaX);
+                magnetic.setMagneticDeltaY(message.deltaY);
+                magnetic.setMagneticDeltaZ(message.deltaZ);
+                magnetic.setMagneticAttachmentFace(message.attachmentDirection);
             }
         }
     }

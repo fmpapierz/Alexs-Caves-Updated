@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.AlexsCaves;
 import mezz.jei.api.gui.drawable.IDrawable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
@@ -27,7 +28,12 @@ public class NuclearFurnaceDrawable implements IDrawable {
         int i = xOffset;
         int j = yOffset;
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, i, j, 5, 15, getWidth(), getHeight(), 256, 256);
-        int ticks = Minecraft.getInstance().player.tickCount;
+        // Null-guarded because this drawable only regained a caller with the JEI category rewire: the pre-26.2
+        // route was IRecipeCategory#getBackground, which JEI removed, so draw() had no call site at all and the
+        // raw dereference was dormant. A disconnect or kick clears Minecraft#player before the open recipe
+        // screen is swapped out, which is exactly when this would have run with a null player.
+        LocalPlayer localPlayer = Minecraft.getInstance().player;
+        int ticks = localPlayer == null ? 0 : localPlayer.tickCount;
         int cookPixels = (int) Math.ceil(24 * ((ticks + 40) % 20 / 20F));
         int fillAnimateTime = ticks % 100;
         if(fillAnimateTime < 70){

@@ -87,9 +87,14 @@ public class ACItemRegistry {
         return RARITY_RAINBOW_CACHE;
     }
 
-    // AC's custom rarities are added by NeoForge enum-extension (enumextensions.json). Fabric has no enum extension,
-    // so fall back to the fanciest vanilla rarity there (item works; only the name colour differs). TODO(fabric):
-    // proper enum extension for exact colours.
+    // AC's custom rarities are added by NeoForge enum-extension (enumextensions.json). Fabric has no enum
+    // extension, so the Rarity COMPONENT falls back to the fanciest vanilla rarity there -- but the visible NAME
+    // COLOUR is no longer wrong on Fabric, and enum extension is no longer the plan for it. Fabric repaints the
+    // name after the fact at the three places vanilla tints one, selecting the ACRarityStyles operator by item
+    // tag: see fabric ItemStackRarityNameMixin (getStyledHoverName / getDisplayName), fabric
+    // client.HudSelectedItemNameMixin (extractSelectedItemName) and the four tags in ACTagRegistry
+    // (DEMONIC_RARITY / NUCLEAR_RARITY / SWEET_RARITY / RAINBOW_RARITY). If you are here asking "why is this
+    // item EPIC purple on Fabric", the answer is that it is missing from one of those four tag files.
     private static Rarity safeRarity(String name) {
         try {
             return Rarity.valueOf(name);

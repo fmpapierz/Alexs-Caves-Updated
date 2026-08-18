@@ -9,8 +9,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.types.IRecipeHolderType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,9 +19,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 
-public class NuclearFurnaceRecipeCategory implements IRecipeCategory<AbstractCookingRecipe> {
+// 26.2: the client never holds bare Recipe objects any more - everything arrives as RecipeHolder. Typing the
+// category on RecipeHolder also makes IRecipeCategory#getIdentifier and the default #getCodec work (both
+// special-case RecipeHolder), which fixes bookmarking and the recipe id in advanced tooltips.
+public class NuclearFurnaceRecipeCategory implements IRecipeCategory<RecipeHolder<AbstractCookingRecipe>> {
     private final IDrawable background;
     private final IDrawable icon;
 
@@ -32,7 +38,7 @@ public class NuclearFurnaceRecipeCategory implements IRecipeCategory<AbstractCoo
     }
 
     @Override
-    public RecipeType<AbstractCookingRecipe> getRecipeType() {
+    public IRecipeHolderType<AbstractCookingRecipe> getRecipeType() {
         return AlexsCavesPlugin.NUCLEAR_FURNACE_RECIPE_TYPE;
     }
 
@@ -58,23 +64,39 @@ public class NuclearFurnaceRecipeCategory implements IRecipeCategory<AbstractCoo
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, AbstractCookingRecipe recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<AbstractCookingRecipe> recipeHolder, IFocusGroup focuses) {
+        AbstractCookingRecipe recipe = recipeHolder.value();
         // 26.2: Ingredient.of(TagKey) removed; resolve the tag to a HolderSet via the item registry.
-        builder.addSlot(RecipeIngredientRole.INPUT, 62, 38).addIngredients(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ACTagRegistry.NUCLEAR_FURNACE_RODS)));
-        builder.addSlot(RecipeIngredientRole.INPUT, 32, 38).addIngredients(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ACTagRegistry.NUCLEAR_FURNACE_BARRELS)));
+        builder.addSlot(RecipeIngredientRole.INPUT, 62, 38).add(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ACTagRegistry.NUCLEAR_FURNACE_RODS)));
+        builder.addSlot(RecipeIngredientRole.INPUT, 32, 38).add(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ACTagRegistry.NUCLEAR_FURNACE_BARRELS)));
         // 26.2: AbstractCookingRecipe.getIngredients() removed -> input() returns the single Ingredient.
-        builder.addSlot(RecipeIngredientRole.INPUT, 62, 2).addIngredients(recipe.input());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 32, 2).addItemStack(new ItemStack(ACBlockRegistry.WASTE_DRUM.get()));
-        // TODO(jei): result item no longer publicly accessible (SingleItemRecipe.result() is protected,
-        // getResultItem(RegistryAccess) removed in 26.2). Output slot left empty until the recipe-display path is wired up.
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 122, 20).addItemStack(getResultItem(recipe));
+        builder.addSlot(RecipeIngredientRole.INPUT, 62, 2).add(recipe.input());
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 32, 2).add(new ItemStack(ACBlockRegistry.WASTE_DRUM.get()));
+        // 26.2: SingleItemRecipe.result() is protected and Recipe#getResultItem(RegistryAccess) is gone. The result
+        // is reachable through the recipe's display - AbstractCookingRecipe#display() always yields exactly one
+        // FurnaceRecipeDisplay whose result() is a SlotDisplay - and JEI accepts a SlotDisplay directly.
+        // This is the same path JEI's own AbstractCookingCategory uses.
+        builder.addSlot(RecipeIngredientRole.OUTPUT, 122, 20).add(resultDisplay(recipe));
+    }
+
+    private static SlotDisplay resultDisplay(AbstractCookingRecipe recipe) {
+        for (RecipeDisplay display : recipe.display()) {
+            if (display instanceof FurnaceRecipeDisplay furnaceRecipeDisplay) {
+                return furnaceRecipeDisplay.result();
+            }
+        }
+        return SlotDisplay.Empty.INSTANCE;
     }
 
     // 26.2: GuiGraphics -> GuiGraphicsExtractor; drawString -> text
     @Override
-    public void draw(AbstractCookingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
-        drawExperience(recipe, guiGraphics, 0);
-        drawCookTime(recipe, guiGraphics, 50);
+    public void draw(RecipeHolder<AbstractCookingRecipe> recipeHolder, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {
+        // JEI 27 removed IRecipeCategory#getBackground, so JEI no longer draws our furnace panel for us; the
+        // IDrawable javadoc points at draw() as the replacement. Without this the category renders on bare
+        // background with only floating slots. guiGraphics is already translated to the recipe's origin.
+        background.draw(guiGraphics);
+        drawExperience(recipeHolder.value(), guiGraphics, 0);
+        drawCookTime(recipeHolder.value(), guiGraphics, 50);
     }
 
     protected void drawExperience(AbstractCookingRecipe recipe, GuiGraphicsExtractor guiGraphics, int y) {
@@ -100,18 +122,8 @@ public class NuclearFurnaceRecipeCategory implements IRecipeCategory<AbstractCoo
         }
     }
 
-
-
     @Override
-    public boolean isHandled(AbstractCookingRecipe recipe) {
+    public boolean isHandled(RecipeHolder<AbstractCookingRecipe> recipeHolder) {
         return true;
     }
-
-    // TODO(jei): Recipe#getResultItem(RegistryAccess) was removed in 26.2 and SingleItemRecipe.result() is protected.
-    // Returning EMPTY keeps JEI compiling/running; wire up the proper result via the RecipeDisplay path later.
-    public static ItemStack getResultItem(Recipe<?> recipe) {
-        return ItemStack.EMPTY;
-    }
-
 }
-
