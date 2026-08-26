@@ -48,6 +48,7 @@ public class AmberMonolithBlockEntity extends BlockEntity {
     private float previousRotation;
     private float rotation = (float) (Math.random() * 360F);
     private boolean hasDonePostBossSpawn;
+    private int failedSpawnAttempts;
 
     public AmberMonolithBlockEntity(BlockPos pos, BlockState state) {
         super(ACBlockEntityRegistry.AMBER_MONOLITH.get(), pos, state);
@@ -90,9 +91,16 @@ public class AmberMonolithBlockEntity extends BlockEntity {
                 if (entity.spawnType == null) {
                     entity.generateSpawnData();
                 } else {
-                    if (level.getNearestPlayer(entity.getBlockPos().getX() + 0.5F, entity.getBlockPos().getY() + 0.5F, entity.getBlockPos().getZ() + 0.5F, 28, false) != null && entity.spawnMobs()) {
-                        level.playSound((Player)null, blockPos, ACSoundRegistry.AMBER_MONOLITH_SUMMON.get(), SoundSource.BLOCKS);
-                        entity.generateSpawnData();
+                    if (level.getNearestPlayer(entity.getBlockPos().getX() + 0.5F, entity.getBlockPos().getY() + 0.5F, entity.getBlockPos().getZ() + 0.5F, 28, false) != null) {
+                        if (entity.spawnMobs()) {
+                            level.playSound((Player)null, blockPos, ACSoundRegistry.AMBER_MONOLITH_SUMMON.get(), SoundSource.BLOCKS);
+                            entity.failedSpawnAttempts = 0;
+                            entity.generateSpawnData();
+                        } else if (++entity.failedSpawnAttempts >= 200) {
+                            // a spawn type that can never succeed here (blocked boss mob, no valid floor for it) would otherwise be retried forever
+                            entity.failedSpawnAttempts = 0;
+                            entity.rerollBlockedSpawnType();
+                        }
                     }
                 }
             }
@@ -194,6 +202,17 @@ public class AmberMonolithBlockEntity extends BlockEntity {
         int i = Math.max(1000, AlexsCaves.COMMON_CONFIG.amberMonolithMeanTime.get());
         spawnsMobIn = i / 2 + level.getRandom().nextInt(i);
         level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 2);
+    }
+
+    private void rerollBlockedSpawnType() {
+        MobSpawnSettings.SpawnerData spawnerData = getDepopulatedEntitySpawnData(level, this.getBlockPos(), 4 + level.getRandom().nextInt(8), 64, new ArrayList<>());
+        if (spawnerData != null && spawnerData.type() != spawnType) {
+            spawnType = spawnerData.type();
+            int j = Math.max(spawnerData.maxCount() - spawnerData.minCount(), 0);
+            spawnCount = j <= 0 ? spawnerData.minCount() : level.getRandom().nextInt(j) + spawnerData.minCount();
+            spawnsMobIn = 100 + level.getRandom().nextInt(100);
+            level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), 2);
+        }
     }
 
     private static boolean isEntitySpawnBlocked(MobSpawnSettings.SpawnerData settings, Level level, BlockPos pos, int range) {
