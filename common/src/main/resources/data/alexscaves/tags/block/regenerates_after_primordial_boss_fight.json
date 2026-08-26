@@ -3,6 +3,9 @@
   "values": [
     "#minecraft:base_stone_overworld",
     "#minecraft:dirt",
+    "#minecraft:grass_blocks",
+    "#minecraft:mud",
+    "#minecraft:moss_blocks",
     "#minecraft:sand",
     "minecraft:sandstone",
     "minecraft:packed_mud",

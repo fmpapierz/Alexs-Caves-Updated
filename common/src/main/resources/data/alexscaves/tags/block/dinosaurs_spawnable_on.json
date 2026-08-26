@@ -1,6 +1,10 @@
 {
+  "__comment": "In 1.20.1 #minecraft:dirt included grass_block, podzol, mycelium, moss_block, mud and muddy_mangrove_roots; 26.2 slimmed it to dirt/coarse_dirt/rooted_dirt, so those members must be re-added via the new vanilla tags or dinosaurs cannot spawn on the primordial caves grass floor.",
   "values": [
     "#minecraft:dirt",
-    "#minecraft:sand"
+    "#minecraft:sand",
+    "#minecraft:grass_blocks",
+    "#minecraft:mud",
+    "#minecraft:moss_blocks"
   ]
 }
