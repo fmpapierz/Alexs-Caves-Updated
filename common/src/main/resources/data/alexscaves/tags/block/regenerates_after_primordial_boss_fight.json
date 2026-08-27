@@ -2,10 +2,7 @@
   "__comment": "all blocks destroyed by the fissure attack of the luxtructosaurus that will regenerate after the boss fight is over.",
   "values": [
     "#minecraft:base_stone_overworld",
-    "#minecraft:dirt",
-    "#minecraft:grass_blocks",
-    "#minecraft:mud",
-    "#minecraft:moss_blocks",
+    "#minecraft:substrate_overworld",
     "#minecraft:sand",
     "minecraft:sandstone",
     "minecraft:packed_mud",

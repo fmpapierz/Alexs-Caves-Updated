@@ -134,7 +134,7 @@ public class VolcanoStructurePiece extends StructurePiece {
     }
 
     private boolean volcanoReplacesBeneath(BlockState state) {
-        return state.is(Blocks.AIR) || state.is(BlockTags.DIRT);
+        return state.is(Blocks.AIR) || state.is(BlockTags.SUBSTRATE_OVERWORLD);
     }
 
     private double calcVolcanoCurve(double dist) {
