@@ -58,14 +58,16 @@ public class RainbowParticle extends Particle implements ACCustomRenderParticle 
     }
 
     protected void rebakeRainbowVecs(double totalDistance) {
-        Vec3 rotateZero = new Vec3(totalDistance, 0, 0);
+        // Span the horizontal distance and lerp the height difference so the far end lands ON the target sundrop;
+        // the old bake spanned the 3D distance flat at the origin's height and stopped one segment short of it.
+        Vec3 delta = target.subtract(origin);
+        double horizontalDistance = Math.sqrt(delta.x * delta.x + delta.z * delta.z);
         for (int i = 0; i < rainbowVecCount; i++) {
-            float lifeAt = i / (float) rainbowVecCount;
+            float lifeAt = i / (float) (rainbowVecCount - 1);
             float ageJump = (float) Math.sin(lifeAt * Math.PI);
-            bakedRainbowVecs[i] = rotateZero.scale(lifeAt).add(0, ageJump * Math.max(totalDistance, 1F), 0);
+            bakedRainbowVecs[i] = new Vec3(horizontalDistance * lifeAt, delta.y * lifeAt + ageJump * Math.max(totalDistance, 1F), 0);
         }
-        Vec3 vecForAngle = target.subtract(origin);
-        this.angle = Math.atan2(vecForAngle.x, vecForAngle.z);
+        this.angle = Math.atan2(delta.x, delta.z);
     }
 
     public boolean shouldCull() {

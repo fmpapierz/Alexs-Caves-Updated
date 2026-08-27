@@ -4,14 +4,17 @@ import com.github.alexmodguy.alexscaves.platform.services.RegistrationProvider;
 import com.github.alexmodguy.alexscaves.platform.services.RegistryObject;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.mixin.PoiTypesAccessor;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.google.common.collect.ImmutableSet;
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 
+import java.util.Map;
 import java.util.Set;
 
 public class ACPOIRegistry {
@@ -45,5 +48,19 @@ public class ACPOIRegistry {
 
     private static Set<BlockState> getAllStatesOf(Block block) {
         return ImmutableSet.copyOf(block.getStateDefinition().getPossibleStates());
+    }
+
+    public static void registerPoiStates() {
+        // Vanilla fills PoiTypes.TYPE_BY_STATE only from its own bootstrap, and NeoForge from a registry callback;
+        // on Fabric nothing does, so placed POI blocks never create PoiRecords (no sundrop rainbows, dead magnet
+        // and moth ball lookups). putIfAbsent keeps this a no-op where the loader already mapped the states.
+        Map<BlockState, Holder<PoiType>> typeByState = PoiTypesAccessor.ac_getTypeByState();
+        BuiltInRegistries.POINT_OF_INTEREST_TYPE.listElements().forEach(holder -> {
+            if (holder.key().identifier().getNamespace().equals(AlexsCaves.MODID)) {
+                for (BlockState state : holder.value().matchingStates()) {
+                    typeByState.putIfAbsent(state, holder);
+                }
+            }
+        });
     }
 }

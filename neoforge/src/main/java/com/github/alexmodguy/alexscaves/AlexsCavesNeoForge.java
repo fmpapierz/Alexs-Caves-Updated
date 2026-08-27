@@ -170,6 +170,7 @@ public class AlexsCavesNeoForge {
             ACBlockRegistry.setup();
             ACItemRegistry.setup();
             ACBlockEntityRegistry.expandVanillaDefinitions();
+            ACPOIRegistry.registerPoiStates();
         });
         readModIncompatibilities();
     }

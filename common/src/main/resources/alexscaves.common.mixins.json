@@ -29,6 +29,7 @@
     "OceanMonumentStructureMixin",
     "OreFeatureMixin",
     "PlayerMixin",
+    "PoiTypesAccessor",
     "PotionUtilsMixin",
     "SeagrassFeatureMixin",
     "ShipwreckStructureMixin",

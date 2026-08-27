@@ -12,6 +12,7 @@ import com.github.alexmodguy.alexscaves.fabric.registration.FabricContentRegistr
 import com.github.alexmodguy.alexscaves.platform.Services;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRegistry;
+import com.github.alexmodguy.alexscaves.server.block.poi.ACPOIRegistry;
 import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
@@ -64,6 +65,7 @@ public class AlexsCavesFabric implements ModInitializer {
         ACSurfaceRules.setup();
         ACItemRegistry.setup();
         ACBlockEntityRegistry.expandVanillaDefinitions();
+        ACPOIRegistry.registerPoiStates();
 
         // Entity attributes + spawn placements (NeoForge does these on the mod bus via NeoForgeEntityEvents).
         FabricEntityAttributes.register();
