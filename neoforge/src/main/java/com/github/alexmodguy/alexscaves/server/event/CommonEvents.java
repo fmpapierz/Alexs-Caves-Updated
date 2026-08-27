@@ -117,7 +117,7 @@ public class CommonEvents {
     public void livingDie(LivingDeathEvent event) {
         if (event.getEntity().getType() == EntityTypes.MAGMA_CUBE && event.getSource() != null && event.getSource().getEntity() instanceof Frog frog) {
             // In 1.21, getVariant() returns Holder<FrogVariant>, use is() to compare
-            if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL.asHolder()) && event.getEntity().level() instanceof ServerLevel serverLevel) {
+            if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL) && event.getEntity().level() instanceof ServerLevel serverLevel) {
                 event.getEntity().spawnAtLocation(serverLevel, new ItemStack(ACBlockRegistry.CARMINE_FROGLIGHT.get()));
             }
         }

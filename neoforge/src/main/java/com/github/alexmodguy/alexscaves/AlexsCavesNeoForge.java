@@ -13,7 +13,6 @@ import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
 import com.github.alexmodguy.alexscaves.server.config.BiomeGenerationConfig;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityDataRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
-import com.github.alexmodguy.alexscaves.server.entity.ACFrogRegistry;
 import com.github.alexmodguy.alexscaves.neoforge.attachment.ACAttachmentRegistry;
 import com.github.alexmodguy.alexscaves.server.event.CommonEvents;
 import com.github.alexmodguy.alexscaves.server.inventory.ACMenuRegistry;
@@ -108,7 +107,7 @@ public class AlexsCavesNeoForge {
                 ACSoundRegistry.DEF_REG, ACStructureRegistry.DEF_REG, ACStructurePieceRegistry.DEF_REG,
                 ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
-                ACAdvancementTriggerRegistry.DEF_REG, ACFrogRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
+                ACAdvancementTriggerRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
                 ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG);
         ACDataComponentRegistry.init();
         ACPotPatternRegistry.init();

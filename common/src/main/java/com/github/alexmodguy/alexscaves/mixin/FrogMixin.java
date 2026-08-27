@@ -5,6 +5,7 @@ import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -54,8 +55,7 @@ public abstract class FrogMixin extends Animal {
     private void ac_finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficultyIn, EntitySpawnReason reason, @javax.annotation.Nullable SpawnGroupData spawnDataIn, CallbackInfoReturnable<SpawnGroupData> cir) {
         Holder<Biome> holder = level.getBiome(this.blockPosition());
         if (holder.is(ACBiomeRegistry.PRIMORDIAL_CAVES)) {
-            // In 1.21, setVariant takes Holder<FrogVariant> - DeferredHolder already implements Holder
-            setVariant(ACFrogRegistry.PRIMORDIAL.asHolder());
+            level.registryAccess().lookupOrThrow(Registries.FROG_VARIANT).get(ACFrogRegistry.PRIMORDIAL).ifPresent(this::setVariant);
         }
     }
 }

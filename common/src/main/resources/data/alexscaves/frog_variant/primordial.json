@@ -1,0 +1,12 @@
+{
+  "asset_id": "alexscaves:entity/primordial_frog",
+  "spawn_conditions": [
+    {
+      "condition": {
+        "type": "minecraft:biome",
+        "biomes": "alexscaves:primordial_caves"
+      },
+      "priority": 1
+    }
+  ]
+}

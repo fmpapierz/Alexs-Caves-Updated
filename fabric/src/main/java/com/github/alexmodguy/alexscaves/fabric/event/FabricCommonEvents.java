@@ -131,7 +131,7 @@ public class FabricCommonEvents {
         // NeoForge: livingDie(LivingDeathEvent). AFTER_DEATH fires server-side once the entity has died.
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (entity.getType() == EntityTypes.MAGMA_CUBE && source != null && source.getEntity() instanceof Frog frog) {
-                if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL.asHolder()) && entity.level() instanceof ServerLevel serverLevel) {
+                if (frog.getVariant().is(ACFrogRegistry.PRIMORDIAL) && entity.level() instanceof ServerLevel serverLevel) {
                     entity.spawnAtLocation(serverLevel, new ItemStack(ACBlockRegistry.CARMINE_FROGLIGHT.get()));
                 }
             }

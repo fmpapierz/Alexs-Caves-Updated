@@ -1,19 +1,15 @@
 package com.github.alexmodguy.alexscaves.server.entity;
-import com.github.alexmodguy.alexscaves.platform.Registration;
-import com.github.alexmodguy.alexscaves.platform.services.RegistrationProvider;
-import com.github.alexmodguy.alexscaves.platform.services.RegistryObject;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
-import net.minecraft.core.ClientAsset;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.animal.frog.FrogVariant;
-import net.minecraft.world.entity.variant.SpawnPrioritySelectors;
 
 public class ACFrogRegistry {
 
-    public static final RegistrationProvider<FrogVariant> DEF_REG = Registration.create(Registries.FROG_VARIANT, AlexsCaves.MODID);
-
-    public static final RegistryObject<FrogVariant, FrogVariant> PRIMORDIAL = DEF_REG.register("primordial", () -> new FrogVariant(new ClientAsset.ResourceTexture(Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "entity/primordial_frog")), SpawnPrioritySelectors.EMPTY));
+    // FrogVariant is a datapack (dynamic) registry in 26.2 - the entry itself lives at
+    // data/alexscaves/frog_variant/primordial.json and cannot be code-registered on either loader.
+    public static final ResourceKey<FrogVariant> PRIMORDIAL = ResourceKey.create(Registries.FROG_VARIANT, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "primordial"));
 
 }
