@@ -73,7 +73,9 @@ public class LicowitchTowerStructurePiece extends UndergroundTemplateStructurePi
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator chunkGenerator, RandomSource randomSource, BoundingBox boundingBox, ChunkPos chunkPos, BlockPos structurePos) {
         super.postProcess(level, structureManager, chunkGenerator, randomSource, boundingBox, chunkPos, structurePos);
-        BoundingBox box = new BoundingBox(this.boundingBox.minX(), this.boundingBox.minY(), this.boundingBox.minZ(), this.boundingBox.maxX(), this.boundingBox.minY() + 1, this.boundingBox.maxZ());
+        // Scan only this chunk's slice of the footprint: the write below is chunk-gated anyway, and reading the
+        // rest of the footprint from here is an unsafe cross-chunk read in 26.2.
+        BoundingBox box = intersectColumns(new BoundingBox(this.boundingBox.minX(), this.boundingBox.minY(), this.boundingBox.minZ(), this.boundingBox.maxX(), this.boundingBox.minY() + 1, this.boundingBox.maxZ()), boundingBox);
         Set<BlockPos> supportsNeededBelow = Sets.newHashSet();
         BlockPos.betweenClosedStream(box).forEach((pos) -> {
             if (!level.getBlockState(pos).isAir()) {

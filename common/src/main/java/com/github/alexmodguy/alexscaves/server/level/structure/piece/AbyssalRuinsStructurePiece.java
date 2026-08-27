@@ -29,6 +29,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
 
+    private boolean placedFlag;
+
     public AbyssalRuinsStructurePiece(StructureTemplateManager manager, Identifier resourceLocation, BlockPos pos, Rotation rotation) {
         super(ACStructurePieceRegistry.ABYSSAL_RUINS.get(), 0, manager, resourceLocation, resourceLocation.toString(), makeSettings(rotation), pos);
     }
@@ -37,6 +39,7 @@ public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
         super(ACStructurePieceRegistry.ABYSSAL_RUINS.get(), tag, manager, (x) -> {
             return makeSettings(Rotation.valueOf(tag.getStringOr("Rotation", "NONE")));
         });
+        this.placedFlag = tag.getBooleanOr("Placed", false);
     }
 
     public AbyssalRuinsStructurePiece(StructurePieceSerializationContext context, CompoundTag tag) {
@@ -50,15 +53,25 @@ public class AbyssalRuinsStructurePiece extends TemplateStructurePiece {
     protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         super.addAdditionalSaveData(context, tag);
         tag.putString("Rotation", this.placeSettings.getRotation().name());
+        tag.putBoolean("Placed", this.placedFlag);
     }
 
     public void postProcess(WorldGenLevel worldGenLevel, StructureManager structureManager, ChunkGenerator chunkGenerator, RandomSource randomSource, BoundingBox boundingBox, ChunkPos chunkPos, BlockPos pos) {
-        int i = worldGenLevel.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, this.templatePosition.getX(), this.templatePosition.getZ());
-        this.templatePosition = new BlockPos(this.templatePosition.getX(), i, this.templatePosition.getZ());
-        BlockPos blockpos = StructureTemplate.transform(new BlockPos(this.template.getSize().getX() - 1, 0, this.template.getSize().getZ() - 1), Mirror.NONE, this.placeSettings.getRotation(), BlockPos.ZERO).offset(this.templatePosition);
-        this.templatePosition = new BlockPos(this.templatePosition.getX(), this.getHeight(this.templatePosition, worldGenLevel, blockpos), this.templatePosition.getZ());
-        if (templatePosition.getY() > chunkGenerator.getSeaLevel() - 40) {
-            templatePosition = templatePosition.atY(-128);
+        // Settle the piece once, from the first chunk that generates it, sampling only readable columns —
+        // recomputing per chunk read the whole footprint (unsafe beyond the write zone in 26.2) and let the
+        // resolved height drift between chunks.
+        if (!this.placedFlag) {
+            int originalY = this.templatePosition.getY();
+            BlockPos heightSample = UndergroundTemplateStructurePiece.clampToReadableColumn(this.templatePosition, boundingBox);
+            int i = worldGenLevel.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, heightSample.getX(), heightSample.getZ());
+            this.templatePosition = new BlockPos(this.templatePosition.getX(), i, this.templatePosition.getZ());
+            BlockPos blockpos = StructureTemplate.transform(new BlockPos(this.template.getSize().getX() - 1, 0, this.template.getSize().getZ() - 1), Mirror.NONE, this.placeSettings.getRotation(), BlockPos.ZERO).offset(this.templatePosition);
+            this.templatePosition = new BlockPos(this.templatePosition.getX(), this.getHeight(UndergroundTemplateStructurePiece.clampToReadableColumn(this.templatePosition, boundingBox), worldGenLevel, UndergroundTemplateStructurePiece.clampToReadableColumn(blockpos, boundingBox)), this.templatePosition.getZ());
+            if (templatePosition.getY() > chunkGenerator.getSeaLevel() - 40) {
+                templatePosition = templatePosition.atY(-128);
+            }
+            this.boundingBox.move(0, this.templatePosition.getY() - originalY, 0);
+            this.placedFlag = true;
         }
         super.postProcess(worldGenLevel, structureManager, chunkGenerator, randomSource, boundingBox, chunkPos, pos);
     }

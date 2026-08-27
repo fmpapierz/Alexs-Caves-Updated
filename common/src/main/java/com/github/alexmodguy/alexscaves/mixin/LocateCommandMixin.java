@@ -7,10 +7,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.server.commands.LocateCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -26,8 +28,10 @@ import java.util.function.Predicate;
  * continentalness and depth conditions, so the nearest instance of one specific cave biome is regularly beyond
  * 6400 and the command reports "not found" for a biome that generates perfectly well.
  *
- * <p>Vanilla's parameters are tried first and returned untouched when they succeed, so nothing that works today
- * changes its answer or its position; only on a miss is the search repeated wider.
+ * <p>Vanilla's parameters are tried first, so anything vanilla finds is still found; only on a miss is the search
+ * repeated wider. Positions that resolve to an AC cave biome are additionally snapped to a standable air pocket
+ * inside that biome (feet and head free, solid dry ground below), so clicking the coordinates in chat teleports
+ * onto the cave floor instead of into solid rock.
  *
  * <p>Cost is {@code (radius/step)^2} columns. The step is derived from the radius so the widened pass always walks
  * a fixed number of columns rather than exploding with the radius, and the radius is then capped at what that step
@@ -58,8 +62,11 @@ public class LocateCommandMixin {
 
         Pair<BlockPos, Holder<Biome>> vanilla =
                 original.call(level, biomeTest, origin, searchRadius, horizontalStep, verticalStep);
-        if (vanilla != null || !alexscaves$onlyMatchesCaveBiomes(biomeTest)) {
-            return vanilla;
+        if (vanilla != null) {
+            return alexscaves$isCaveBiome(vanilla.getSecond()) ? alexscaves$snapToStandable(level, vanilla) : vanilla;
+        }
+        if (!alexscaves$onlyMatchesCaveBiomes(biomeTest)) {
+            return null;
         }
 
         int requested = Math.max(searchRadius, AlexsCaves.COMMON_CONFIG.caveBiomeLocateRadius.get());
@@ -71,7 +78,46 @@ public class LocateCommandMixin {
         AlexsCaves.LOGGER.info(
                 "/locate biome: no Alex's Caves biome within {} blocks, retrying to {} on a {}-block grid ({} sample columns)",
                 searchRadius, radius, step, (2L * (radius / step) + 1L) * (2L * (radius / step) + 1L));
-        return original.call(level, biomeTest, origin, radius, step, verticalStep);
+        Pair<BlockPos, Holder<Biome>> widened = original.call(level, biomeTest, origin, radius, step, verticalStep);
+        return widened == null ? null : alexscaves$snapToStandable(level, widened);
+    }
+
+    /**
+     * The biome sampler hands back an arbitrary in-biome position, for cave biomes almost always buried in rock.
+     * Walk the found column (then a small ring of nearby columns) for the closest spot with air at feet and head,
+     * dry sturdy ground below, and the same biome, so the position printed in chat is safe to teleport to.
+     */
+    @Unique
+    private static Pair<BlockPos, Holder<Biome>> alexscaves$snapToStandable(ServerLevel level, Pair<BlockPos, Holder<Biome>> found) {
+        BlockPos origin = found.getFirst();
+        var biomeKey = found.getSecond().unwrapKey().orElse(null);
+        int minY = level.getMinY() + 1;
+        int maxY = level.getMaxY() - 1;
+        int[][] columns = {{0, 0}, {8, 0}, {-8, 0}, {0, 8}, {0, -8}, {8, 8}, {-8, 8}, {8, -8}, {-8, -8}, {16, 0}, {-16, 0}, {0, 16}, {0, -16}};
+        for (int[] column : columns) {
+            int x = origin.getX() + column[0];
+            int z = origin.getZ() + column[1];
+            for (int dy = 0; dy <= 64; dy++) {
+                for (int y : dy == 0 ? new int[]{origin.getY()} : new int[]{origin.getY() - dy, origin.getY() + dy}) {
+                    if (y < minY || y > maxY) {
+                        continue;
+                    }
+                    BlockPos feet = new BlockPos(x, y, z);
+                    if (alexscaves$standable(level, feet) && (biomeKey == null || level.getBiome(feet).is(biomeKey))) {
+                        return Pair.of(feet, found.getSecond());
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    @Unique
+    private static boolean alexscaves$standable(ServerLevel level, BlockPos feet) {
+        BlockPos below = feet.below();
+        BlockState ground = level.getBlockState(below);
+        return level.getBlockState(feet).isAir() && level.getBlockState(feet.above()).isAir()
+                && ground.isFaceSturdy(level, below, Direction.UP) && ground.getFluidState().isEmpty();
     }
 
     @Unique

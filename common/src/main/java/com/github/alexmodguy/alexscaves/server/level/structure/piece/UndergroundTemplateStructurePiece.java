@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -56,12 +57,12 @@ public abstract class UndergroundTemplateStructurePiece extends TemplateStructur
         if (!this.placedInCaveFlag) {
             int originalY = this.templatePosition.getY();
             BlockPos structureCenter = StructureTemplate.transform(new BlockPos(this.template.getSize().getX() / 2, 0, this.template.getSize().getZ() / 2), Mirror.NONE, this.placeSettings.getRotation(), BlockPos.ZERO).offset(templatePosition);
-            BlockPos cavePos = getCaveHeight(structureCenter, worldGenLevel, randomSource);
+            BlockPos cavePos = getCaveHeight(clampToReadableColumn(structureCenter, boundingBox), worldGenLevel, randomSource);
             this.templatePosition = new BlockPos(this.templatePosition.getX(), cavePos.getY(), this.templatePosition.getZ());
             //second run to fix floaters
             if(sinkByEdges()){
                 BlockPos structureEdge = StructureTemplate.transform(new BlockPos(this.template.getSize().getX() - 1, 0, this.template.getSize().getZ() - 1), Mirror.NONE, this.placeSettings.getRotation(), BlockPos.ZERO).offset(this.templatePosition);
-                this.templatePosition = new BlockPos(this.templatePosition.getX(), this.getHeight(this.templatePosition, worldGenLevel, structureEdge), this.templatePosition.getZ());
+                this.templatePosition = new BlockPos(this.templatePosition.getX(), this.getHeight(clampToReadableColumn(this.templatePosition, boundingBox), worldGenLevel, clampToReadableColumn(structureEdge, boundingBox)), this.templatePosition.getZ());
             }
             if (templatePosition.getY() > chunkGenerator.getSeaLevel() - minimumDepthBeneathSurface()) {
                 templatePosition = templatePosition.atY(-256);
@@ -74,6 +75,24 @@ public abstract class UndergroundTemplateStructurePiece extends TemplateStructur
         if (templatePosition.getY() >= worldGenLevel.getMinY()) {
             super.postProcess(worldGenLevel, structureManager, chunkGenerator, randomSource, boundingBox, chunkPos, pos);
         }
+    }
+
+    /**
+     * 26.2 flags any worldgen read outside the write zone (the generating chunk plus one on every side); the
+     * template center or a far footprint corner can lie beyond it for large templates, so every sampled column
+     * gets clamped to the generating chunk's box inflated by one chunk before it is read.
+     */
+    static BlockPos clampToReadableColumn(BlockPos pos, BoundingBox chunkBox) {
+        return new BlockPos(Mth.clamp(pos.getX(), chunkBox.minX() - 16, chunkBox.maxX() + 16), pos.getY(), Mth.clamp(pos.getZ(), chunkBox.minZ() - 16, chunkBox.maxZ() + 16));
+    }
+
+    /**
+     * Reads clipped the way writes already are: the given box's columns intersected with the generating chunk's
+     * box. postProcess only runs for chunks the piece intersects, so the intersection is never empty there.
+     */
+    static BoundingBox intersectColumns(BoundingBox box, BoundingBox chunkBox) {
+        return new BoundingBox(Math.max(box.minX(), chunkBox.minX()), box.minY(), Math.max(box.minZ(), chunkBox.minZ()),
+                Math.min(box.maxX(), chunkBox.maxX()), box.maxY(), Math.min(box.maxZ(), chunkBox.maxZ()));
     }
 
     private int getHeight(BlockPos leftMostCornerPos, BlockGetter level, BlockPos rightMostCornerPos) {
