@@ -21,10 +21,15 @@ public class FabricPlatformHelper implements IPlatformHelper {
         return FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
+    /** Captured by FabricCommonEvents from SERVER_STARTING; cleared on SERVER_STOPPED. */
+    private static volatile net.minecraft.server.MinecraftServer currentServer;
+
+    public static void setCurrentServer(net.minecraft.server.MinecraftServer server) {
+        currentServer = server;
+    }
+
     @Override
     public net.minecraft.server.MinecraftServer getCurrentServer() {
-        // TODO(F7-fabric): capture the server via ServerLifecycleEvents.SERVER_STARTING/STOPPING into a static
-        // holder. Null is safe here: the vendored pathfinding thread-factory handles a null work-queue.
-        return null;
+        return currentServer;
     }
 }

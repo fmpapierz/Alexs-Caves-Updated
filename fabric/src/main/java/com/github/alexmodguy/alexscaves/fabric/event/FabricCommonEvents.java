@@ -21,6 +21,7 @@ import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracke
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
+import com.github.alexmodguy.alexscaves.fabric.platform.FabricPlatformHelper;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -98,6 +99,11 @@ public class FabricCommonEvents {
     private static void registerLifecycle() {
         // NeoForge's onServerAboutToStart(ServerAboutToStartEvent) counterpart — the biome-source injection — lives
         // in FabricBiomeInjection, which registers its own SERVER_STARTING handler.
+
+        // Everything routed through Services.PLATFORM.getCurrentServer() (sendMSGToAll broadcasts, pathfinding)
+        // needs the running server instance; NeoForge gets it from ServerLifecycleHooks.
+        ServerLifecycleEvents.SERVER_STARTING.register(FabricPlatformHelper::setCurrentServer);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> FabricPlatformHelper.setCurrentServer(null));
 
         // NeoForge: onServerStopping(ServerStoppingEvent).
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
