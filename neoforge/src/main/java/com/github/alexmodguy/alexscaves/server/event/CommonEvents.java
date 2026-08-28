@@ -7,11 +7,9 @@ import com.github.alexmodguy.alexscaves.server.enchantment.ACEnchantmentRegistry
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACFrogRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.SeekingArrowEntity;
-import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.*;
 import com.github.alexmodguy.alexscaves.server.entity.util.*;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
-import com.github.alexmodguy.alexscaves.server.item.AlwaysCombinableOnAnvil;
 import com.github.alexmodguy.alexscaves.server.item.ExtinctionSpearItem;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRarity;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
@@ -34,34 +32,25 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.fox.Fox;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Creeper;
-import net.minecraft.world.entity.monster.zombie.Drowned;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -70,13 +59,9 @@ import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.event.AnvilUpdateEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.entity.living.*;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -92,27 +77,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+// Handlers that used to live here and have since become :common mixins (shared with Fabric): resizeEntity ->
+// EntityMagnetismMixin.ac_adjustEyeHeightForAttachment, livingHeal/livingTick -> LivingEntityMixin,
+// livingFindTarget/onEntityJoinWorld -> MobMixin (+ DrownedMixin), onUpdateAnvil -> AnvilMenuMixin. Those mixins
+// are registered in this loader's config too, so re-adding an event handler here would run the logic twice.
 public class CommonEvents {
-    @SuppressWarnings("removal")
-    @SubscribeEvent
-    public void resizeEntity(EntityEvent.Size event) {
-        // In 1.21, isAddedToWorld() is removed - use isAlive() && level() != null instead
-        if (event.getEntity().isAlive() && event.getEntity().level() != null && event.getEntity() instanceof MagneticEntityAccessor magnet && event.getEntity().getEntityData().isDirty()) {
-            Direction dir = magnet.getMagneticAttachmentFace();
-            float defaultHeight = event.getOldSize().height();
-            float defaultEyeHeight = event.getEntity().getEyeHeight();
-            if (dir == Direction.DOWN && event.getEntity() instanceof Player && event.getEntity().getPose() == Pose.STANDING) {
-                // In 1.21, setNewSize only takes EntityDimensions - eye height is part of dimensions
-                event.setNewSize(event.getNewSize());
-            } else if (dir == Direction.UP) {
-                // Use withEyeHeight to create new dimensions with adjusted eye height
-                event.setNewSize(event.getNewSize().withEyeHeight(defaultHeight - defaultEyeHeight));
-            } else if (dir.getAxis() != Direction.Axis.Y) {
-                event.setNewSize(event.getNewSize().withEyeHeight(0.0F));
-            }
-        }
-    }
-
     @SubscribeEvent
     public void livingDie(LivingDeathEvent event) {
         if (event.getEntity().getType() == EntityTypes.MAGMA_CUBE && event.getSource() != null && event.getSource().getEntity() instanceof Frog frog) {
@@ -162,13 +131,6 @@ public class CommonEvents {
     }
 
     @SubscribeEvent
-    public void livingHeal(LivingHealEvent event) {
-        if (event.getEntity().hasEffect(ACEffectRegistry.IRRADIATED) && !event.getEntity().getType().builtInRegistryHolder().is(ACTagRegistry.RESISTS_RADIATION)) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
     public void playerEntityInteract(PlayerInteractEvent.EntityInteract event) {
         ItemStack stack = event.getItemStack();
         if (stack.is(ACItemRegistry.HOLOCODER.get()) && event.getTarget() instanceof LivingEntity && !(event.getTarget() instanceof ArmorStand) && event.getTarget().isAlive()) {
@@ -204,15 +166,6 @@ public class CommonEvents {
             }
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
-        }
-    }
-
-    @SubscribeEvent
-    public void livingFindTarget(LivingChangeTargetEvent event) {
-        // In 1.21, use getNewAboutToBeSetTarget() instead of getNewTarget()
-        if (event.getEntity() instanceof Mob mob && event.getNewAboutToBeSetTarget() instanceof VallumraptorEntity vallumraptor && vallumraptor.getHideFor() > 0) {
-            mob.setTarget(null);
-            event.setCanceled(true);
         }
     }
 
@@ -268,59 +221,6 @@ public class CommonEvents {
     public void playerAttack(AttackEntityEvent event) {
         if (event.getTarget() instanceof DinosaurEntity && event.getEntity().isPassengerOfSameVehicle(event.getTarget())) {
             event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public void livingTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity livingEntity)) {
-            return;
-        }
-        if (livingEntity.hasEffect(ACEffectRegistry.BUBBLED) && livingEntity.isInLiquid()) {
-            livingEntity.removeEffect(ACEffectRegistry.BUBBLED);
-        }
-        if (livingEntity.hasEffect(ACEffectRegistry.DARKNESS_INCARNATE) && livingEntity.tickCount % 5 == 0 && DarknessIncarnateEffect.isInLight(livingEntity, 11)) {
-            livingEntity.removeEffect(ACEffectRegistry.DARKNESS_INCARNATE);
-        }
-        if (livingEntity.getItemBySlot(EquipmentSlot.HEAD).is(ACItemRegistry.DIVING_HELMET.get()) && (!livingEntity.isEyeInFluid(FluidTags.WATER) || livingEntity.getVehicle() instanceof SubmarineEntity)) {
-            livingEntity.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 810, 0, false, false, true));
-        }
-        if (!livingEntity.level().isClientSide() && livingEntity instanceof Mob mob && mob.getTarget() instanceof VallumraptorEntity vallumraptor && vallumraptor.getHideFor() > 0) {
-            mob.setTarget(null);
-        }
-    }
-
-    @SubscribeEvent
-    public void onEntityJoinWorld(FinalizeSpawnEvent event) {
-        try {
-            if (event.getEntity() instanceof Creeper creeper) {
-                creeper.targetSelector.addGoal(3, new AvoidEntityGoal<>(creeper, RaycatEntity.class, 10.0F, 1.0D, 1.2D));
-            }
-            if (event.getEntity() instanceof Drowned drowned && drowned.level().getBiome(drowned.blockPosition()).is(ACBiomeRegistry.ABYSSAL_CHASM)) {
-                if (drowned.getItemBySlot(EquipmentSlot.FEET).isEmpty() && drowned.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && drowned.getItemBySlot(EquipmentSlot.CHEST).isEmpty() && drowned.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
-                    if (drowned.getRandom().nextFloat() < AlexsCaves.COMMON_CONFIG.drownedDivingGearSpawnChance.get()) {
-                        drowned.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ACItemRegistry.DIVING_HELMET.get()));
-                        drowned.setDropChance(EquipmentSlot.HEAD, 0.5F);
-                    }
-                    if (drowned.getRandom().nextFloat() < AlexsCaves.COMMON_CONFIG.drownedDivingGearSpawnChance.get()) {
-                        drowned.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ACItemRegistry.DIVING_CHESTPLATE.get()));
-                        drowned.setDropChance(EquipmentSlot.CHEST, 0.5F);
-                    }
-                    if (drowned.getRandom().nextFloat() < AlexsCaves.COMMON_CONFIG.drownedDivingGearSpawnChance.get()) {
-                        drowned.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ACItemRegistry.DIVING_LEGGINGS.get()));
-                        drowned.setDropChance(EquipmentSlot.LEGS, 0.5F);
-                    }
-                    if (drowned.getRandom().nextFloat() < AlexsCaves.COMMON_CONFIG.drownedDivingGearSpawnChance.get()) {
-                        drowned.setItemSlot(EquipmentSlot.FEET, new ItemStack(ACItemRegistry.DIVING_BOOTS.get()));
-                        drowned.setDropChance(EquipmentSlot.FEET, 0.5F);
-                    }
-                }
-            }
-            if (event.getEntity() instanceof Fox fox) {
-                fox.targetSelector.addGoal(7, new NearestAttackableTargetGoal<>(fox, GingerbreadManEntity.class, 40, false, false, null));
-            }
-        } catch (Exception e) {
-            AlexsCaves.LOGGER.warn("Tried to add unique behaviors to vanilla mobs and encountered an error");
         }
     }
 
@@ -510,50 +410,6 @@ public class CommonEvents {
         double d0 = player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE).getValue();
         Vec3 vec31 = vec3.add((double) f6 * d0, (double) f5 * d0, (double) f7 * d0);
         return level.clip(new ClipContext(vec3, vec31, ClipContext.Block.OUTLINE, fluid, player));
-    }
-
-    @SubscribeEvent
-    public void onUpdateAnvil(AnvilUpdateEvent event) {
-        // In 1.21, enchantments are data-driven - use ItemEnchantments API
-        ItemEnchantments leftEnchants = event.getLeft().getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        ItemEnchantments rightEnchants = event.getRight().getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        
-        if (event.getLeft().getItem() instanceof AlwaysCombinableOnAnvil && event.getLeft().getItem() == event.getRight().getItem() && !leftEnchants.isEmpty() && !rightEnchants.isEmpty()) {
-            ItemEnchantments.Mutable mutableEnchants = new ItemEnchantments.Mutable(leftEnchants);
-            int cost = 0;
-            
-            for (var entry : rightEnchants.entrySet()) {
-                Holder<Enchantment> enchantHolder = entry.getKey();
-                int rightLevel = entry.getIntValue();
-                int leftLevel = leftEnchants.getLevel(enchantHolder);
-                int newLevel = leftLevel == rightLevel ? rightLevel + 1 : Math.max(rightLevel, leftLevel);
-                
-                // Check compatibility with other enchantments
-                boolean canCombine = true;
-                for (var existingEntry : leftEnchants.entrySet()) {
-                    if (!existingEntry.getKey().equals(enchantHolder) && !Enchantment.areCompatible(enchantHolder, existingEntry.getKey())) {
-                        canCombine = false;
-                        cost++;
-                    }
-                }
-                
-                if (canCombine) {
-                    Enchantment enchantment = enchantHolder.value();
-                    if (newLevel > enchantment.getMaxLevel()) {
-                        newLevel = enchantment.getMaxLevel();
-                    }
-                    mutableEnchants.set(enchantHolder, newLevel);
-                    // Use anvil cost from enchantment definition (default to 1 if not available)
-                    int enchantCost = enchantment.getAnvilCost();
-                    cost += enchantCost * newLevel;
-                }
-            }
-            
-            event.setXpCost(cost);
-            ItemStack copy = event.getLeft().copy();
-            copy.set(DataComponents.ENCHANTMENTS, mutableEnchants.toImmutable());
-            event.setOutput(copy);
-        }
     }
 
     private static boolean itemTagContainsAC(CompoundTag tag, String tagID, boolean allowUndergroundCabin) {

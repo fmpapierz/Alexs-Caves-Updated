@@ -59,6 +59,9 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
     private EntityDimensions dimensions;
 
     @Shadow
+    private float eyeHeight;
+
+    @Shadow
     protected abstract void playStepSound(BlockPos pos, BlockState state);
 
     @Unique
@@ -131,6 +134,11 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
         }
     }
 
+    /**
+     * Skips {@code Direction.UP} deliberately: for ceiling walking the eye height itself is mirrored by
+     * {@link #ac_adjustEyeHeightForAttachment}, so the vanilla eye-position math is already correct there and
+     * only the horizontal faces need the full positional override.
+     */
     @Inject(method = "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;",
             at = @At("HEAD"), cancellable = true, require = 1)
     private void ac_getEyePositionLerp(float partialTick, CallbackInfoReturnable<Vec3> cir) {
@@ -138,6 +146,26 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
         if (face != Direction.DOWN && face != Direction.UP) {
             cir.setReturnValue(MagnetUtil.getEyePositionForAttachment(
                     (Entity) (Object) this, face, partialTick));
+        }
+    }
+
+    /**
+     * The eye-height half of magnet ceiling/wall walking, previously a NeoForge-only {@code EntityEvent.Size}
+     * handler ({@code CommonEvents.resizeEntity}) — Fabric got default eye heights, so a ceiling-walking
+     * entity's eye level (and everything downstream of {@code getEyeY}: fluid checks, targeting, the
+     * partial-tick eye position that {@link #ac_getEyePositionLerp} leaves alone for {@code UP}) was computed
+     * as if it stood on the floor. Runs at the same point the NeoForge hook patched in — right where
+     * {@code refreshDimensions} has just written the vanilla eye height — and overwrites the field from the
+     * CURRENT pose dimensions, which magnetism never modifies, so the mirror cannot compound across refreshes
+     * the way the old event's read-modify-write of the live eye height could.
+     */
+    @Inject(method = "refreshDimensions()V", at = @At("TAIL"), require = 1)
+    private void ac_adjustEyeHeightForAttachment(CallbackInfo ci) {
+        Direction face = this.getMagneticAttachmentFace();
+        if (face == Direction.UP) {
+            this.eyeHeight = this.dimensions.height() - this.dimensions.eyeHeight();
+        } else if (face.getAxis() != Direction.Axis.Y) {
+            this.eyeHeight = 0.0F;
         }
     }
 

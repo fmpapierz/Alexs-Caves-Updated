@@ -78,9 +78,10 @@ import java.util.Optional;
  * <p>Server-authoritative gameplay is wired via {@code fabric-lifecycle-events-v1} (server start/stop/tick),
  * {@code fabric-entity-events-v1} ({@link ServerLivingEntityEvents}, {@link ServerMobEffectEvents},
  * {@link ServerEntityLevelChangeEvents}), {@code fabric-events-interaction-v0} (attack/use callbacks) and
- * {@code fabric-networking-api-v1} (player join). A handful of NeoForge handlers have no clean Fabric-API analogue
- * (entity size, living heal, target change, per-entity tick, finalize-spawn, anvil update) and are intentionally not
- * registered here; those must be implemented as mixins (see the class-level TODO notes below).
+ * {@code fabric-networking-api-v1} (player join). The NeoForge handlers with no clean Fabric-API analogue are
+ * implemented as {@code :common} mixins shared by both loaders instead of here: entity size (eye height) in
+ * {@code EntityMagnetismMixin}, living heal and per-entity tick in {@code LivingEntityMixin}, target change and
+ * finalize-spawn in {@code MobMixin}/{@code DrownedMixin}, and anvil update in {@code AnvilMenuMixin}.
  */
 public class FabricCommonEvents {
 
