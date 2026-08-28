@@ -59,10 +59,13 @@ public class ClientEvents {
     //     EntityRenderDispatcherCameraMixin, which cancels the dispatcher's own submit and consumes the
     //     block; see ACNestedEntityRenderer#submit.
     //   * turned a magnetically attached mob's head so the model looked along the attachment face —
-    //     LivingEntityRendererExtractMixin, wrapping extractRenderState with
-    //     HeadRotationEntityAccessor#set/resetMagnetHeadRotation. It has to be around the extract rather than
-    //     around the submit, because extractRenderState is what resolves yHeadRotO/yHeadRot/xRot into
-    //     state.bodyRot, state.yRot and state.xRot; by submit time the model reads only the state.
+    //     LivingEntityRendererExtractMixin, at the tail of extractRenderState, calling
+    //     ACClientEventHandlers#applyMagnetHeadRotation. It has to be at the extract rather than around the
+    //     submit, because extractRenderState is what resolves yHeadRotO/yHeadRot/xRot into state.bodyRot,
+    //     state.yRot and state.xRot; by submit time the model reads only the state. Note it edits the
+    //     extracted state, NOT the entity's rotation fields the way the 1.21.1 pair did — Entity#setXRot
+    //     clamps to [-90, 90] in 26.2 while xRotO does not, so flipping the fields desynced the two ends of
+    //     the pitch interpolation and the head sheared through the gap every tick.
     //   * drew the third-person raygun beams and the Darkness Incarnate shadow trail —
     //     LivingEntityRendererSubmitMixin, injecting at the tail of LivingEntityRenderer#submit, which is the
     //     very point NeoForge posts RenderLivingEvent.Post from. The bodies live in ACWorldRenderHandler.

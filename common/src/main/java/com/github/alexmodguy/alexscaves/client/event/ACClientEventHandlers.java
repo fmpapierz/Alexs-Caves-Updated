@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -52,6 +53,37 @@ public final class ACClientEventHandlers {
                     width, height);
             rotateForAngle(entity, poseStack, magnetic.getMagneticAttachmentFace(), progress,
                     width, height);
+        }
+    }
+
+    /**
+     * Turns a magnetically attached mob's head so the model looks along its attachment face, applied to the
+     * already-extracted render state rather than to the live entity.
+     *
+     * <p>The 1.21.1 version flipped the entity's own {@code yHeadRot}/{@code yHeadRotO}/{@code xRot}/
+     * {@code xRotO} before the render and put them back after it. That cannot work in 26.2, because
+     * {@code Entity#setXRot} is no longer a plain assignment -- it is
+     * {@code this.xRot = Math.clamp(xRot % 360.0F, -90.0F, 90.0F)} -- while {@code xRotO} is still a bare
+     * public field. So {@code setXRot(180 - getXRot()); xRotO = 180 - xRotO} on a mob looking level stored
+     * {@code xRot = 90} next to {@code xRotO = 180}, and {@code entity.getXRot(partialTicks)} swept the head
+     * through those 90 degrees on every tick, over and over: the "head spazzing" this replaces.
+     *
+     * <p>Both branches below are the exact effect the old field flip had on what {@code extractRenderState}
+     * resolves. {@code state.yRot} is {@code wrapDegrees(headRot - bodyRot)}, and the old code mirrored the
+     * head about the body ({@code yHeadRot' = 2 * yBodyRot - yHeadRot}), which is that difference negated;
+     * {@code state.xRot} is {@code lerp(pt, xRotO, xRot)}, and
+     * {@code lerp(pt, 180 - xRotO, 180 - xRot)} is {@code 180 - lerp(pt, xRotO, xRot)}. Nothing here can
+     * accumulate or drift: extraction rewrites both fields from scratch every frame, so there is no saved
+     * value to restore and no live rotation left mutated for the next frame to read.
+     */
+    public static void applyMagnetHeadRotation(LivingEntity entity, LivingEntityRenderState state) {
+        Direction face = MagnetUtil.getEntityMagneticDirection(entity);
+        if (face == Direction.UP) {
+            state.yRot = -state.yRot;
+            state.xRot = 180.0F - state.xRot;
+        } else if (face != Direction.DOWN && entity instanceof Player) {
+            // Wall attachment tips only the player model up; mobs kept their pitch here in 1.21.1 too.
+            state.xRot += 90.0F;
         }
     }
 

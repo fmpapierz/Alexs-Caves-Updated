@@ -301,24 +301,6 @@ public class MagnetUtil {
         return entity.is(ACTagRegistry.MAGNETIC_ENTITIES);
     }
 
-    public static void rotateHead(LivingEntity entity) {
-        Direction direction = getEntityMagneticDirection(entity);
-
-        if (direction == Direction.UP) {
-            float f = entity.getYHeadRot() - entity.yBodyRot;
-            float f1 = entity.yHeadRotO - entity.yBodyRotO;
-            entity.setYHeadRot(entity.yBodyRot - f);
-            entity.yHeadRotO = entity.yBodyRotO - f1;
-            entity.setXRot(180 - entity.getXRot());
-            entity.xRotO = 180 - entity.xRotO;
-        } else if (direction != Direction.DOWN) {
-            float f = entity instanceof Player ? 90 : 0;
-            entity.setXRot(entity.getXRot() + f);
-            entity.xRotO = entity.xRotO + f;
-
-        }
-    }
-
     public static Vec3 getEyePositionForAttachment(Entity entity, Direction face, float partialTicks) {
         // instanceof, not a cast: the duck used to be implemented by a :neoforge-only mixin, so on Fabric this was
         // a ClassCastException. It is :common (EntityMagnetismMixin) now, but keep the guard -- progress 0 means

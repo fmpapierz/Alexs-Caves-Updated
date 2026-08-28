@@ -5,7 +5,6 @@ import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.VallumraptorEntity;
 import com.github.alexmodguy.alexscaves.server.entity.util.DarknessIncarnateUserAccessor;
 import com.github.alexmodguy.alexscaves.server.entity.util.FrostmintFreezableAccessor;
-import com.github.alexmodguy.alexscaves.server.entity.util.HeadRotationEntityAccessor;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagnetUtil;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityAccessor;
 import com.github.alexmodguy.alexscaves.server.entity.util.WatcherPossessionAccessor;
@@ -47,9 +46,9 @@ import javax.annotation.Nullable;
 
 /**
  * Shared {@code LivingEntity} patches, in {@code :common} so both loaders get them. This used to be a
- * {@code :neoforge}-only mixin, which left Fabric with none of it: nothing implemented the four ducks
- * ({@link HeadRotationEntityAccessor}, {@link WatcherPossessionAccessor}, {@link DarknessIncarnateUserAccessor},
- * {@link FrostmintFreezableAccessor}), so every {@code instanceof} guard against them was simply false on Fabric
+ * {@code :neoforge}-only mixin, which left Fabric with none of it: nothing implemented the three ducks
+ * ({@link WatcherPossessionAccessor}, {@link DarknessIncarnateUserAccessor}, {@link FrostmintFreezableAccessor}),
+ * so every {@code instanceof} guard against them was simply false on Fabric
  * and watcher possession, darkness-incarnate slow fall and frostmint freezing silently did nothing there.
  *
  * <p>The tick TAIL below also carries what NeoForge's {@code CommonEvents.livingTick} (an
@@ -62,13 +61,7 @@ import javax.annotation.Nullable;
  * sets {@code injectors.defaultRequire 0}, so without it a moved anchor would fail silently there.
  */
 @Mixin(LivingEntity.class)
-public abstract class LivingEntityMixin extends Entity implements HeadRotationEntityAccessor, WatcherPossessionAccessor, DarknessIncarnateUserAccessor, FrostmintFreezableAccessor {
-
-    @Shadow
-    public abstract float getYHeadRot();
-
-    @Shadow
-    public float yHeadRotO;
+public abstract class LivingEntityMixin extends Entity implements WatcherPossessionAccessor, DarknessIncarnateUserAccessor, FrostmintFreezableAccessor {
 
     @Shadow
     public abstract boolean hasEffect(Holder<MobEffect> effect);
@@ -78,22 +71,10 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
     public WalkAnimationState walkAnimation;
 
     @Shadow
-    public float yHeadRot;
-
-    @Shadow
     public abstract boolean addEffect(MobEffectInstance effectInstance);
 
     @Shadow
     public abstract boolean canFreeze();
-
-    @Unique
-    private float prevHeadYaw;
-    @Unique
-    private float prevHeadYaw0;
-    @Unique
-    private float prevHeadPitch;
-    @Unique
-    private float prevHeadPitch0;
 
     @Unique
     private boolean watcherPossessionFlag;
@@ -218,23 +199,6 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
         if (attacker instanceof Raider raider && (Object) this instanceof AbstractIllager illager && ac_isPossessed(raider)) {
             illager.setTarget(raider);
         }
-    }
-
-    @Override
-    public void setMagnetHeadRotation() {
-        prevHeadYaw = this.getYHeadRot();
-        prevHeadYaw0 = this.yHeadRotO;
-        prevHeadPitch = this.getXRot();
-        prevHeadPitch0 = this.xRotO;
-        MagnetUtil.rotateHead((LivingEntity) (Entity) this);
-    }
-
-    @Override
-    public void resetMagnetHeadRotation() {
-        this.yHeadRot = prevHeadYaw;
-        this.yHeadRotO = prevHeadYaw0;
-        setXRot(prevHeadPitch);
-        this.xRotO = prevHeadPitch0;
     }
 
     @Override
