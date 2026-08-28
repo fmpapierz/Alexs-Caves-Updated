@@ -11,8 +11,12 @@ import com.github.alexmodguy.alexscaves.mixin.client.AdvancementWidgetAccessor;
 import com.github.alexmodguy.alexscaves.mixin.client.AdvancementsScreenAccessor;
 import com.github.alexmodguy.alexscaves.server.entity.item.BeholderEyeEntity;
 import com.github.alexmodguy.alexscaves.server.entity.util.PossessesCamera;
+import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.server.item.DarknessArmorItem;
+import com.github.alexmodguy.alexscaves.server.item.KeybindUsingArmor;
 import com.github.alexmodguy.alexscaves.server.level.biome.ACBiomeRegistry;
 import com.github.alexmodguy.alexscaves.server.level.biome.BiomeSampler;
+import com.github.alexmodguy.alexscaves.server.message.ArmorKeyMessage;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.advancements.AdvancementTab;
@@ -22,6 +26,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,6 +50,7 @@ public final class ACClientTickHandler {
         if (!Minecraft.getInstance().isPaused() && Minecraft.getInstance().level != null
                 && Minecraft.getInstance().player != null) {
             ClientTickRateTracker.getForClient(Minecraft.getInstance()).masterTick();
+            tickKeybindArmor();
         }
         // Tick down bubbled effect visual timers
         ClientProxy.tickBubbledEffects();
@@ -163,6 +171,36 @@ public final class ACClientTickHandler {
                             (double) trySpawnParticleBlockPos.getZ() + level.getRandom().nextDouble(), 0.0D, 0.0D, 0.0D);
                 }
             }
+        }
+    }
+
+    /**
+     * Polls the special-ability key for worn {@link KeybindUsingArmor} and tells the server about it.
+     *
+     * <p>In 1.21.1 this lived in the client half of {@code DarknessArmorItem#inventoryTick}. 26.2 made item
+     * ticking server-only -- {@code ItemStack#inventoryTick} forwards to the item only
+     * {@code if (level instanceof ServerLevel)} -- so the item can no longer see the client at all, and the
+     * poll has to run from the client tick instead. Without it {@link ArmorKeyMessage} has no sender
+     * anywhere and a fully charged cloak of darkness never activates.
+     *
+     * <p>Mount abilities on the same key are unaffected: those poll from the mount's own {@code tick},
+     * which still runs on both sides.
+     */
+    private static void tickKeybindArmor() {
+        if (!AlexsCaves.PROXY.isKeyDown(2)) {
+            return;
+        }
+        Player player = AlexsCaves.PROXY.getClientSidePlayer();
+        if (player == null) {
+            return;
+        }
+        ItemStack chestStack = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (chestStack.is(ACItemRegistry.CLOAK_OF_DARKNESS.get()) && chestStack.getItem() instanceof KeybindUsingArmor armor
+                && DarknessArmorItem.getMeterProgress(chestStack) >= 1.0F) {
+            AlexsCaves.sendMSGToServer(new ArmorKeyMessage(EquipmentSlot.CHEST.ordinal(), player.getId(), 2));
+            // Runs the same activation on the client copy so the charge meter empties on the same frame the
+            // key is pressed; that is also what stops this from re-firing every tick while the key is held.
+            armor.onKeyPacket(player, chestStack, 2);
         }
     }
 
