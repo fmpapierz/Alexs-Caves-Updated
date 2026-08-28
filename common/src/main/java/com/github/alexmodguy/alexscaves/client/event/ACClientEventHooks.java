@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.github.alexmodguy.alexscaves.server.entity.util.PossessesCamera;
+import com.github.alexmodguy.alexscaves.server.item.RaygunItem;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -35,6 +36,10 @@ public final class ACClientEventHooks {
         if (!entity.level().isClientSide()) {
             return;
         }
+        // 26.2: Item#inventoryTick is ServerLevel-only, so the raygun's client-side UseTime ramp -- what the
+        // beam, the gun model's charge-up and the firing sound all read -- lost its only caller. Restore it
+        // here, on the client tick of every living entity, which is the set Inventory#tick used to reach.
+        RaygunItem.clientTickUseTime(entity);
         if (entity.hasEffect(ACEffectRegistry.STUNNED)) {
             // 26.2: StunnedEffect.applyEffectTick is now ServerLevel-only (Level.addParticle is a no-op on the
             // server), so the original client-side stun-star spawn was silently dropped. Restore it on the

@@ -106,33 +106,57 @@ public class RaygunItem extends Item implements UpdatesStackTags, AlwaysCombinab
         return 72000;
     }
 
+    @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @javax.annotation.Nullable EquipmentSlot slot) {
         super.inventoryTick(stack, level, entity, slot);
         boolean using = entity instanceof LivingEntity living && living.getUseItem().equals(stack);
-        int useTime = getUseTime(stack);
-        if(!level.isClientSide()){
-            if (ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.SOLAR, stack) > 0 && !using) {
-                int charge = getCharge(stack);
-                if (charge > 0 && level.getRandom().nextFloat() < 0.02F) {
-                    BlockPos playerPos = entity.blockPosition().above();
-                    // 26.2 removed Level#getTimeOfDay/#isDay from the server-side API; isBrightOutside()
-                    // already means "daytime in a non-fixed-time dimension" (skyDarken < 4 && !hasFixedTime).
-                    if (level.canSeeSky(playerPos) && level.isBrightOutside()) {
-                        setCharge(stack, charge - 1);
-                        setUseTime(stack, 0);
-                    }
+        if (ACEnchantmentHelper.getEnchantmentLevel(level, ACEnchantmentRegistry.SOLAR, stack) > 0 && !using) {
+            int charge = getCharge(stack);
+            if (charge > 0 && level.getRandom().nextFloat() < 0.02F) {
+                BlockPos playerPos = entity.blockPosition().above();
+                // 26.2 removed Level#getTimeOfDay/#isDay from the server-side API; isBrightOutside()
+                // already means "daytime in a non-fixed-time dimension" (skyDarken < 4 && !hasFixedTime).
+                if (level.canSeeSky(playerPos) && level.isBrightOutside()) {
+                    setCharge(stack, charge - 1);
+                    setUseTime(stack, 0);
                 }
             }
-        }else{
+        }
+    }
+
+    /**
+     * The client half of the old two-sided {@code inventoryTick}: the UseTime ramp that everything visual about
+     * a firing raygun reads -- the beam's own {@code getUseTime(stack) >= 5} gate, the gun model's charge-up in
+     * {@code ACItemstackRenderer} and {@code RaygunSound}'s volume.
+     *
+     * <p>26.2 narrowed {@code Item#inventoryTick} to {@code ServerLevel} and {@code ItemStack#inventoryTick}
+     * only forwards to it {@code if (level instanceof ServerLevel)}, so the client branch this came from could
+     * never run again and UseTime sat at 0 forever. Nothing on the server writes it either, so no amount of
+     * syncing would have covered for it.
+     *
+     * <p>Driven per client living entity from {@link com.github.alexmodguy.alexscaves.client.event.ACClientEventHooks#onEntityTickPost},
+     * which reaches both the local player and every other player the client can see -- the same set
+     * {@code Inventory#tick} used to cover, since a remote player's held stack lives in their inventory too.
+     */
+    public static void clientTickUseTime(LivingEntity entity) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = entity.getItemInHand(hand);
+            if (!(stack.getItem() instanceof RaygunItem)) {
+                continue;
+            }
+            // By hand rather than by stack identity: an equipment resync swaps in a fresh ItemStack object and
+            // would break the reference comparison inventoryTick could rely on.
+            boolean using = entity.isUsingItem() && entity.getUsedItemHand() == hand;
+            int useTime = getUseTime(stack);
             CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
             if (tag.getIntOr("PrevUseTime", 0) != tag.getIntOr("UseTime", 0)) {
-                tag.putInt("PrevUseTime", getUseTime(stack));
+                tag.putInt("PrevUseTime", useTime);
                 stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
             }
-            if (using && useTime < 5.0F) {
+            if (using && useTime < 5) {
                 setUseTime(stack, useTime + 1);
             }
-            if (!using && useTime > 0.0F) {
+            if (!using && useTime > 0) {
                 setUseTime(stack, useTime - 1);
             }
         }

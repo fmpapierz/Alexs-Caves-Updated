@@ -1,5 +1,6 @@
 package com.github.alexmodguy.alexscaves.client.render;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import net.minecraft.util.Util;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.OutputTarget;
@@ -318,11 +319,18 @@ public class ACRenderTypes {
 
     private static RenderType energySwirlBeam(String name, com.mojang.blaze3d.pipeline.RenderPipeline pipeline,
                                               Identifier texture, boolean irradiated) {
-        return RenderType.create(name, RenderSetup.builder(pipeline)
+        RenderSetup.RenderSetupBuilder builder = RenderSetup.builder(pipeline)
                 .withTexture("Sampler0", texture)
                 .setOutputTarget(irradiated ? IRRADIATED_OUTPUT : OutputTarget.ITEM_ENTITY_TARGET)
-                .useLightmap().sortOnUpload()
-                .createRenderSetup());
+                .useLightmap();
+        // sortOnUpload is only legal on a QUADS topology now. StagedVertexBuffer#appendDraw throws
+        // "Cannot sort draw with TRIANGLES" outright, where pre-26.2 the flag was simply ignored for a
+        // non-quad mode -- so the raygun ray (two crossed triangles) carried it harmlessly then and would
+        // take the whole frame down with it now. The tremorzilla beam is QUADS and keeps it.
+        if (pipeline.getPrimitiveTopology() == PrimitiveTopology.QUADS) {
+            builder.sortOnUpload();
+        }
+        return RenderType.create(name, builder.createRenderSetup());
     }
 
     private static final Function<Identifier, RenderType> PURPLE_WITCH = Util.memoize(texture ->

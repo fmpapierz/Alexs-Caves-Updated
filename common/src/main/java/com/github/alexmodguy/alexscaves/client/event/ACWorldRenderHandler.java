@@ -49,9 +49,12 @@ public final class ACWorldRenderHandler {
             return;
         }
         float partialTick = source.ac_getSourcePartialTick();
-        // Third-person raygun beams. In first person the camera entity's beams are drawn from the level pass
-        // instead, by submitFirstPersonRaygunRays.
-        if (!Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+        // Raygun beams drawn from the shooter's own model. Only the camera entity in first person is skipped --
+        // submitFirstPersonRaygunRays draws that one from the camera instead, and drawing it here as well would
+        // double it. The pre-26.2 handler tested the camera type alone, which also silenced every OTHER entity's
+        // beams for as long as the player stayed in first person.
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!(minecraft.options.getCameraType().isFirstPerson() && entity == minecraft.getCameraEntity())) {
             RaygunRenderHelper.renderRaysFor(entity, entity.getPosition(partialTick), poseStack,
                     submitNodeCollector, partialTick, false, 0);
         }
@@ -66,8 +69,9 @@ public final class ACWorldRenderHandler {
      * pass's projection.
      *
      * <p>Pass 2 (the irradiated glow) is submitted before pass 1 (the beam), the order the 1.21.1 AFTER_SKY and
-     * AFTER_ENTITIES render stages drew them in. Their relative depth no longer depends on that: the two raygun
-     * render types sort themselves, and the irradiated one draws into AC's own glow target.</p>
+     * AFTER_ENTITIES render stages drew them in. Nothing depends on that order any more: the glow pass draws
+     * into AC's own irradiated target and only reaches the screen through that chain's composite, so the two
+     * never share a pixel to sort against.</p>
      *
      * @param cameraPos the camera's world position, which the caller's identity pose stack is relative to
      */
