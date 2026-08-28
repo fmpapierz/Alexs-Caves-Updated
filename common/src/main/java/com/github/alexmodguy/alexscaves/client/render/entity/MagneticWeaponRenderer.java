@@ -98,16 +98,15 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
             } else {
                 fromVec = entity.getControllerHandPos(player, partialTicks);
             }
-            // LightningRender bakes a bolt's vertices once and reuses them until the next refresh (~3 per
-            // second), so the endpoints must be expressed in a frame that MOVES with the weapon. Feeding it
-            // absolute world coordinates pinned each cached bolt to the world position it was built at, and
-            // moving the player dragged the bolt away from the weapon until the next rebuild snapped it back.
-            // Anchoring at the weapon instead lets the pose carry the cached geometry every frame; only the
-            // crackle shape refreshes on its own timer, which is what that timer is for.
-            Vec3 weaponPos = new Vec3(state.x, state.y, state.z);
-            Vec3 toVec = new Vec3(0, 0.24F, 0);
-            fromVec = fromVec.subtract(weaponPos);
+            // The weapon end uses the same interpolated position the model is drawn at (state.x/y/z, which the
+            // pose back-out below cancels); entity.position() is the raw tick position and put the bolt's end a
+            // tick behind the weapon.
+            Vec3 toVec = new Vec3(state.x, state.y, state.z).add(0, 0.24F, 0);
             poseStack.pushPose();
+            // The bolt's endpoints are absolute world coordinates, so back the pose out of the entity
+            // translation the dispatcher applied and leave it at the world origin in camera space (the bob
+            // above stays applied, exactly as it did pre-26.2).
+            poseStack.translate(-state.x, -state.y, -state.z);
             int segCount = Mth.clamp((int) entity.distanceTo(player) + 2, 3, 30);
             float spreadFactor = Mth.clamp((10 - entity.distanceTo(player)) / 10F * 0.2F, 0.01F, 0.2F);
             float returnProgress = entity.getReturnProgress(partialTicks);
