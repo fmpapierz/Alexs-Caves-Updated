@@ -7,6 +7,7 @@ import com.github.alexmodguy.alexscaves.platform.Services;
 import com.github.alexmodguy.alexscaves.platform.services.ChunkLoadController;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
 import com.github.alexmodguy.alexscaves.server.config.ACServerConfig;
+import com.github.alexmodguy.alexscaves.server.misc.WebHelper;
 import com.mojang.logging.LogUtils;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -14,6 +15,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -56,5 +59,30 @@ public class AlexsCaves {
 
     public static <MSG extends CustomPacketPayload> void sendNonLocal(MSG msg, ServerPlayer player) {
         Network.sendToPlayer(player, msg);
+    }
+
+    /**
+     * Populates {@link #MOD_GENERATION_CONFLICTS} with the worldgen-incompatible mod ids (fetched from the
+     * upstream repository, with the bundled {@code warning/mod_generation_conflicts.txt} as fallback). Called
+     * once per launch by each loader's bootstrap ({@code AlexsCavesNeoForge.commonSetup},
+     * {@code AlexsCavesFabric.onInitialize}); the login handlers then warn joining players when one of the
+     * listed mods is installed.
+     */
+    public static void readModIncompatibilities() {
+        BufferedReader urlContents = WebHelper.getURLContents(
+                "https://raw.githubusercontent.com/AlexModGuy/AlexsCaves/main/src/main/resources/assets/alexscaves/warning/mod_generation_conflicts.txt",
+                "assets/alexscaves/warning/mod_generation_conflicts.txt");
+        if (urlContents != null) {
+            try {
+                String line;
+                while ((line = urlContents.readLine()) != null) {
+                    MOD_GENERATION_CONFLICTS.add(line);
+                }
+            } catch (IOException e) {
+                LOGGER.warn("Failed to load mod conflicts");
+            }
+        } else {
+            LOGGER.warn("Failed to load mod conflicts");
+        }
     }
 }

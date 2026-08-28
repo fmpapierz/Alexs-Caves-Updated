@@ -46,9 +46,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-
 /**
  * NeoForge entrypoint. Populates the loader-agnostic {@link AlexsCaves} statics (proxy, config) and performs all
  * NeoForge-specific wiring: config-spec registration, mod-bus event listeners, deferred-registry flushing, network
@@ -172,7 +169,7 @@ public class AlexsCavesNeoForge {
             ACBlockEntityRegistry.expandVanillaDefinitions();
             ACPOIRegistry.registerPoiStates();
         });
-        readModIncompatibilities();
+        AlexsCaves.readModIncompatibilities();
     }
 
     private void registerTicketControllers(RegisterTicketControllersEvent event) {
@@ -195,23 +192,5 @@ public class AlexsCavesNeoForge {
 
     private void registerLayerDefinitions(final EntityRenderersEvent.RegisterLayerDefinitions event) {
         ACModelLayers.registerAll(event::registerLayerDefinition);
-    }
-
-    private void readModIncompatibilities() {
-        BufferedReader urlContents = WebHelper.getURLContents(
-                "https://raw.githubusercontent.com/AlexModGuy/AlexsCaves/main/src/main/resources/assets/alexscaves/warning/mod_generation_conflicts.txt",
-                "assets/alexscaves/warning/mod_generation_conflicts.txt");
-        if (urlContents != null) {
-            try {
-                String line;
-                while ((line = urlContents.readLine()) != null) {
-                    AlexsCaves.MOD_GENERATION_CONFLICTS.add(line);
-                }
-            } catch (IOException e) {
-                AlexsCaves.LOGGER.warn("Failed to load mod conflicts");
-            }
-        } else {
-            AlexsCaves.LOGGER.warn("Failed to load mod conflicts");
-        }
     }
 }

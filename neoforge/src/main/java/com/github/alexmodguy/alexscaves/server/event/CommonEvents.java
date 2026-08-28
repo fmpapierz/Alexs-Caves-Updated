@@ -440,7 +440,9 @@ public class CommonEvents {
 
     @SubscribeEvent
     public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (AlexsCaves.COMMON_CONFIG.warnGenerationIncompatibility.get() && !AlexsCaves.MOD_GENERATION_CONFLICTS.isEmpty() && event.getEntity().level().isClientSide()) {
+        // The login event fires on the logical server; the 1.20.1 isClientSide() guard was inverted and
+        // suppressed the warning entirely, so it is negated here (the Fabric join handler matches).
+        if (AlexsCaves.COMMON_CONFIG.warnGenerationIncompatibility.get() && !AlexsCaves.MOD_GENERATION_CONFLICTS.isEmpty() && !event.getEntity().level().isClientSide()) {
             for (String modid : AlexsCaves.MOD_GENERATION_CONFLICTS) {
                 if (com.github.alexmodguy.alexscaves.platform.Services.PLATFORM.isModLoaded(modid)) {
                     event.getEntity().sendSystemMessage(Component.translatable("alexscaves.startup_warning.generation_incompatible", modid).withStyle(ChatFormatting.RED));

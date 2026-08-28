@@ -24,9 +24,11 @@ import java.util.Collection;
 
 /**
  * Fabric implementation of {@link IEventHooks}. Fabric has no direct analogue of NeoForge's game-event hooks, so
- * each method returns the vanilla-equivalent default: the mob-griefing gamerule for {@link #canEntityGrief}, and
- * "not cancelled / values unchanged" for everything else. Fabric-callback wiring for third-party interop can be
- * added here later without touching the shared call sites.
+ * each notification method returns the vanilla-equivalent default: the mob-griefing gamerule for
+ * {@link #canEntityGrief}, and "not cancelled / values unchanged" for everything else. Fabric-callback wiring for
+ * third-party interop can be added here later without touching the shared call sites. Drop capture
+ * ({@link #beginCaptureDrops}/{@link #endCaptureDrops}) is real, backed by {@link FabricDropCapture} and its
+ * {@code EntityDropCaptureMixin}.
  */
 public class FabricEventHooks implements IEventHooks {
 
@@ -94,11 +96,11 @@ public class FabricEventHooks implements IEventHooks {
 
     @Override
     public void beginCaptureDrops(LivingEntity entity) {
-        // Fabric has no drop-capture hook; drops spawn normally at the death location.
+        FabricDropCapture.begin(entity);
     }
 
     @Override
     public Collection<ItemEntity> endCaptureDrops(LivingEntity entity) {
-        return java.util.Collections.emptyList();
+        return FabricDropCapture.end(entity);
     }
 }

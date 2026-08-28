@@ -2,6 +2,7 @@ package com.github.alexmodguy.alexscaves.fabric;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.config.ACClientConfig;
+import com.github.alexmodguy.alexscaves.fabric.chunk.FabricChunkLoadingService;
 import com.github.alexmodguy.alexscaves.fabric.config.FabricConfigBuilder;
 import com.github.alexmodguy.alexscaves.fabric.entity.FabricEntityAttributes;
 import com.github.alexmodguy.alexscaves.fabric.event.FabricBiomeInjection;
@@ -42,9 +43,15 @@ public class AlexsCavesFabric implements ModInitializer {
         LOGGER.info("Alex's Caves (Fabric) initialising on platform {} ({} environment)",
                 Services.PLATFORM.getPlatformName(), Services.PLATFORM.getEnvironmentName());
 
-        // Config: no TOML config UI on the Fabric side yet, so every value resolves to its declared default.
-        AlexsCaves.COMMON_CONFIG = new ACServerConfig(new FabricConfigBuilder());
-        AlexsCaves.CLIENT_CONFIG = new ACClientConfig(new FabricConfigBuilder());
+        // Chunk loading: register AC's transient forced-chunk ticket type while the registries are still
+        // writable (backs FabricChunkLoadingService for the nuke / beholder eye / occult gem / remote detonator).
+        FabricChunkLoadingService.registerTicketType();
+
+        // Config: file-backed TOML mirroring the NeoForge files (config/alexscaves-general.toml and
+        // config/alexscaves-client.toml) — same keys, comments and ranges on both loaders. Values load from
+        // disk on first read, so they are resolved before BiomeGenerationConfig.reloadConfig() below runs.
+        AlexsCaves.COMMON_CONFIG = new ACServerConfig(new FabricConfigBuilder("alexscaves-general.toml"));
+        AlexsCaves.CLIENT_CONFIG = new ACClientConfig(new FabricConfigBuilder("alexscaves-client.toml"));
 
         // Proxy: the common proxy covers server/worldgen and shared logic. A Fabric client proxy (renderers,
         // client-only hooks) is a later phase and may override this in the client entrypoint.
@@ -80,6 +87,10 @@ public class AlexsCavesFabric implements ModInitializer {
 
         // Overworld cave-biome injection (ported from NeoForge's biome-source mixins + ServerAboutToStart wiring).
         FabricBiomeInjection.init();
+
+        // Worldgen-conflict warnings (NeoForge runs this in commonSetup): populates MOD_GENERATION_CONFLICTS
+        // so the join handler in FabricCommonEvents can warn players about known-incompatible generation mods.
+        AlexsCaves.readModIncompatibilities();
 
         // Client-only: drain the stashed clientbound receivers into ClientPlayNetworking. Guarded so a dedicated
         // server never classloads client networking. Runs AFTER ACNetworkPayloads.register above filled the list.

@@ -8,11 +8,12 @@ import java.util.function.Supplier;
  * ({@code AlexsCaves.COMMON_CONFIG.someValue.get()}) are identical on every loader.
  *
  * <p>On NeoForge this wraps a {@code ModConfigSpec.Builder} (whose {@code ConfigValue}s already implement
- * {@link Supplier}); on Fabric it simply returns constant default suppliers (no config file UI yet).
+ * {@link Supplier}); on Fabric a file-backed TOML builder writes and reads the same
+ * {@code config/alexscaves-*.toml} files.
  */
 public interface IConfigBuilder {
 
-    /** Begin a config section/category. NeoForge maps this to a TOML table; Fabric ignores it. */
+    /** Begin a config section/category. Both loaders map this to a TOML table. */
     void push(String section);
 
     /** End the current section. */

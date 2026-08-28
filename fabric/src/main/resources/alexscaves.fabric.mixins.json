@@ -7,9 +7,12 @@
     "AxeItemMixin",
     "BiomeSourceMixin",
     "ChunkStatusMixin",
+    "EntityDropCaptureMixin",
+    "EntityPersistentDataMixin",
     "ItemStackRarityNameMixin",
     "MultiNoiseBiomeSourceMixin",
-    "ProjectileUtilMixin"
+    "ProjectileUtilMixin",
+    "ServerPlayerRestoreFromMixin"
   ],
   "client": [
     "client.AbstractClientPlayerFovMixin",

@@ -349,10 +349,8 @@ public class FabricCommonEvents {
     // ------------------------------------------------------------------------------------------------------------
 
     private static void registerConnectionEvents() {
-        // NeoForge: playerLoggedIn(PlayerEvent.PlayerLoggedInEvent). NOTE: the NeoForge handler is guarded by
-        // level().isClientSide(), which is always false on the logical server where the login event fires -- so it
-        // never actually sent the warning. We drop that guard here and deliver the warning to the joining player,
-        // which appears to be the intent.
+        // NeoForge: playerLoggedIn(PlayerEvent.PlayerLoggedInEvent), which delivers the same warning
+        // server-side to the joining player.
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             if (AlexsCaves.COMMON_CONFIG.warnGenerationIncompatibility.get() && !AlexsCaves.MOD_GENERATION_CONFLICTS.isEmpty()) {
