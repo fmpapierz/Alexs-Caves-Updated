@@ -99,17 +99,15 @@ public class AlexsCavesFabric implements ModInitializer {
         FabricLootInjection.register();
 
         // JEI shows recipes on the client, but 26.2 no longer syncs full recipes; fabric-api's sync is opt-in
-        // per serializer (NeoForge's equivalent is OnDatapackSyncEvent#sendRecipes in AlexsCavesNeoForge).
-        // Registered on both sides, as the API requires, but only when JEI is actually installed — without it
-        // nothing reads the synced recipes and the bandwidth would be wasted. Covers all three types the
-        // nuclear furnace can be configured to use, plus crafting_shapeless so the JEI plugin can hide the
-        // alex_meal easter-egg recipe by key.
-        if (FabricLoader.getInstance().isModLoaded("jei")) {
-            RecipeSynchronization.synchronizeRecipeSerializer(BlastingRecipe.SERIALIZER);
-            RecipeSynchronization.synchronizeRecipeSerializer(SmeltingRecipe.SERIALIZER);
-            RecipeSynchronization.synchronizeRecipeSerializer(ShapelessRecipe.SERIALIZER);
-            RecipeSynchronization.synchronizeRecipeSerializer(ACRecipeRegistry.NUCLEAR_FURNACE.get());
-        }
+        // per serializer (NeoForge's equivalent is OnDatapackSyncEvent#sendRecipes in AlexsCavesNeoForge, which
+        // is unconditional). It must NOT be gated on JEI being present in this JVM: a dedicated server rarely
+        // has JEI installed, and it is the server side that decides what to send, so gating there would leave
+        // every connecting client's recipe views empty. Covers all three types the nuclear furnace can be
+        // configured to use, plus crafting_shapeless so the JEI plugin can hide the alex_meal easter-egg recipe.
+        RecipeSynchronization.synchronizeRecipeSerializer(BlastingRecipe.SERIALIZER);
+        RecipeSynchronization.synchronizeRecipeSerializer(SmeltingRecipe.SERIALIZER);
+        RecipeSynchronization.synchronizeRecipeSerializer(ShapelessRecipe.SERIALIZER);
+        RecipeSynchronization.synchronizeRecipeSerializer(ACRecipeRegistry.NUCLEAR_FURNACE.get());
 
         // Overworld cave-biome injection (ported from NeoForge's biome-source mixins + ServerAboutToStart wiring).
         FabricBiomeInjection.init();

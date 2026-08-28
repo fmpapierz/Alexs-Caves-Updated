@@ -27,6 +27,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.monster.illager.AbstractIllager;
@@ -151,6 +152,9 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
         }
         if (!level().isClientSide() && self instanceof Mob mob && mob.getTarget() instanceof VallumraptorEntity vallumraptor && vallumraptor.getHideFor() > 0) {
             mob.setTarget(null);
+            // Brain-driven mobs (warden, zoglin, piglins, breeze, ...) resolve getTarget() from ATTACK_TARGET, so
+            // setTarget alone writes a field nothing reads; erasing the memory is what actually drops the raptor.
+            mob.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
         }
     }
 
