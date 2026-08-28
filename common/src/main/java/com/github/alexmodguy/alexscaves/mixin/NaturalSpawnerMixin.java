@@ -6,7 +6,6 @@ import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.WeightedList;
@@ -32,7 +31,8 @@ public class NaturalSpawnerMixin {
     @Inject(
             method = {"Lnet/minecraft/world/level/NaturalSpawner;spawnMobsForChunkGeneration(Lnet/minecraft/world/level/ServerLevelAccessor;Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/util/RandomSource;)V"},
             remap = true,
-            at = @At(value = "TAIL")
+            at = @At(value = "TAIL"),
+            require = 1
     )
     private static void ac_spawnMobsForChunkGeneration(ServerLevelAccessor level, Holder<Biome> surfaceBiome, ChunkPos chunkPos, RandomSource randomSource, CallbackInfo ci) {
         Holder<Biome> caveBiome = getCaveCreaturesBiome(level, chunkPos, randomSource);
@@ -79,8 +79,6 @@ public class NaturalSpawnerMixin {
                                     entity.snapTo(d0, (double) blockpos.getY(), d1, randomSource.nextFloat() * 360.0F, 0.0F);
                                     if (entity instanceof Mob) {
                                         Mob mob = (Mob) entity;
-                                        //if (net.neoforged.neoforge.common.CommonHooks.canEntitySpawn(mob, level, d0, blockpos.getY(), d1, null, EntitySpawnReason.CHUNK_GENERATION) == -1)
-                                        //    continue;
                                         if (mob.checkSpawnRules(level, EntitySpawnReason.CHUNK_GENERATION) && mob.checkSpawnObstruction(level)) {
                                             spawngroupdata = mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, spawngroupdata);
                                             level.addFreshEntityWithPassengers(mob);

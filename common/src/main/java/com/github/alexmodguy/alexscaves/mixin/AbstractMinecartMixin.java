@@ -1,6 +1,5 @@
 package com.github.alexmodguy.alexscaves.mixin;
 
-import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.particle.ACParticleRegistry;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.block.MagneticLevitationRailBlock;
@@ -29,7 +28,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -72,7 +70,8 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
     @Inject(
             method = {"Lnet/minecraft/world/entity/vehicle/minecart/AbstractMinecart;tick()V"},
             at = @At(value = "HEAD"),
-            cancellable = true
+            cancellable = true,
+            require = 1
     )
     public void ac_tick(CallbackInfo ci) {
         prevMagLevProgress = magLevProgress;
@@ -214,7 +213,9 @@ public abstract class AbstractMinecartMixin extends VehicleEntity implements Min
         }
 
         Vec3 vec31 = this.getDeltaMovement();
-        RailShape railshape = ((BaseRailBlock) railState.getBlock()).getRailDirection(railState, this.level(), railPos, ((AbstractMinecart) (Entity) this));
+        // Vanilla 26.2 has no BaseRailBlock#getRailDirection hook (that is a NeoForge patch); read the shape
+        // property directly, exactly as OldMinecartBehavior does.
+        RailShape railshape = railState.getValue(((BaseRailBlock) railState.getBlock()).getShapeProperty());
         switch (railshape) {
             case ASCENDING_EAST:
                 this.setDeltaMovement(vec31.add(-d3, 0.0D, 0.0D));

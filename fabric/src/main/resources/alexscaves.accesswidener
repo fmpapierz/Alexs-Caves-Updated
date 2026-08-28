@@ -42,3 +42,7 @@ accessible field net/minecraft/client/renderer/item/properties/numeric/RangeSele
 # such patch, so we rebuild the supplier ourselves the same way fabric-biome-api-v1 does.
 accessible field net/minecraft/world/level/chunk/ChunkGenerator featuresPerStep Ljava/util/function/Supplier;
 mutable field net/minecraft/world/level/chunk/ChunkGenerator featuresPerStep Ljava/util/function/Supplier;
+
+# ClientChunkCache.Storage is a private inner class; ClientChunkCacheStorageMixin (shared sources) names it in a
+# class literal, so the Fabric compile needs it accessible just like the NeoForge AT makes it.
+accessible class net/minecraft/client/multiplayer/ClientChunkCache$Storage

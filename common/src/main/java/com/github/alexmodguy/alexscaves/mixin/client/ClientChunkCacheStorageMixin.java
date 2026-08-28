@@ -14,7 +14,8 @@ public class ClientChunkCacheStorageMixin {
     @Inject(
             method = {"Lnet/minecraft/client/multiplayer/ClientChunkCache$Storage;inRange(II)Z"},
             at = @At(value = "HEAD"),
-            cancellable = true
+            cancellable = true,
+            require = 1
     )
     private void ac_inRange(int x, int z, CallbackInfoReturnable<Boolean> cir) {
         if(Minecraft.getInstance().getCameraEntity() != null && !(Minecraft.getInstance().getCameraEntity() instanceof Player)){

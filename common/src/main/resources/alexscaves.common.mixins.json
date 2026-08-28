@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractArrowMixin",
+    "AbstractMinecartMixin",
     "AnvilMenuMixin",
     "CoralFeatureMixin",
     "CorrodentCollisionMixin",
@@ -28,6 +29,7 @@
     "MobMixin",
     "MonsterMixin",
     "MultifaceGrowthFeatureMixin",
+    "NaturalSpawnerMixin",
     "NoiseGeneratorSettingsMixin",
     "OceanMonumentStructureMixin",
     "OreFeatureMixin",

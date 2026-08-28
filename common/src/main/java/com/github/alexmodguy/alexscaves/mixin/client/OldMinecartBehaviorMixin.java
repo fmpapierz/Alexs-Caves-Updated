@@ -29,12 +29,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(OldMinecartBehavior.class)
 public abstract class OldMinecartBehaviorMixin {
 
-    @Inject(method = "getPos(DDD)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getPos(DDD)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true, require = 1)
     private void ac_getPos(double x, double y, double z, CallbackInfoReturnable<Vec3> cir) {
         alexscaves$applyMagLevHover(cir);
     }
 
-    @Inject(method = "getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getPosOffs(DDDD)Lnet/minecraft/world/phys/Vec3;", at = @At("RETURN"), cancellable = true, require = 1)
     private void ac_getPosOffs(double x, double y, double z, double offs, CallbackInfoReturnable<Vec3> cir) {
         alexscaves$applyMagLevHover(cir);
     }
