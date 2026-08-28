@@ -92,6 +92,30 @@ public class ACRenderTypes {
         return NUCLEEPER_LIGHTS;
     }
 
+    /**
+     * The Citadel lightning bolts (magnetron arcs, galena gauntlet hand-to-weapon arc). Vanilla's
+     * {@link RenderTypes#lightning()} cannot be used for these, for two reasons that only bite because AC's bolts
+     * persist for as long as the effect does rather than flashing for four ticks:
+     *
+     * <p>Its pipeline writes depth ({@code DepthStencilState.DEFAULT}). Custom geometry on a blending render type
+     * is drained in the translucent feature phase, which LevelRenderer#addMainPass runs BEFORE the TRANSLUCENT
+     * chunk layer -- so a depth-writing bolt stamps the depth buffer and every water fragment behind it then fails
+     * the GREATER_THAN_OR_EQUAL test and is never drawn. Water seen through the bolt simply disappears.
+     * {@link ACInternalShaders#ADDITIVE_LIGHT_QUADS} is the same pipeline (same shader, same LIGHTNING blend, same
+     * POSITION_COLOR quads, same cull) with depth write off, which is what an additive effect wants anyway.
+     *
+     * <p>Its setup targets WEATHER_TARGET. That buffer only exists under Fabulous graphics and never has the main
+     * depth buffer copied into it, so bolts sent there draw through terrain; on every other graphics setting it
+     * falls back to main regardless. Main is therefore both the correct and the only consistent choice.
+     */
+    private static final RenderType LIGHTNING_BOLT = RenderType.create("lightning_bolt",
+            RenderSetup.builder(ACInternalShaders.ADDITIVE_LIGHT_QUADS)
+                    .sortOnUpload().createRenderSetup());
+
+    public static RenderType getLightningBolt() {
+        return LIGHTNING_BOLT;
+    }
+
     // The 26.2 replacement for the pre-26.2 HOLOGRAM_OUTPUT shard. OutputTarget takes an arbitrary supplier and
     // PreparedRenderType.drawFromBuffer binds whatever it returns directly -- no frame-graph registration is
     // involved -- so this is all it takes to send these draws into AC's private buffer instead of main.

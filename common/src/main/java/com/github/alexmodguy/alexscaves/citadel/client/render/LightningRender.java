@@ -1,12 +1,12 @@
 package com.github.alexmodguy.alexscaves.citadel.client.render;
 
+import com.github.alexmodguy.alexscaves.client.render.ACRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
@@ -30,10 +30,11 @@ public class LightningRender {
     /**
      * 26.2 submit-pipeline render, and the only draw entry point: the pre-26.2
      * {@code render(float, PoseStack, MultiBufferSource)} is gone with MultiBufferSource itself.
-     * Ticks the tracked bolts and submits each as custom geometry with the vanilla lightning render type
-     * ({@link RenderTypes#lightning()}, the same type the old path used). Callers provide a {@code poseStack}
-     * already positioned at the bolt origin; {@code submitCustomGeometry} copies the pose at call time, so the
-     * caller may pop it immediately after.
+     * Ticks the tracked bolts and submits each as custom geometry with {@link ACRenderTypes#getLightningBolt()}
+     * -- vanilla's lightning pipeline with depth write off and the main output target, which is what these
+     * long-lived bolts need (see that type for why vanilla's own lightning type erases the water behind them).
+     * Callers provide a {@code poseStack} already positioned at the bolt origin; {@code submitCustomGeometry}
+     * copies the pose at call time, so the caller may pop it immediately after.
      */
     public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
         if (minecraft.level == null) {
@@ -53,7 +54,7 @@ public class LightningRender {
                 data.addBolt(new BoltInstance(data.lastBolt, timestamp), timestamp);
             }
             for (BoltInstance bolt : data.bolts) {
-                collector.submitCustomGeometry(poseStack, RenderTypes.lightning(),
+                collector.submitCustomGeometry(poseStack, ACRenderTypes.getLightningBolt(),
                         (pose, vertexConsumer) -> bolt.render(pose.pose(), vertexConsumer, timestamp));
             }
             if (data.bolts.isEmpty() && timestamp.isPassed(data.lastUpdateTimestamp, MAX_OWNER_TRACK_TIME)) {

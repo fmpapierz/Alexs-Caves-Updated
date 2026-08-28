@@ -165,7 +165,8 @@ public class ACInternalShaders {
     // ------------------------------------------------------------------------------------------------------
 
     /**
-     * Additive light quads: the submarine floodlight cone, the siren light's shine cones, the ambersol's shine.
+     * Additive light quads: the submarine floodlight cone, the siren light's shine cones, the ambersol's shine,
+     * and the Citadel lightning bolts (see {@link ACRenderTypes#getLightningBolt()}).
      *
      * <p>Every one of these is a flat fan whose vertices already carry the fade (opaque at the source, alpha 0 at
      * the far corners), which is why the pre-26.2 types set EYES_ALPHA_TRANSPARENCY -- SRC_ALPHA/ONE, i.e. exactly
