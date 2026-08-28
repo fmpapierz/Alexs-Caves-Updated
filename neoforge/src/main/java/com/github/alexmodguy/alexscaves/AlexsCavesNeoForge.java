@@ -109,7 +109,8 @@ public class AlexsCavesNeoForge {
                 ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
                 ACAdvancementTriggerRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
-                ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG);
+                ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG,
+                ACVanillaMapUtil.DEF_REG);
         ACDataComponentRegistry.init();
         ACPotPatternRegistry.init();
         this.modEventBus = modEventBus;
@@ -166,7 +167,6 @@ public class AlexsCavesNeoForge {
         AlexsCaves.PROXY.initPathfinding();
         event.enqueueWork(() -> {
             ACSurfaceRules.setup();
-            ACPlayerCapes.setup();
             ACEffectRegistry.setup();
             ACBlockRegistry.setup();
             ACItemRegistry.setup();

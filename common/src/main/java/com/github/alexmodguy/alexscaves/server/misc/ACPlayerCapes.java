@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.server.misc;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.rewards.CitadelCapes;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -33,12 +34,22 @@ public class ACPlayerCapes {
             UUID.fromString("befc934f-f684-4049-8f47-7b5a3727dbc6") /*PCAwesomeness*/
     );
 
+    private static boolean setUp;
+
+    /**
+     * Registers the two reward capes. Client-side only (nothing on a server ever reads them) and idempotent, so
+     * both loaders can call it from their own client init without doubling the list.
+     */
     public static void setup() {
-        // TODO(F): Citadel capes integration dropped for multiloader decoupling. // CitadelCapes.addCapeFor(DEVS, "alexscaves_developer", DEVELOPER_CAPE_TEXTURE);
+        if (setUp) {
+            return;
+        }
+        setUp = true;
+        CitadelCapes.addCapeFor(DEVS, "alexscaves_developer", DEVELOPER_CAPE_TEXTURE);
         List<UUID> contributorCapes = new ArrayList<>();
         contributorCapes.addAll(DEVS);
         contributorCapes.addAll(CONTRIBUTORS);
-        // TODO(F): Citadel capes integration dropped for multiloader decoupling. // CitadelCapes.addCapeFor(contributorCapes, "alexscaves_contributor", CONTRIBUTOR_CAPE_TEXTURE);
+        CitadelCapes.addCapeFor(contributorCapes, "alexscaves_contributor", CONTRIBUTOR_CAPE_TEXTURE);
     }
 
     public static List<UUID> getAll(){

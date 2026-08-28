@@ -6,6 +6,7 @@
   "mixins": [
     "AbstractArrowMixin",
     "AbstractMinecartMixin",
+    "AbstractVillagerMixin",
     "AnvilMenuMixin",
     "CoralFeatureMixin",
     "CorrodentCollisionMixin",
@@ -22,6 +23,7 @@
     "JigsawStructureMixin",
     "KelpFeatureMixin",
     "LakeFeatureMixin",
+    "LecternBlockMixin",
     "LivingEntityCitadelDataMixin",
     "LivingEntityMixin",
     "LivingEntityPartIdMixin",

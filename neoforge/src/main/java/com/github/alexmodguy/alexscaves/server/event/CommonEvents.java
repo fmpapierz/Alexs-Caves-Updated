@@ -340,9 +340,11 @@ public class CommonEvents {
         }
     }
 
-    // NeoForge 26.2 removed VillagerTradesEvent / WandererTradesEvent (villager trades are now data-driven via
-    // TradeSets / datapacks). The cabin-map trade injection (cartographer + wandering trader) must be re-implemented
-    // as datapack-provided trades referencing VillagerUndergroundCabinMapTrade; this code-based injection is gone.
+    // The cabin-map trade injection that lived here is gone for good: 26.2 made villager trades data-driven (a
+    // VillagerTrade datapack registry gathered by the minecraft:<profession>/level_n tags), and NeoForge dropped
+    // VillagerTradesEvent / WandererTradesEvent with it. AC now ships the two trades as JSON in
+    // data/alexscaves/villager_trade and adds them to the vanilla cartographer/level_2 and wandering_trader/common
+    // tags; the two config toggles are applied by AbstractVillagerMixin in :common, so both loaders honour them.
 
     @SubscribeEvent
     public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {

@@ -10,6 +10,7 @@ import com.github.alexmodguy.alexscaves.server.entity.util.MagnetUtil;
 import com.github.alexmodguy.alexscaves.server.entity.util.MagneticEntityAccessor;
 import com.github.alexmodguy.alexscaves.server.entity.util.WatcherPossessionAccessor;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.server.item.DivingArmorItem;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.server.potion.DarknessIncarnateEffect;
@@ -37,6 +38,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -150,6 +152,24 @@ public abstract class LivingEntityMixin extends Entity implements HeadRotationEn
         if (!level().isClientSide() && self instanceof Mob mob && mob.getTarget() instanceof VallumraptorEntity vallumraptor && vallumraptor.getHideFor() > 0) {
             mob.setTarget(null);
         }
+    }
+
+    /**
+     * Diving-leggings swim boost. 1.20.1 hung a {@code +0.5} modifier on Forge's {@code SWIM_SPEED} attribute
+     * (base 1.0, so a 1.5x on the water movement speed); 26.2 vanilla has no such attribute and NeoForge's own
+     * one does not exist on Fabric, so the multiplier is applied here — on the speed {@code travelInWater} feeds
+     * to {@code moveRelative} — and both loaders behave identically. NeoForge's patched {@code travelInWater}
+     * additionally multiplies by its own {@code SWIM_SPEED}, which stays at its 1.0 default because AC no longer
+     * registers a modifier for it, so there is no double-count there.
+     */
+    @ModifyArg(
+            method = "travelInWater(Lnet/minecraft/world/phys/Vec3;DZD)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;moveRelative(FLnet/minecraft/world/phys/Vec3;)V"),
+            index = 0,
+            require = 1
+    )
+    private float ac_divingSwimSpeed(float speed) {
+        return speed * DivingArmorItem.getSwimSpeedMultiplier((LivingEntity) (Object) this);
     }
 
     @Inject(

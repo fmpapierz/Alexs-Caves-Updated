@@ -13,8 +13,10 @@
     "NoiseGeneratorSettingsMixin",
     "AbstractArrowMixin",
     "AbstractMinecartMixin",
+    "AbstractVillagerMixin",
     "AnvilMenuMixin",
     "BiomeSourceMixin",
+    "CandyCaneHookItemMixin",
     "ChunkStatusMixin",
     "CoralFeatureMixin",
     "CorrodentCollisionMixin",
@@ -29,6 +31,7 @@
     "JigsawStructureMixin",
     "KelpFeatureMixin",
     "LakeFeatureMixin",
+    "LecternBlockMixin",
     "LivingEntityMixin",
     "MobMixin",
     "MonsterMixin",
@@ -48,6 +51,9 @@
     "TremorzillaEntityMixin"
   ],
   "client": [
+    "client.AbstractClientPlayerCapeMixin",
+    "client.LecternRenderStateMixin",
+    "client.LecternRendererMixin",
     "client.LivingEntityRendererModelMixin",
     "client.LivingEntityRenderStateMixin",
     "client.LivingEntityRendererExtractMixin",

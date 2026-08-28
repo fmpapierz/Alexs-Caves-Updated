@@ -4,6 +4,7 @@
   "package": "com.github.alexmodguy.alexscaves.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AbstractClientPlayerCapeMixin",
     "AdvancementTabAccessor",
     "AdvancementTabMixin",
     "AdvancementWidgetAccessor",
@@ -25,6 +26,8 @@
     "HumanoidArmorLayerMixin",
     "HumanoidModelPoseArmMixin",
     "ItemFrameRendererMixin",
+    "LecternRenderStateMixin",
+    "LecternRendererMixin",
     "LevelRendererFirstPersonRaysMixin",
     "LightTextureMixin",
     "LiquidBlockRendererMixin",

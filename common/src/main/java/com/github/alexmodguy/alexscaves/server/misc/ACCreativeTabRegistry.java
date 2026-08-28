@@ -28,7 +28,7 @@ public class ACCreativeTabRegistry {
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> MAGNETIC_CAVES = DEF_REG.register("magnetic_caves", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.magnetic_caves"))
             .icon(() -> new ItemStack(ACBlockRegistry.SCARLET_MAGNET.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.MAGNETIC_CAVES));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.MAGNETIC_CAVES));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -91,14 +91,15 @@ public class ACCreativeTabRegistry {
                 output.accept(ACEffectRegistry.createSplashPotion(ACEffectRegistry.LONG_MAGNETIZING_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.MAGNETIZING_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.LONG_MAGNETIZING_POTION.get()));
-                // Enchantments are now data-driven in 1.21, added via creative tab events or datapacks
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.GALENA_GAUNTLET);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.RESISTOR_SHIELD);
             })
             .build());
 
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> PRIMORDIAL_CAVES = DEF_REG.register("primordial_caves", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.primordial_caves"))
             .icon(() -> new ItemStack(ACBlockRegistry.FLYTRAP.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.PRIMORDIAL_CAVES));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.PRIMORDIAL_CAVES));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -210,14 +211,15 @@ public class ACCreativeTabRegistry {
                 add(output, ACBlockRegistry.PRIMAL_MAGMA.get());
                 add(output, ACBlockRegistry.FLOOD_BASALT.get());
                 add(output, ACBlockRegistry.VOLCANIC_CORE.get());
-                // Enchantments are now data-driven in 1.21
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.PRIMITIVE_CLUB);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.EXTINCTION_SPEAR);
             })
             .build());
 
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> TOXIC_CAVES = DEF_REG.register("toxic_caves", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.toxic_caves"))
             .icon(() -> new ItemStack(ACBlockRegistry.WASTE_DRUM.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.TOXIC_CAVES));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.TOXIC_CAVES));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -311,14 +313,14 @@ public class ACCreativeTabRegistry {
                 add(output, ACBlockRegistry.RED_RADON_LAMP.get());
                 add(output, ACBlockRegistry.BLACK_RADON_LAMP.get());
                 add(output, ACBlockRegistry.TREMORZILLA_EGG.get());
-                // Enchantments are now data-driven in 1.21
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.RAYGUN);
             })
             .build());
 
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> ABYSSAL_CHASM = DEF_REG.register("abyssal_chasm", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.abyssal_chasm"))
             .icon(() -> new ItemStack(ACItemRegistry.SUBMARINE.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.ABYSSAL_CHASM));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.ABYSSAL_CHASM));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -405,14 +407,16 @@ public class ACCreativeTabRegistry {
                 output.accept(ACEffectRegistry.createSplashPotion(ACEffectRegistry.LONG_GLOWING_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.GLOWING_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.LONG_GLOWING_POTION.get()));
-                // Enchantments are now data-driven in 1.21
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.ORTHOLANCE);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.MAGIC_CONCH);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.SEA_STAFF);
             })
             .build());
 
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> FORLORN_HOLLOWS = DEF_REG.register("forlorn_hollows", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.forlorn_hollows"))
             .icon(() -> new ItemStack(ACBlockRegistry.PEERING_COPROLITH.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.FORLORN_HOLLOWS));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.FORLORN_HOLLOWS));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -492,14 +496,16 @@ public class ACCreativeTabRegistry {
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.HASTE_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.LONG_HASTE_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.STRONG_HASTE_POTION.get()));
-                // Enchantments are now data-driven in 1.21
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.TOTEM_OF_POSSESSION);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.DESOLATE_DAGGER);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.DREADBOW);
             })
             .build());
 
     public static final RegistryObject<CreativeModeTab, CreativeModeTab> CANDY_CAVITY = DEF_REG.register("candy_cavity", () -> CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
             .title(Component.translatable("itemGroup.alexscaves.candy_cavity"))
             .icon(() -> new ItemStack(ACBlockRegistry.LARGE_PEPPERMINT.get()))
-            .displayItems((enabledFeatures, output) -> {
+            .displayItems((parameters, output) -> {
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_TABLET.get(), ACBiomeRegistry.CANDY_CAVITY));
                 output.accept(CaveInfoItem.create(ACItemRegistry.CAVE_CODEX.get(), ACBiomeRegistry.CANDY_CAVITY));
                 add(output, ACBlockRegistry.SPELUNKERY_TABLE.get());
@@ -635,7 +641,9 @@ public class ACCreativeTabRegistry {
                 output.accept(ACEffectRegistry.createSplashPotion(ACEffectRegistry.LONG_SUGAR_RUSH_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.SUGAR_RUSH_POTION.get()));
                 output.accept(ACEffectRegistry.createLingeringPotion(ACEffectRegistry.LONG_SUGAR_RUSH_POTION.get()));
-                // Enchantments are now data-driven in 1.21
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.SHOT_GUM);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.CANDY_CANE_HOOK);
+                ACEnchantmentRegistry.addAllEnchantsToCreativeTab(parameters, output, ACEnchantmentRegistry.SUGAR_STAFF);
             })
             .build());
 

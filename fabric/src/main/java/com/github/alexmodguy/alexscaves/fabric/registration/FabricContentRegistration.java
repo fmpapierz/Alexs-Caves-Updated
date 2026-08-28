@@ -21,6 +21,7 @@ import com.github.alexmodguy.alexscaves.server.misc.ACDataComponentRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACLootTableRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACPotPatternRegistry;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
+import com.github.alexmodguy.alexscaves.server.misc.ACVanillaMapUtil;
 import com.github.alexmodguy.alexscaves.server.potion.ACEffectRegistry;
 import com.github.alexmodguy.alexscaves.server.recipe.ACRecipeRegistry;
 
@@ -46,7 +47,8 @@ public final class FabricContentRegistration {
                 ACStructureProcessorRegistry.DEF_REG, ACEffectRegistry.DEF_REG, ACEffectRegistry.POTION_DEF_REG,
                 ACMenuRegistry.DEF_REG, ACRecipeRegistry.DEF_REG, ACRecipeRegistry.TYPE_DEF_REG,
                 ACAdvancementTriggerRegistry.DEF_REG, ACCreativeTabRegistry.DEF_REG,
-                ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG);
+                ACDataComponentRegistry.DEF_REG, ACLootTableRegistry.LOOT_FUNCTION_DEF_REG,
+                ACVanillaMapUtil.DEF_REG);
         // Registries whose entries are populated by an explicit init() rather than only static-field registration.
         ACEntityDataRegistry.init();
         ACDataComponentRegistry.init();

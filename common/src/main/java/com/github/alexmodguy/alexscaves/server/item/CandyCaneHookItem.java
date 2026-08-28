@@ -153,8 +153,8 @@ public class CandyCaneHookItem extends Item {
         }
     }
 
-    // TODO(fabric): the NeoForge extension-point override Item#canPerformAction(ItemInstance, ItemAbility)
-    // advertised FISHING_ROD_CAST for this item. That override is a loader-specific extension method with no
-    // vanilla supertype in :common (see IItemAbilityService javadoc: such overrides "stay loader-specific"),
-    // so it is re-added per-loader (NeoForge: subclass/mixin; Fabric: mixin) rather than living here.
+    // The hook advertises FISHING_ROD_CAST. That is a loader-specific extension point with no vanilla supertype in
+    // :common (see IItemAbilityService javadoc: such overrides "stay loader-specific"), so it is answered per
+    // loader: NeoForge's CandyCaneHookItemMixin overrides Item#canPerformAction, Fabric's
+    // FabricItemAbilityService maps the ability onto this item type.
 }

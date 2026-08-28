@@ -4,6 +4,7 @@ import com.github.alexmodguy.alexscaves.platform.services.RegistrationProvider;
 import com.github.alexmodguy.alexscaves.platform.services.RegistryObject;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.server.block.LecternBooks;
 import com.github.alexmodguy.alexscaves.server.block.ACBlockRegistry;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.ACEntityRegistry;
@@ -431,7 +432,9 @@ public class ACItemRegistry {
         DispenserBlock.registerBehavior(SWEETISH_FISH_BLUE_BUCKET.get(), new FluidContainerDispenseItemBehavior());
         DispenserBlock.registerBehavior(SWEETISH_FISH_YELLOW_BUCKET.get(), new FluidContainerDispenseItemBehavior());
         DispenserBlock.registerBehavior(SWEETISH_FISH_PINK_BUCKET.get(), new FluidContainerDispenseItemBehavior());
-        // TODO(F): Citadel LecternBooks (cave-book-in-lectern) integration dropped for multiloader decoupling.
+        // The cave book can be laid on a lectern: the item is in the minecraft:lectern_books tag, LecternBlockMixin
+        // opens the book's own screen there, and these are the binding/page colours LecternRendererMixin draws it in.
+        LecternBooks.put(CAVE_BOOK.getId(), new LecternBooks.BookData(0X81301C, 0XFDF8EC));
         // Compostables are now registered via data map: data/neoforge/data_maps/item/compostables.json
 
     }

@@ -21,6 +21,7 @@ import com.github.alexmodguy.alexscaves.server.entity.item.SubmarineEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.*;
 import com.github.alexmodguy.alexscaves.server.item.*;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
+import com.github.alexmodguy.alexscaves.server.misc.ACPlayerCapes;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
 import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
@@ -289,6 +290,9 @@ public class ClientProxy extends CommonProxy {
         // RegisterXItemModelPropertyEvents in NeoForgeClientProxy; Fabric: direct puts onto the access-widened
         // vanilla property mappers in AlexsCavesFabricClient, like the item tint sources).
         blockedParticleLocations.clear();
+        // The developer/contributor capes. Client-only data (AbstractClientPlayerCapeMixin is the only reader), so
+        // this is the shared client-init hook both loaders drive rather than NeoForge's common setup.
+        ACPlayerCapes.setup();
         // The three post-effect chains (irradiated / purple_witch / hologram) are NOT registered as 26.2 post
         // chains and never will be. Each is a composite of a SUBSET buffer over the scene rather than a
         // full-screen filter, and a 26.2 PostChain driven from a mod is only ever handed minecraft:main --
@@ -991,11 +995,9 @@ public class ClientProxy extends CommonProxy {
      * transform, z-stagger and 25/width label scale this method used to reproduce by hand, so the whole custom
      * draw is obsolete rather than unported.
      *
-     * <p>What is actually missing is data, not rendering: {@code ACVanillaMapUtil.getUndergroundCabinDecoration}
-     * still returns {@code MapDecorationTypes.WOODLAND_MANSION}, so cabin maps mark the target with the vanilla
-     * mansion icon and {@code isUndergroundCabinDecoration} is never true for anything. Registering
-     * {@code alexscaves:underground_cabin} as a {@code MapDecorationType} (worldgen-style data file) with a
-     * sprite on the map-decorations atlas restores the custom icon on both loaders with no client code at all.
+     * <p>The icon itself is data now: {@code ACVanillaMapUtil} registers {@code alexscaves:underground_cabin} as a
+     * {@code MapDecorationType} whose sprite sits on the map-decorations atlas, which restores the custom marker on
+     * both loaders with no client code at all.
      */
     @Override
     public void renderVanillaMapDecoration(MapDecoration mapDecoration, int index) {

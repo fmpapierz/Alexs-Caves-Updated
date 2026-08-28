@@ -29,6 +29,7 @@ public final class ACNetworkPayloads {
         registrar.clientbound(UpdateMagneticDataMessage.TYPE, UpdateMagneticDataMessage.CODEC, UpdateMagneticDataMessage::handle);
         registrar.clientbound(ACAnimationMessage.TYPE, ACAnimationMessage.CODEC, ACAnimationMessage::handle);
         registrar.clientbound(SyncTickRateMessage.TYPE, SyncTickRateMessage.CODEC, SyncTickRateMessage::handle);
+        registrar.clientbound(BookRecipeMessage.TYPE, BookRecipeMessage.CODEC, BookRecipeMessage::handle);
 
         // Bidirectional
         registrar.bidirectional(UpdateItemTagMessage.TYPE, UpdateItemTagMessage.CODEC, UpdateItemTagMessage::handle);
@@ -44,5 +45,6 @@ public final class ACNetworkPayloads {
         registrar.serverbound(BeholderRotateMessage.TYPE, BeholderRotateMessage.CODEC, BeholderRotateMessage::handle);
         registrar.serverbound(ArmorKeyMessage.TYPE, ArmorKeyMessage.CODEC, ArmorKeyMessage::handle);
         registrar.serverbound(DanceToJukeboxMessage.TYPE, DanceToJukeboxMessage.CODEC, DanceToJukeboxMessage::handle);
+        registrar.serverbound(RequestBookRecipeMessage.TYPE, RequestBookRecipeMessage.CODEC, RequestBookRecipeMessage::handle);
     }
 }

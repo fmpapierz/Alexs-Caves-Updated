@@ -1,10 +1,17 @@
 package com.github.alexmodguy.alexscaves.server.enchantment;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Enchantments are now data-driven in NeoForge 1.21.
@@ -101,6 +108,25 @@ public class ACEnchantmentRegistry {
     public static final ResourceKey<Enchantment> MULTIPLE_MINT = createKey("multiple_mint");
     public static final ResourceKey<Enchantment> SEEKCANDY = createKey("seekcandy");
     
+    // ===== Creative-tab groupings =====
+    // 1.20.1 grouped these with an EnchantmentCategory per weapon, which also drove the enchanted books each
+    // creative tab listed. Categories are gone in 26.2 (an enchantment's applicability is the supported_items
+    // item tag in its JSON), so the grouping the tabs need is stated here instead, in the same 14 buckets.
+    public static final List<ResourceKey<Enchantment>> GALENA_GAUNTLET = List.of(FIELD_EXTENSION, CRYSTALLIZATION, FERROUS_HASTE);
+    public static final List<ResourceKey<Enchantment>> RESISTOR_SHIELD = List.of(ARROW_INDUCTING, HEAVY_SLAM);
+    public static final List<ResourceKey<Enchantment>> PRIMITIVE_CLUB = List.of(SWIFTWOOD, BONKING, DAZING_SWEEP);
+    public static final List<ResourceKey<Enchantment>> EXTINCTION_SPEAR = List.of(PLUMMETING_FLIGHT, HERD_PHALANX, CHOMPING_SPIRIT);
+    public static final List<ResourceKey<Enchantment>> RAYGUN = List.of(ENERGY_EFFICIENCY, SOLAR, X_RAY, GAMMA_RAY);
+    public static final List<ResourceKey<Enchantment>> ORTHOLANCE = List.of(SECOND_WAVE, FLINGING, SEA_SWING, TSUNAMI);
+    public static final List<ResourceKey<Enchantment>> MAGIC_CONCH = List.of(CHARTING_CALL, LASTING_MORALE, TAXING_BELLOW);
+    public static final List<ResourceKey<Enchantment>> SEA_STAFF = List.of(ENVELOPING_BUBBLE, BOUNCING_BOLT, SEAPAIRING, TRIPLE_SPLASH, SOAK_SEEKING);
+    public static final List<ResourceKey<Enchantment>> TOTEM_OF_POSSESSION = List.of(DETONATING_DEATH, RAPID_POSSESSION, SIGHTLESS, ASTRAL_TRANSFERRING);
+    public static final List<ResourceKey<Enchantment>> DESOLATE_DAGGER = List.of(IMPENDING_STAB, SATED_BLADE, DOUBLE_STAB);
+    public static final List<ResourceKey<Enchantment>> DREADBOW = List.of(PRECISE_VOLLEY, DARK_NOCK, RELENTLESS_DARKNESS, TWILIGHT_PERFECTION, SHADED_RESPITE);
+    public static final List<ResourceKey<Enchantment>> SHOT_GUM = List.of(TARGETED_RICOCHET, TRIPLE_SPLIT, BOUNCY_BALL, EXPLOSIVE_FLAVOR);
+    public static final List<ResourceKey<Enchantment>> CANDY_CANE_HOOK = List.of(FAR_FLUNG, SHARP_CANE, STRAIGHT_HOOK);
+    public static final List<ResourceKey<Enchantment>> SUGAR_STAFF = List.of(SPELL_LASTING, PEPPERMINT_PUNTING, HUMUNGOUS_HEX, MULTIPLE_MINT, SEEKCANDY);
+
     private static ResourceKey<Enchantment> createKey(String name) {
         return ResourceKey.create(Registries.ENCHANTMENT, Identifier.fromNamespaceAndPath(AlexsCaves.MODID, name));
     }
@@ -155,17 +181,23 @@ public class ACEnchantmentRegistry {
     public static void init() {
         AlexsCaves.LOGGER.info("ACEnchantmentRegistry: Enchantments are now data-driven in 1.21");
     }
-    
+
     /**
-     * In 1.21, enchantments are data-driven and EnchantmentCategory no longer exists.
-     * This method is now a no-op. Enchanted books should be added through data packs
-     * or by manually iterating through the enchantment registry at runtime.
-     * 
-     * @param output The creative tab output
-     * @param itemKey A marker parameter (previously EnchantmentCategory, now unused)
+     * Lists one max-level enchanted book per enchantment in {@code category}, the way the 1.20.1 tabs did over an
+     * {@code EnchantmentCategory}. The enchantment registry is a datapack registry, so the holders come from the
+     * tab's own {@link CreativeModeTab.ItemDisplayParameters} rather than a static lookup; an enchantment whose
+     * JSON a datapack removed is simply skipped instead of throwing while the tab builds.
      */
-    public static void addAllEnchantsToCreativeTab(net.minecraft.world.item.CreativeModeTab.Output output, Object itemKey) {
-        // No-op in 1.21 - enchantments are now data-driven
-        // Enchanted books for custom enchantments would need to be added through datapack or manual registry iteration
+    public static void addAllEnchantsToCreativeTab(CreativeModeTab.ItemDisplayParameters parameters,
+                                                   CreativeModeTab.Output output,
+                                                   List<ResourceKey<Enchantment>> category) {
+        Optional<? extends HolderLookup<Enchantment>> lookup = parameters.holders().lookup(Registries.ENCHANTMENT);
+        if (lookup.isEmpty()) {
+            return;
+        }
+        for (ResourceKey<Enchantment> key : category) {
+            lookup.get().get(key).ifPresent(holder ->
+                    output.accept(EnchantmentHelper.createBook(new EnchantmentInstance(holder, holder.value().getMaxLevel()))));
+        }
     }
 }
