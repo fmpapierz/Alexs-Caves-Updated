@@ -7,6 +7,7 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
@@ -35,6 +36,15 @@ public class LightningRender {
      * long-lived bolts need (see that type for why vanilla's own lightning type erases the water behind them).
      * Callers provide a {@code poseStack} already positioned at the bolt origin; {@code submitCustomGeometry}
      * copies the pose at call time, so the caller may pop it immediately after.
+     *
+     * <p>A bolt's geometry is only re-randomised on the refresh timer below, but a {@link
+     * LightningBoltData.SpawnFunction#isConsecutive() consecutive} bolt is a single continuous arc between two
+     * points that the caller re-supplies every frame, so its endpoints are re-read from {@code lastBolt} on
+     * every submit and the geometry is stretched onto them. Without that a consecutive bolt stayed frozen at
+     * the endpoints it was baked with for its whole lifespan -- a tick for the galena gauntlet -- so walking
+     * dragged the arc off the hand and the weapon until the next bake snapped it back. Non-consecutive spawn
+     * functions stack up one instance per frame as a fading trail and must keep the endpoints they were spawned
+     * at, so they are left alone.</p>
      */
     public void submit(float partialTicks, PoseStack poseStack, SubmitNodeCollector collector) {
         if (minecraft.level == null) {
@@ -50,12 +60,16 @@ public class LightningRender {
             if (refresh) {
                 data.bolts.removeIf(bolt -> bolt.tick(timestamp));
             }
-            if (data.bolts.isEmpty() && data.lastBolt != null && data.lastBolt.getSpawnFunction().isConsecutive()) {
-                data.addBolt(new BoltInstance(data.lastBolt, timestamp), timestamp);
+            boolean consecutive = data.lastBolt != null && data.lastBolt.getSpawnFunction().isConsecutive();
+            if (data.bolts.isEmpty() && consecutive) {
+                data.addBolt(new BoltInstance(data.lastBolt, timestamp, random.nextLong()), timestamp);
             }
             for (BoltInstance bolt : data.bolts) {
+                List<LightningBoltData.BoltQuads> quads = consecutive
+                        ? bolt.quadsBetween(data.lastBolt.getStart(), data.lastBolt.getEnd())
+                        : bolt.getRenderQuads();
                 collector.submitCustomGeometry(poseStack, ACRenderTypes.getLightningBolt(),
-                        (pose, vertexConsumer) -> bolt.render(pose.pose(), vertexConsumer, timestamp));
+                        (pose, vertexConsumer) -> bolt.render(quads, pose.pose(), vertexConsumer, timestamp));
             }
             if (data.bolts.isEmpty() && timestamp.isPassed(data.lastUpdateTimestamp, MAX_OWNER_TRACK_TIME)) {
                 iter.remove();
@@ -71,7 +85,7 @@ public class LightningRender {
         data.lastBolt = newBoltData;
         Timestamp timestamp = new Timestamp(minecraft.level.getGameTime(), partialTicks);
         if ((!data.lastBolt.getSpawnFunction().isConsecutive() || data.bolts.isEmpty()) && timestamp.isPassed(data.lastBoltTimestamp, data.lastBoltDelay)) {
-            data.addBolt(new BoltInstance(newBoltData, timestamp), timestamp);
+            data.addBolt(new BoltInstance(newBoltData, timestamp, random.nextLong()), timestamp);
         }
         data.lastUpdateTimestamp = timestamp;
     }
@@ -94,20 +108,45 @@ public class LightningRender {
     public static class BoltInstance {
 
         private final LightningBoltData bolt;
-        private final List<LightningBoltData.BoltQuads> renderQuads;
+        /** Fixed for this instance's life, so a rebuild between moved endpoints keeps the same crackle shape. */
+        private final long seed;
+        private List<LightningBoltData.BoltQuads> renderQuads;
+        private Vec3 start;
+        private Vec3 end;
         private Timestamp createdTimestamp;
 
-        public BoltInstance(LightningBoltData bolt, Timestamp timestamp) {
+        public BoltInstance(LightningBoltData bolt, Timestamp timestamp, long seed) {
             this.bolt = bolt;
-            this.renderQuads = bolt.generate();
+            this.seed = seed;
+            this.start = bolt.getStart();
+            this.end = bolt.getEnd();
+            this.renderQuads = bolt.generate(this.start, this.end, seed);
             this.createdTimestamp = timestamp;
         }
 
-        public void render(Matrix4f matrix, VertexConsumer buffer, Timestamp timestamp) {
+        public List<LightningBoltData.BoltQuads> getRenderQuads() {
+            return renderQuads;
+        }
+
+        /**
+         * The geometry for this bolt stretched between {@code newStart} and {@code newEnd}, rebuilt only when
+         * the endpoints actually moved. Shape parameters and the seed stay those the instance was spawned
+         * with, so only the ends follow the caller.
+         */
+        public List<LightningBoltData.BoltQuads> quadsBetween(Vec3 newStart, Vec3 newEnd) {
+            if (!newStart.equals(start) || !newEnd.equals(end)) {
+                start = newStart;
+                end = newEnd;
+                renderQuads = bolt.generate(newStart, newEnd, seed);
+            }
+            return renderQuads;
+        }
+
+        public void render(List<LightningBoltData.BoltQuads> quads, Matrix4f matrix, VertexConsumer buffer, Timestamp timestamp) {
             float lifeScale = timestamp.subtract(createdTimestamp).value() / bolt.getLifespan();
-            Pair<Integer, Integer> bounds = bolt.getFadeFunction().getRenderBounds(renderQuads.size(), lifeScale);
+            Pair<Integer, Integer> bounds = bolt.getFadeFunction().getRenderBounds(quads.size(), lifeScale);
             for (int i = bounds.getLeft(); i < bounds.getRight(); i++) {
-                renderQuads.get(i).getVecs().forEach(v -> buffer.addVertex(matrix, (float) v.x, (float) v.y, (float) v.z)
+                quads.get(i).getVecs().forEach(v -> buffer.addVertex(matrix, (float) v.x, (float) v.y, (float) v.z)
                         .setColor(bolt.getColor().x(), bolt.getColor().y(), bolt.getColor().z(), bolt.getColor().w()));
             }
         }

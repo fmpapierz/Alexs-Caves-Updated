@@ -58,15 +58,16 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
         }
         float partialTicks = ACEntityRenderHelper.partialTick();
 
-        // Original 1.21.1 transform math (git 9cf97b2) — preserved verbatim. This bobs the weapon on a
-        // sine idle, then (when a Player controls it) draws a Citadel lightning bolt from the controller's
-        // hand — or, in first-person for the local player, from a near-plane point offset by the swing —
-        // to the weapon, and finally orients the held ItemStack by the weapon's interpolated yaw/pitch plus
-        // the strike-progress lunge.
+        // Original 1.21.1 transform math (git 9cf97b2). This bobs the weapon on a sine idle, then (when a
+        // Player controls it) draws a Citadel lightning bolt from the controller's hand — or, in first-person
+        // for the local player, from a near-plane point offset by the swing — to the weapon, and finally
+        // orients the held ItemStack by the weapon's interpolated yaw/pitch plus the strike-progress lunge.
+        // The one deliberate change from the original: the bob is kept off the bolt (see below).
         float ageInTicks = entity.tickCount + partialTicks;
         float strikeProgress = entity.getStrikeProgress(partialTicks);
+        float bob = 0.1F + (float) Math.sin(ageInTicks * 0.1F) * 0.1F;
         poseStack.pushPose();
-        poseStack.translate(0, 0.1F + Math.sin(ageInTicks * 0.1F) * 0.1F, 0);
+        poseStack.translate(0, bob, 0);
         Entity controller = entity.getController();
         if (controller instanceof Player player) {
             Vec3 fromVec;
@@ -98,15 +99,17 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
             } else {
                 fromVec = entity.getControllerHandPos(player, partialTicks);
             }
-            // The weapon end uses the same interpolated position the model is drawn at (state.x/y/z, which the
-            // pose back-out below cancels); entity.position() is the raw tick position and put the bolt's end a
-            // tick behind the weapon.
-            Vec3 toVec = new Vec3(state.x, state.y, state.z).add(0, 0.24F, 0);
+            // The weapon end uses the same interpolated position the model is drawn at (state.x/y/z, set by
+            // EntityRenderer#extractRenderState to lerp(partialTicks, entity.xOld, entity.getX())); the raw
+            // entity.position() is the tick position and put the bolt's end a tick behind the weapon. The bob
+            // is folded in here because the item is drawn bobbed, so this is where the weapon really is.
+            Vec3 toVec = new Vec3(state.x, state.y + bob + 0.24F, state.z);
             poseStack.pushPose();
             // The bolt's endpoints are absolute world coordinates, so back the pose out of the entity
-            // translation the dispatcher applied and leave it at the world origin in camera space (the bob
-            // above stays applied, exactly as it did pre-26.2).
-            poseStack.translate(-state.x, -state.y, -state.z);
+            // translation the dispatcher applied and leave it at the world origin in camera space. The bob is
+            // backed out with it: it belongs to the weapon, and letting it ride the whole bolt would lift the
+            // hand end off the hand.
+            poseStack.translate(-state.x, -state.y - bob, -state.z);
             int segCount = Mth.clamp((int) entity.distanceTo(player) + 2, 3, 30);
             float spreadFactor = Mth.clamp((10 - entity.distanceTo(player)) / 10F * 0.2F, 0.01F, 0.2F);
             float returnProgress = entity.getReturnProgress(partialTicks);

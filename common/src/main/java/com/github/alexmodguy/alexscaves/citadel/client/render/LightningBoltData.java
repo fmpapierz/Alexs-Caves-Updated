@@ -79,33 +79,51 @@ public class LightningBoltData {
         return renderInfo.color;
     }
 
-    public List<BoltQuads> generate() {
+    public Vec3 getStart() {
+        return start;
+    }
+
+    public Vec3 getEnd() {
+        return end;
+    }
+
+    /**
+     * Builds the bolt's geometry between {@code from} and {@code to}.
+     *
+     * <p>The endpoints are arguments rather than the fields this data was constructed with, and the RNG is
+     * seeded explicitly, so a caller can rebuild the same bolt between moved endpoints: the same seed replays
+     * the same random walk, giving the same crackle shape stretched onto the new line. That is what lets
+     * {@link LightningRender} keep a bolt attached to two moving points every frame while its shape still only
+     * changes when a new bolt is spawned.</p>
+     */
+    public List<BoltQuads> generate(Vec3 from, Vec3 to, long seed) {
+        random.setSeed(seed);
         List<BoltQuads> quads = new ArrayList<>();
-        Vec3 diff = end.subtract(start);
+        Vec3 diff = to.subtract(from);
         float totalDistance = (float) diff.length();
         for (int i = 0; i < count; i++) {
             LinkedList<BoltInstructions> drawQueue = new LinkedList<>();
-            drawQueue.add(new BoltInstructions(start, 0, new Vec3(0, 0, 0), null, false));
+            drawQueue.add(new BoltInstructions(from, 0, new Vec3(0, 0, 0), null, false));
             while (!drawQueue.isEmpty()) {
                 BoltInstructions data = drawQueue.poll();
                 Vec3 perpendicularDist = data.perpendicularDist;
                 float progress = data.progress + (1F / segments) * (1 - renderInfo.parallelNoise + random.nextFloat() * renderInfo.parallelNoise * 2);
                 Vec3 segmentEnd;
                 if (progress >= 1) {
-                    segmentEnd = end;
+                    segmentEnd = to;
                 } else {
                     float segmentDiffScale = renderInfo.spreadFunction.getMaxSpread(progress);
                     float maxDiff = renderInfo.spreadFactor * segmentDiffScale * totalDistance * renderInfo.randomFunction.getRandom(random);
                     Vec3 randVec = findRandomOrthogonalVector(diff, random);
                     perpendicularDist = renderInfo.segmentSpreader.getSegmentAdd(perpendicularDist, randVec, maxDiff, segmentDiffScale, progress);
                     // new vector is original + current progress through segments + perpendicular change
-                    segmentEnd = start.add(diff.scale(progress)).add(perpendicularDist);
+                    segmentEnd = from.add(diff.scale(progress)).add(perpendicularDist);
                 }
                 float boltSize = size * (0.5F + (1 - progress) * 0.5F);
                 Pair<BoltQuads, QuadCache> quadData = createQuads(data.cache, data.start, segmentEnd, boltSize);
                 quads.add(quadData.getLeft());
 
-                if (segmentEnd == end) {
+                if (segmentEnd == to) {
                     break; // break if we've reached the defined end point
                 } else if (!data.isBranch) {
                     // continue the bolt if this is the primary (non-branch) segment
