@@ -68,19 +68,20 @@ public final class ACClientEventHandlers {
      * {@code xRot = 90} next to {@code xRotO = 180}, and {@code entity.getXRot(partialTicks)} swept the head
      * through those 90 degrees on every tick, over and over: the "head spazzing" this replaces.
      *
-     * <p>Both branches below are the exact effect the old field flip had on what {@code extractRenderState}
-     * resolves. {@code state.yRot} is {@code wrapDegrees(headRot - bodyRot)}, and the old code mirrored the
-     * head about the body ({@code yHeadRot' = 2 * yBodyRot - yHeadRot}), which is that difference negated;
-     * {@code state.xRot} is {@code lerp(pt, xRotO, xRot)}, and
-     * {@code lerp(pt, 180 - xRotO, 180 - xRot)} is {@code 180 - lerp(pt, xRotO, xRot)}. Nothing here can
+     * <p>{@code state.yRot} is {@code wrapDegrees(headRot - bodyRot)}, so negating it mirrors the head about
+     * the body exactly as the old {@code yHeadRot' = 2 * yBodyRot - yHeadRot} did; {@code state.xRot} is the
+     * head pitch in that same body-relative frame, so negating it mirrors the pitch. Nothing here can
      * accumulate or drift: extraction rewrites both fields from scratch every frame, so there is no saved
      * value to restore and no live rotation left mutated for the next frame to read.
      */
     public static void applyMagnetHeadRotation(LivingEntity entity, LivingEntityRenderState state) {
         Direction face = MagnetUtil.getEntityMagneticDirection(entity);
         if (face == Direction.UP) {
+            // setupEntityRotations already turns the whole model over for a ceiling attachment, so the head only
+            // needs its pitch and yaw mirrored to stay consistent with that frame. Adding the old 180 on top of
+            // the body flip cancelled it and left the head sitting right way up on an upside-down mob.
             state.yRot = -state.yRot;
-            state.xRot = 180.0F - state.xRot;
+            state.xRot = -state.xRot;
         } else if (face != Direction.DOWN && entity instanceof Player) {
             // Wall attachment tips only the player model up; mobs kept their pitch here in 1.21.1 too.
             state.xRot += 90.0F;

@@ -98,7 +98,10 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
             } else {
                 fromVec = entity.getControllerHandPos(player, partialTicks);
             }
-            Vec3 toVec = entity.position().add(0, 0.24F, 0);
+            // The weapon end must use the same interpolated position the model is drawn at (state.x/y/z, which
+            // the pose back-out below cancels). entity.position() is the raw tick position, so the bolt's end
+            // snapped 20 times a second while its hand end followed the player smoothly — visible as jitter.
+            Vec3 toVec = new Vec3(state.x, state.y, state.z).add(0, 0.24F, 0);
             poseStack.pushPose();
             // The bolt's endpoints are absolute world coordinates, so back the pose out of the entity
             // translation the dispatcher applied and leave it at the world origin in camera space (the bob
