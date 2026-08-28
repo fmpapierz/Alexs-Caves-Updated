@@ -344,13 +344,18 @@ public class MagnetUtil {
         float f = (float) xBy * 0.15F;
         float f1 = (float) yBy * 0.15F * (magneticAttachmentFace == Direction.UP ? -1F : 1F);
         float magnetOffset = (magneticAttachmentFace == Direction.UP ? -180 : -90) * progress;
-        if (progress > 0.0 && progress < 1.0F) {
-            entity.setXRot(magnetOffset);
+        // Pitch goes through the duck, not Entity#setXRot: 26.2 made that setter clamp to +-90, but an entity
+        // on a ceiling looks around an offset of -180, so every angle in its range collapsed onto -90 and left
+        // the camera stuck staring at the ceiling. 1.20.1's setter stored the value as given.
+        MagneticEntityAccessor rotatable = entity instanceof MagneticEntityAccessor accessor ? accessor : null;
+        float newXRot = progress > 0.0 && progress < 1.0F ? magnetOffset : entity.getXRot() + f;
+        newXRot = Mth.clamp(newXRot, -90.0F + magnetOffset, 90.0F + magnetOffset);
+        if (rotatable != null) {
+            rotatable.setUnclampedXRot(newXRot);
         } else {
-            entity.setXRot(entity.getXRot() + f);
+            entity.setXRot(newXRot);
         }
         entity.setYRot(entity.getYRot() + f1);
-        entity.setXRot(Mth.clamp(entity.getXRot(), -90.0F + magnetOffset, 90.0F + magnetOffset));
         entity.xRotO += f;
         entity.yRotO += f1;
         entity.xRotO = Mth.clamp(entity.xRotO, -90.0F + magnetOffset, 90.0F + magnetOffset);

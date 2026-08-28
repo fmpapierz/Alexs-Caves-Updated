@@ -62,6 +62,9 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
     private float eyeHeight;
 
     @Shadow
+    private float xRot;
+
+    @Shadow
     protected abstract void playStepSound(BlockPos pos, BlockState state);
 
     @Unique
@@ -267,6 +270,11 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
             this.ac_magneticFace = dir;
             this.ac_magneticDirty = true;
         }
+    }
+
+    @Override
+    public void setUnclampedXRot(float value) {
+        this.xRot = value;
     }
 
     /**
