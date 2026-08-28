@@ -18,15 +18,10 @@ import com.github.alexmodguy.alexscaves.server.item.tooltip.SackOfSatingTooltip;
 import com.github.alexmodguy.alexscaves.server.misc.ACKeybindRegistry;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.common.NeoForge;
 import com.github.alexmodguy.alexscaves.server.block.fluid.ACFluidRegistry;
 import net.neoforged.bus.api.IEventBus;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * NeoForge-specific client proxy. Extends the loader-agnostic {@link ClientProxy} (which holds all client
@@ -298,44 +293,12 @@ public class NeoForgeClientProxy extends ClientProxy {
         long time = System.currentTimeMillis();
         // 26.2 keys the baked block models by BlockState (ModelResourceLocation is gone), so the match is on a
         // rebuilt "namespace:path#properties" string -- see fullbrightKey.
+        // The which-states list and the key matching live in the shared ACFullbrightBlockModels
+        // (Fabric wraps the same states from model-loading-api's AfterBakeBlock).
         e.getBakingResult().blockStateModels()
-                .replaceAll((state, model) -> isFullbright(state) ? new BakedModelShadeLayerFullbright(model) : model);
+                .replaceAll((state, model) -> com.github.alexmodguy.alexscaves.client.model.baked.ACFullbrightBlockModels
+                        .isFullbright(state) ? new BakedModelShadeLayerFullbright(model) : model);
         AlexsCaves.LOGGER.info("Loaded emissive block models in {} ms", System.currentTimeMillis() - time);
-    }
-
-    /**
-     * The models whose unshaded faces render at full brightness. Kept verbatim from the 1.21.1 list, which was
-     * matched with {@code ModelResourceLocation#toString().startsWith(...)} — hence the trailing {@code '#'} on
-     * the whole-block entries and the bare-prefix {@code alexscaves:abyssmarine_}.
-     */
-    private static final List<String> FULLBRIGHTS = List.of(
-            "alexscaves:ambersol#", "alexscaves:radrock_uranium_ore#", "alexscaves:acidic_radrock#",
-            "alexscaves:uranium_rod#axis=x", "alexscaves:uranium_rod#axis=y", "alexscaves:uranium_rod#axis=z",
-            "alexscaves:block_of_uranium#", "alexscaves:abyssal_altar#active=true", "alexscaves:abyssmarine_",
-            "alexscaves:peering_coprolith#", "alexscaves:forsaken_idol#", "alexscaves:magnetic_light#",
-            "alexscaves:tremorzilla_egg#");
-
-    private static boolean isFullbright(BlockState state) {
-        String key = fullbrightKey(state);
-        for (String prefix : FULLBRIGHTS) {
-            if (key.startsWith(prefix)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Rebuilds the string a 1.21.1 {@code ModelResourceLocation} printed for a block state variant,
-     * {@code "namespace:path#prop=value,prop=value"}. {@code BlockState#getValues()} walks the state
-     * definition's property keys, which come from an {@code ImmutableSortedMap} keyed by property name, so the
-     * property order is the same one the old variant string had — which is what lets an entry like
-     * {@code alexscaves:abyssal_altar#active=true} still match a state that has further properties after it.
-     */
-    private static String fullbrightKey(BlockState state) {
-        return BuiltInRegistries.BLOCK.getKey(state.getBlock())
-                + "#"
-                + state.getValues().map(Object::toString).collect(Collectors.joining(","));
     }
 
     private void registerKeybinds(RegisterKeyMappingsEvent e) {

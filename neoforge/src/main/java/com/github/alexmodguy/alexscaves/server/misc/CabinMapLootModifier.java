@@ -1,18 +1,10 @@
 package com.github.alexmodguy.alexscaves.server.misc;
 
-import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.MapItem;
-import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import org.jetbrains.annotations.NotNull;
@@ -50,24 +42,10 @@ public class CabinMapLootModifier implements IGlobalLootModifier {
 
     @Nonnull
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        if (context.getRandom().nextFloat() < getChance() && context.hasParameter(LootContextParams.ORIGIN)) {
-            ServerLevel serverlevel = context.getLevel();
-            BlockPos chestPos = BlockPos.containing(context.getParameter(LootContextParams.ORIGIN));
-            BlockPos blockpos = serverlevel.findNearestMapStructure(ACTagRegistry.ON_UNDERGROUND_CABIN_MAPS, chestPos, 100, true);
-            if(blockpos != null){
-                ItemStack itemstack = MapItem.create(serverlevel, blockpos.getX(), blockpos.getZ(), (byte)2, true, true);
-                MapItem.renderBiomePreviewMap(serverlevel, itemstack);
-                MapItemSavedData.addTargetDecoration(itemstack, blockpos, "+", ACVanillaMapUtil.getUndergroundCabinDecoration());
-                itemstack.set(DataComponents.CUSTOM_NAME, Component.translatable("item.alexscaves.underground_cabin_explorer_map"));
-                generatedLoot.add(itemstack);
-            }
-
-        }
+        // Chance roll, structure lookup and map creation live in the shared ACLootInjection
+        // (Fabric reaches the same code through LootTableEvents.MODIFY_DROPS).
+        ACLootInjection.appendCabinMap(generatedLoot, context);
         return generatedLoot;
-    }
-
-    private float getChance() {
-        return AlexsCaves.COMMON_CONFIG.cabinMapLootChance.get().floatValue();
     }
 
     @Override

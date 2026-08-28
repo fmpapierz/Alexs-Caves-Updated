@@ -7,9 +7,12 @@
     "AxeItemMixin",
     "BiomeSourceMixin",
     "ChunkStatusMixin",
+    "EntityACFluidsMixin",
     "EntityDropCaptureMixin",
     "EntityPersistentDataMixin",
     "ItemStackRarityNameMixin",
+    "LiquidBlockMixin",
+    "LivingEntityACFluidsMixin",
     "MultiNoiseBiomeSourceMixin",
     "ProjectileUtilMixin",
     "ServerPlayerRestoreFromMixin"

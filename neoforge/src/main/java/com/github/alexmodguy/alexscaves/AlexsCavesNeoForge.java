@@ -88,6 +88,10 @@ public class AlexsCavesNeoForge {
         NeoForge.EVENT_BUS.register(new com.github.alexmodguy.alexscaves.neoforge.event.NeoForgeStrippableEvents());
         NeoForge.EVENT_BUS.addListener(com.github.alexmodguy.alexscaves.neoforge.brewing.NeoForgeBrewing::registerBrewingRecipes);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.OnDatapackSyncEvent.class, AlexsCavesNeoForge::onDatapackSync);
+        if (FMLEnvironment.getDist().isClient()) {
+            // Feeds the shared JEI plugin's synced-recipes view (RecipesReceivedEvent is a client-only class).
+            com.github.alexmodguy.alexscaves.neoforge.client.NeoForgeSyncedRecipes.register();
+        }
         ACEntityDataRegistry.init(); // populates the entity-data-serializer DeferredRegister via the platform service
         com.github.alexmodguy.alexscaves.neoforge.entity.NeoForgeEntityDataSerializerService.register(modEventBus);
         ACAttachmentRegistry.DEF_REG.register(modEventBus);

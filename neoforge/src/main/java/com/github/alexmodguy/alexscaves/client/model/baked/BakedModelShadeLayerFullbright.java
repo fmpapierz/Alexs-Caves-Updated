@@ -21,26 +21,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Makes the unshaded faces of an emissive AC block model render at full brightness — uranium ore, abyssmarine
- * bricks, the ambersol, and the rest of {@code NeoForgeClientProxy}'s fullbright list. Wrapped around the
+ * bricks, the ambersol, and the rest of the shared {@code ACFullbrightBlockModels} list. Wrapped around the
  * baked model in {@code ModelEvent.ModifyBakingResult}, gated on the {@code emissive_block_models} config.
- *
- * <p>26.2 rebuilt block baking: there is no {@code BakedModel#getQuads} to override any more, models are
- * {@link BlockStateModel}s that emit {@link BlockStateModelPart}s, and a {@link BakedQuad} is an immutable
- * record of positions/UVs rather than a raw {@code int[]} whose element 6 was the lightmap. The 1.21.1
- * trick — rewriting each non-shaded quad's per-vertex lightmap to {@code 0x00F000F0} — has a direct
- * successor: {@link BakedQuad.MaterialInfo#lightEmission()} is a 0..15 per-quad emission that
- * {@code VertexConsumer#putBlockBakedQuad} folds into the vertex light through
- * {@code LightCoordsUtil.lightCoordsWithEmission}, and emission 15 packs to exactly {@code 0x00F000F0}.
- * So the port rebuilds each unshaded quad with {@code lightEmission = 15} instead of touching vertices.
+ * The which-states matching and the per-quad decision are the shared {@code ACFullbrightBlockModels} (Fabric
+ * wraps with its own {@code FabricFullbrightBlockModel} over the same helper); this class is NeoForge's
+ * wrapper: it rebuilds quads in NeoForge's patched record shape, and NeoForge adds a level-aware
+ * {@code collectParts} overload that also has to be intercepted, which {@link DelegateBlockStateModel} makes
+ * convenient.
  *
  * <p>Quads are transformed once per distinct delegate part rather than per call: {@code collectParts} runs
  * on the chunk meshing workers for every block, and the parts a model hands back are long-lived bakery
  * objects. Both the part cache and the per-part quad lists are therefore built eagerly and shared.
  */
 public class BakedModelShadeLayerFullbright extends DelegateBlockStateModel {
-
-    /** Block light and sky light 15, i.e. the packed {@code 0x00F000F0} the 1.21.1 version wrote by hand. */
-    private static final int FULLBRIGHT_EMISSION = 15;
 
     /** Meshing is multi-threaded, and the same delegate part comes back for every block of the state. */
     private final Map<BlockStateModelPart, BlockStateModelPart> wrappedParts = new ConcurrentHashMap<>();
@@ -95,20 +88,16 @@ public class BakedModelShadeLayerFullbright extends DelegateBlockStateModel {
             }
             List<BakedQuad> out = new ArrayList<>(quads.size());
             for (BakedQuad quad : quads) {
-                // Same test as the 1.21.1 BakedQuad#isShade(): a shaded face is a normal lit face, an
-                // unshaded one is the emissive layer the model author flagged.
-                out.add(quad.materialInfo().shade() ? quad : withFullbrightEmission(quad));
+                out.add(ACFullbrightBlockModels.needsFullbright(quad) ? withFullbrightEmission(quad) : quad);
             }
             return List.copyOf(out);
         }
 
+        /** NeoForge's record shape: its patches add ambient occlusion to MaterialInfo and normals/colors to BakedQuad. */
         private static BakedQuad withFullbrightEmission(BakedQuad quad) {
             BakedQuad.MaterialInfo info = quad.materialInfo();
-            if (info.lightEmission() >= FULLBRIGHT_EMISSION) {
-                return quad;
-            }
             BakedQuad.MaterialInfo bright = new BakedQuad.MaterialInfo(info.sprite(), info.layer(),
-                    info.itemRenderType(), info.tintIndex(), info.shade(), FULLBRIGHT_EMISSION,
+                    info.itemRenderType(), info.tintIndex(), info.shade(), ACFullbrightBlockModels.FULLBRIGHT_EMISSION,
                     info.ambientOcclusion());
             return new BakedQuad(quad.position0(), quad.position1(), quad.position2(), quad.position3(),
                     quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),

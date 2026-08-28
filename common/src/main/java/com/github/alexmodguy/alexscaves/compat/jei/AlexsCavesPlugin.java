@@ -39,11 +39,8 @@ public class AlexsCavesPlugin implements IModPlugin {
     private static final ResourceKey<Recipe<?>> ALEX_MEAL_RECIPE = ResourceKey.create(Registries.RECIPE,
             Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "alex_meal"));
 
-    public AlexsCavesPlugin() {
-        // Start listening for the network-synced RecipeMap. JEI constructs plugins during mod loading, so this
-        // is registered well before the first RecipesReceivedEvent.
-        ACClientSyncedRecipes.register();
-    }
+    // No constructor wiring: the network-synced recipe view behind ACClientSyncedRecipes is installed by each
+    // loader's client init (NeoForgeSyncedRecipes / FabricSyncedRecipes), which runs before any world join.
 
     @Override
     public Identifier getPluginUid() {
@@ -62,8 +59,9 @@ public class AlexsCavesPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(SPELUNKERY_TABLE_RECIPE_TYPE, ACRecipeMaker.createSpelunkeryTableRecipes());
         registration.addRecipes(RecipeTypes.CRAFTING, ACRecipeMaker.createCaveMapRecipes(registration.getVanillaRecipeFactory()));
-        // 26.2: RecipeManager#getAllRecipesFor is server-side only. The client's recipes come from the RecipeMap
-        // NeoForge posts on RecipesReceivedEvent - the same source JEI's own vanilla plugin reads.
+        // 26.2: RecipeManager#getAllRecipesFor is server-side only. The client's recipes come from each loader's
+        // recipes-received sync (NeoForge: RecipesReceivedEvent; Fabric: ClientRecipeSynchronizedEvent) - the
+        // same source JEI's own vanilla plugin reads.
         List<RecipeHolder<AbstractCookingRecipe>> nuclearFurnaceRecipes =
                 ACClientSyncedRecipes.cookingRecipes(NuclearFurnaceBlockEntity.getRecipeType());
         registration.addRecipes(NUCLEAR_FURNACE_RECIPE_TYPE, nuclearFurnaceRecipes);
@@ -71,7 +69,7 @@ public class AlexsCavesPlugin implements IModPlugin {
 
     @Override
     public void registerRuntime(IRuntimeRegistration registration) {
-        // 26.2: RecipeManager#byKey is server-side only; RecipeMap#byKey is the client-side equivalent.
+        // 26.2: RecipeManager#byKey is server-side only; the synced-recipes view is the client-side equivalent.
         // This is the same RecipeHolder instance JEI registered, so hideRecipes matches it.
         RecipeHolder<?> holder = ACClientSyncedRecipes.byKey(ALEX_MEAL_RECIPE);
         if (holder != null && holder.value() instanceof CraftingRecipe) {

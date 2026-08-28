@@ -2,14 +2,21 @@ package com.github.alexmodguy.alexscaves.fabric;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.client.config.ACClientConfig;
+import com.github.alexmodguy.alexscaves.fabric.brewing.FabricBrewing;
 import com.github.alexmodguy.alexscaves.fabric.chunk.FabricChunkLoadingService;
 import com.github.alexmodguy.alexscaves.fabric.config.FabricConfigBuilder;
 import com.github.alexmodguy.alexscaves.fabric.entity.FabricEntityAttributes;
 import com.github.alexmodguy.alexscaves.fabric.event.FabricBiomeInjection;
 import com.github.alexmodguy.alexscaves.fabric.event.FabricCommonEvents;
+import com.github.alexmodguy.alexscaves.fabric.loot.FabricLootInjection;
 import com.github.alexmodguy.alexscaves.fabric.network.FabricClientPayloadReceivers;
 import com.github.alexmodguy.alexscaves.fabric.network.FabricPayloadRegistrar;
 import com.github.alexmodguy.alexscaves.fabric.registration.FabricContentRegistration;
+import com.github.alexmodguy.alexscaves.server.recipe.ACRecipeRegistry;
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
+import net.minecraft.world.item.crafting.BlastingRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import com.github.alexmodguy.alexscaves.platform.Services;
 import com.github.alexmodguy.alexscaves.server.CommonProxy;
 import com.github.alexmodguy.alexscaves.server.block.blockentity.ACBlockEntityRegistry;
@@ -84,6 +91,25 @@ public class AlexsCavesFabric implements ModInitializer {
 
         // Game events (tick, damage, interaction, server start/stop, ...) mapped onto Fabric API.
         FabricCommonEvents.register();
+
+        // Brewing recipes (NeoForge: RegisterBrewingRecipesEvent; Fabric: content-registries' builder event).
+        FabricBrewing.register();
+
+        // Chest/archaeology loot injection (NeoForge: global loot modifiers; Fabric: loot-api MODIFY_DROPS).
+        FabricLootInjection.register();
+
+        // JEI shows recipes on the client, but 26.2 no longer syncs full recipes; fabric-api's sync is opt-in
+        // per serializer (NeoForge's equivalent is OnDatapackSyncEvent#sendRecipes in AlexsCavesNeoForge).
+        // Registered on both sides, as the API requires, but only when JEI is actually installed — without it
+        // nothing reads the synced recipes and the bandwidth would be wasted. Covers all three types the
+        // nuclear furnace can be configured to use, plus crafting_shapeless so the JEI plugin can hide the
+        // alex_meal easter-egg recipe by key.
+        if (FabricLoader.getInstance().isModLoaded("jei")) {
+            RecipeSynchronization.synchronizeRecipeSerializer(BlastingRecipe.SERIALIZER);
+            RecipeSynchronization.synchronizeRecipeSerializer(SmeltingRecipe.SERIALIZER);
+            RecipeSynchronization.synchronizeRecipeSerializer(ShapelessRecipe.SERIALIZER);
+            RecipeSynchronization.synchronizeRecipeSerializer(ACRecipeRegistry.NUCLEAR_FURNACE.get());
+        }
 
         // Overworld cave-biome injection (ported from NeoForge's biome-source mixins + ServerAboutToStart wiring).
         FabricBiomeInjection.init();

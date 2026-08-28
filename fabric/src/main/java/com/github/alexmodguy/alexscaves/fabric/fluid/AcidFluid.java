@@ -27,8 +27,10 @@ import java.util.Optional;
  * Fabric acid fluid. NeoForge implements acid via {@code BaseFlowingFluid} + {@code FluidType}; Fabric has neither,
  * so this mirrors vanilla {@code WaterFluid}/{@code LavaFluid} (a {@link FlowingFluid} with static Source + Flowing
  * subclasses). The still/flowing instances are created + registered in {@link FabricFluids} and exposed through the
- * common {@link ACFluidRegistry} suppliers. Acid's swim physics / damage-on-contact (NeoForge {@code FluidType.move})
- * has no vanilla analogue and is not reproduced here yet.
+ * common {@link ACFluidRegistry} suppliers. Entity behavior lives elsewhere: swim physics, drowning and current
+ * push come from the {@code EntityACFluidsMixin}/{@code LivingEntityACFluidsMixin} pair keyed on the {@code c:acid}
+ * tag, fluid-mixing conversions from {@code LiquidBlockMixin} + the shared {@code ACFluidInteractions}, and
+ * damage-on-contact from {@code AcidBlock#entityInside} in common.
  */
 public abstract class AcidFluid extends FlowingFluid {
 

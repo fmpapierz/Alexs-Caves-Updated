@@ -140,6 +140,15 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // Magnetic rotation, hand posing, splash text and glow outlines need no registration here: they fire
         // from AC's own client mixins in :common, identically on both loaders.
 
+        // Emissive block models (NeoForge wraps the bake result in ModelEvent.ModifyBakingResult; Fabric uses
+        // model-loading-api's AfterBakeBlock). Model loading plugins must exist before the first resource
+        // reload, which this entrypoint (running in the Minecraft constructor) precedes.
+        FabricEmissiveModels.register();
+
+        // The JEI plugin's view of the server's synced recipes (NeoForge: RecipesReceivedEvent listener).
+        // Harmless without JEI: the listener only fires when fabric-api's opt-in recipe sync delivers data.
+        FabricSyncedRecipes.register();
+
         // HUD overlays (NeoForge uses RenderGuiLayerEvent.Pre/Post).
         ACFabricHud.register();
 
