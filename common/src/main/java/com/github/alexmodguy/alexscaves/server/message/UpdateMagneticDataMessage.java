@@ -78,7 +78,16 @@ public class UpdateMagneticDataMessage implements CustomPacketPayload {
                 magnetic.setMagneticDeltaX(message.deltaX);
                 magnetic.setMagneticDeltaY(message.deltaY);
                 magnetic.setMagneticDeltaZ(message.deltaZ);
+                Direction oldFace = magnetic.getMagneticAttachmentFace();
                 magnetic.setMagneticAttachmentFace(message.attachmentDirection);
+                if (oldFace != magnetic.getMagneticAttachmentFace()) {
+                    // The attachment-face-dependent eye height is written at the tail of refreshDimensions
+                    // (EntityMagnetismMixin), and this is normally the first place the client hears about a new
+                    // face: MagnetUtil.tickMagnetism only refreshes when IT is the one changing the face, which
+                    // on the client it no longer is once this packet has landed. Without the refresh a
+                    // ceiling-attached entity kept its floor-standing eye height client-side.
+                    entity.refreshDimensions();
+                }
             }
         }
     }

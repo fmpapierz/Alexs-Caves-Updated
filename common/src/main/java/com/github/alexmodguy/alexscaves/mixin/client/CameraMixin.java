@@ -65,9 +65,14 @@ public abstract class CameraMixin {
             at = @At(value = "TAIL")
     )
     public void ac_alignWithEntity(float partialTicks, CallbackInfo ci) {
-        // Handle magnetic attachment
+        // Handle magnetic attachment. Direction.UP is in here too, unlike 1.20.1: vanilla places the camera at
+        // entity position + Camera.eyeHeight, a field it only refreshes from Entity#getEyeHeight(), and the
+        // mirrored ceiling eye height that EntityMagnetismMixin writes at refreshDimensions() is not guaranteed
+        // to have reached the client copy of the entity when the attachment face arrives by packet. Positioning
+        // straight off the attachment geometry makes the camera sit where the hanging model's head is drawn --
+        // a body height below the ceiling -- rather than at the standing eye height near it.
         Direction dir = MagnetUtil.getEntityMagneticDirection(this.entity);
-        if (dir != Direction.DOWN && dir != Direction.UP) {
+        if (dir != Direction.DOWN) {
             this.setPosition(MagnetUtil.getEyePositionForAttachment(this.entity, dir, partialTicks));
             if (this.detached) {
                 if (Minecraft.getInstance().options.getCameraType().isMirrored()) {

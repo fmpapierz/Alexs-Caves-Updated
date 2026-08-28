@@ -73,17 +73,33 @@ public final class ACClientEventHandlers {
      * head pitch in that same body-relative frame, so negating it mirrors the pitch. Nothing here can
      * accumulate or drift: extraction rewrites both fields from scratch every frame, so there is no saved
      * value to restore and no live rotation left mutated for the next frame to read.
+     *
+     * <p>Pitch does not mean the same thing for every entity here, though. A player steers through
+     * {@code Entity#turn}, which {@code EntityMagnetismMixin} redirects into
+     * {@link MagnetUtil#turnEntityOnMagnet}, and that stores the pitch around the attachment face's magnet
+     * offset -- {@code -180} on a ceiling, {@code -90} on a wall. A mob never calls {@code turn}, so its pitch
+     * stays in the ordinary {@code -90..90} range. Both branches below therefore take that offset back out for
+     * players before doing anything else with the value.
      */
     public static void applyMagnetHeadRotation(LivingEntity entity, LivingEntityRenderState state) {
         Direction face = MagnetUtil.getEntityMagneticDirection(entity);
         if (face == Direction.UP) {
+            if (entity instanceof Player) {
+                // Undo the -180 ceiling magnet offset, so the mirror below works on the same plain pitch a mob
+                // carries. Without it the mirror lands 180 degrees out and draws the player's head the right
+                // way up on an upside-down body. 1.20.1 wrote the pair as a single "180 - pitch", which is
+                // this branch for a player and 180 degrees out for a mob -- one formula could only ever suit
+                // one of the two.
+                state.xRot += 180.0F;
+            }
             // setupEntityRotations already turns the whole model over for a ceiling attachment, so the head only
             // needs its pitch and yaw mirrored to stay consistent with that frame. Adding the old 180 on top of
             // the body flip cancelled it and left the head sitting right way up on an upside-down mob.
             state.yRot = -state.yRot;
             state.xRot = -state.xRot;
         } else if (face != Direction.DOWN && entity instanceof Player) {
-            // Wall attachment tips only the player model up; mobs kept their pitch here in 1.21.1 too.
+            // Wall attachment: the same offset removal, for the -90 a wall magnet frame stores. Mobs have no
+            // offset to remove and are left alone, exactly as in 1.21.1.
             state.xRot += 90.0F;
         }
     }

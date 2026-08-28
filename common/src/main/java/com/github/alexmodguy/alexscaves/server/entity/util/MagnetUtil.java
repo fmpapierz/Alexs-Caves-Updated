@@ -301,6 +301,18 @@ public class MagnetUtil {
         return entity.is(ACTagRegistry.MAGNETIC_ENTITIES);
     }
 
+    /**
+     * The eye position an entity attached to {@code face} sees from, lerped from its ordinary standing eye by
+     * the attachment progress.
+     *
+     * <p>{@link #rotateBoundingBox} turns the box for the four horizontal faces so that the entity's origin
+     * ends up ON the attachment surface and the body sticks out along {@code -face}; the eyes are then simply
+     * {@code eyeHeight} out from the origin in that direction. {@code Direction.UP} is the one face it does
+     * NOT turn -- a ceiling walker keeps an upright box whose TOP is pressed against the ceiling -- so its feet
+     * plane is the top of the box and its eyes hang {@code eyeHeight} below that, not below the origin. Running
+     * the horizontal formula on UP put the eyes a whole body height too low, which is why every caller used to
+     * exclude UP and lean on the mirrored eye height instead.
+     */
     public static Vec3 getEyePositionForAttachment(Entity entity, Direction face, float partialTicks) {
         // instanceof, not a cast: the duck used to be implemented by a :neoforge-only mixin, so on Fabric this was
         // a ClassCastException. It is :common (EntityMagnetismMixin) now, but keep the guard -- progress 0 means
@@ -310,9 +322,14 @@ public class MagnetUtil {
         double d0 = Mth.lerp((double) partialTicks, entity.xo, entity.getX());
         double d1 = Mth.lerp((double) partialTicks, entity.yo, entity.getY());
         double d2 = Mth.lerp((double) partialTicks, entity.zo, entity.getZ());
-        Vec3 offset = new Vec3(-face.getStepX() * eyeHeight, -face.getStepY() * eyeHeight, -face.getStepZ() * eyeHeight);
         Vec3 from = new Vec3(d0, d1 + eyeHeight, d2);
-        Vec3 to = new Vec3(d0, d1, d2).add(offset);
+        Vec3 to;
+        if (face == Direction.UP) {
+            to = new Vec3(d0, d1 + entity.getBbHeight() - eyeHeight, d2);
+        } else {
+            Vec3 offset = new Vec3(-face.getStepX() * eyeHeight, -face.getStepY() * eyeHeight, -face.getStepZ() * eyeHeight);
+            to = new Vec3(d0, d1, d2).add(offset);
+        }
         return from.add(to.subtract(from).scale(progress));
     }
 

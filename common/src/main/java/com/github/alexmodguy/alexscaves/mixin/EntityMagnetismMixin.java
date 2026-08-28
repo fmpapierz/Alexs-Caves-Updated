@@ -138,15 +138,17 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
     }
 
     /**
-     * Skips {@code Direction.UP} deliberately: for ceiling walking the eye height itself is mirrored by
-     * {@link #ac_adjustEyeHeightForAttachment}, so the vanilla eye-position math is already correct there and
-     * only the horizontal faces need the full positional override.
+     * Covers {@code Direction.UP} as well, so both {@code getEyePosition} overloads answer from the same
+     * attachment geometry. It used to skip UP and lean on the mirrored eye height from
+     * {@link #ac_adjustEyeHeightForAttachment} instead, which only held while that field was up to date on
+     * this side of the connection, and left the no-argument overload above returning a ceiling walker's eyes
+     * a whole body height below its own feet.
      */
     @Inject(method = "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;",
             at = @At("HEAD"), cancellable = true, require = 1)
     private void ac_getEyePositionLerp(float partialTick, CallbackInfoReturnable<Vec3> cir) {
         Direction face = this.getMagneticAttachmentFace();
-        if (face != Direction.DOWN && face != Direction.UP) {
+        if (face != Direction.DOWN) {
             cir.setReturnValue(MagnetUtil.getEyePositionForAttachment(
                     (Entity) (Object) this, face, partialTick));
         }
@@ -155,12 +157,14 @@ public abstract class EntityMagnetismMixin implements MagneticEntityAccessor {
     /**
      * The eye-height half of magnet ceiling/wall walking, previously a NeoForge-only {@code EntityEvent.Size}
      * handler ({@code CommonEvents.resizeEntity}) — Fabric got default eye heights, so a ceiling-walking
-     * entity's eye level (and everything downstream of {@code getEyeY}: fluid checks, targeting, the
-     * partial-tick eye position that {@link #ac_getEyePositionLerp} leaves alone for {@code UP}) was computed
+     * entity's eye level, and everything downstream of {@code getEyeY} (fluid checks, targeting), was computed
      * as if it stood on the floor. Runs at the same point the NeoForge hook patched in — right where
      * {@code refreshDimensions} has just written the vanilla eye height — and overwrites the field from the
      * CURRENT pose dimensions, which magnetism never modifies, so the mirror cannot compound across refreshes
      * the way the old event's read-modify-write of the live eye height could.
+     *
+     * <p>Only {@code refreshDimensions} reaches this, so a client that learns the attachment face from
+     * {@code UpdateMagneticDataMessage} has to refresh there too — see that handler.
      */
     @Inject(method = "refreshDimensions()V", at = @At("TAIL"), require = 1)
     private void ac_adjustEyeHeightForAttachment(CallbackInfo ci) {
