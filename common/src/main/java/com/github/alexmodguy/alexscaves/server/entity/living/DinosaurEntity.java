@@ -148,6 +148,7 @@ public abstract class DinosaurEntity extends TamableAnimal implements IDancesToJ
         this.entityData.set(ALT_SKIN, skinIndex);
     }
 
+    @Override
     public void setRecordPlayingNearby(BlockPos pos, boolean playing) {
         this.onClientPlayMusicDisc(this.getId(), pos, playing);
     }

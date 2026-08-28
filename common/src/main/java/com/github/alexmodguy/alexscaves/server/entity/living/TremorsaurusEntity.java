@@ -422,6 +422,7 @@ public class TremorsaurusEntity extends DinosaurEntity implements KeybindUsingMo
         }
     }
 
+    @Override
     public void setRecordPlayingNearby(BlockPos pos, boolean playing) {
         this.onClientPlayMusicDisc(this.getId(), pos, playing);
     }

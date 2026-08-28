@@ -7,9 +7,9 @@ import com.github.alexmodguy.alexscaves.platform.services.IPayloadRegistrar;
  * {@link IPayloadRegistrar} and calls {@link #register} at the appropriate point in its lifecycle
  * (NeoForge: {@code RegisterPayloadHandlersEvent}; Fabric: mod init).
  *
- * <p>Currently lives in {@code :neoforge} because the message classes still reference the
- * NeoForge-side client proxy; it moves to {@code :common} once the proxy is abstracted (then Fabric
- * can register the same payloads).
+ * <p>Both loaders drive this one list, so a payload added here is picked up by both registrars with no
+ * per-loader edit. Handlers reach the client through {@link com.github.alexmodguy.alexscaves.AlexsCaves#PROXY}
+ * rather than client classes directly, so this package stays loadable on a dedicated server.
  */
 public final class ACNetworkPayloads {
 
@@ -28,6 +28,7 @@ public final class ACNetworkPayloads {
         registrar.clientbound(SpelunkeryTableCompleteTutorialMessage.TYPE, SpelunkeryTableCompleteTutorialMessage.CODEC, SpelunkeryTableCompleteTutorialMessage::handle);
         registrar.clientbound(UpdateMagneticDataMessage.TYPE, UpdateMagneticDataMessage.CODEC, UpdateMagneticDataMessage::handle);
         registrar.clientbound(ACAnimationMessage.TYPE, ACAnimationMessage.CODEC, ACAnimationMessage::handle);
+        registrar.clientbound(SyncTickRateMessage.TYPE, SyncTickRateMessage.CODEC, SyncTickRateMessage::handle);
 
         // Bidirectional
         registrar.bidirectional(UpdateItemTagMessage.TYPE, UpdateItemTagMessage.CODEC, UpdateItemTagMessage::handle);
@@ -42,5 +43,6 @@ public final class ACNetworkPayloads {
         registrar.serverbound(PossessionKeyMessage.TYPE, PossessionKeyMessage.CODEC, PossessionKeyMessage::handle);
         registrar.serverbound(BeholderRotateMessage.TYPE, BeholderRotateMessage.CODEC, BeholderRotateMessage::handle);
         registrar.serverbound(ArmorKeyMessage.TYPE, ArmorKeyMessage.CODEC, ArmorKeyMessage::handle);
+        registrar.serverbound(DanceToJukeboxMessage.TYPE, DanceToJukeboxMessage.CODEC, DanceToJukeboxMessage::handle);
     }
 }

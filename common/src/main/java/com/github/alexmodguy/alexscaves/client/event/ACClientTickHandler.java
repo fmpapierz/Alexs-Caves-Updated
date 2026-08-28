@@ -1,6 +1,7 @@
 package com.github.alexmodguy.alexscaves.client.event;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.client.ACWatcherPostEffect;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.fog.ACFogHandler;
@@ -36,6 +37,13 @@ public final class ACClientTickHandler {
     public static void onClientTick() {
         Entity cameraEntity = Minecraft.getInstance().getCameraEntity();
         float partialTicks = AlexsCaves.PROXY.getPartialTicks();
+        // Ages the client's copy of the tick-rate modifiers (SyncTickRateMessage installs them). The server is
+        // authoritative and re-syncs when one expires there; this only keeps a client that stops hearing from the
+        // server from being stuck in slow motion.
+        if (!Minecraft.getInstance().isPaused() && Minecraft.getInstance().level != null
+                && Minecraft.getInstance().player != null) {
+            ClientTickRateTracker.getForClient(Minecraft.getInstance()).masterTick();
+        }
         // Tick down bubbled effect visual timers
         ClientProxy.tickBubbledEffects();
         if (ClientProxy.shaderLoadAttemptCooldown > 0) {

@@ -45,6 +45,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ARGB;
@@ -967,8 +968,14 @@ public class ClientProxy extends CommonProxy {
         bossBarRenderTypes.put(bossBar, renderType);
     }
 
+    @Override
     public boolean isTickRateModificationActive(Level level) {
-        return ClientTickRateTracker.getForClient(Minecraft.getInstance()).getClientTickRate() != 50;
+        return ClientTickRateTracker.getForClient(Minecraft.getInstance()).getClientTickRate() != ClientTickRateTracker.MS_PER_TICK;
+    }
+
+    @Override
+    public void handleClientTickRatePacket(CompoundTag compound) {
+        ClientTickRateTracker.getForClient(Minecraft.getInstance()).syncFromServer(compound);
     }
 
     @Override

@@ -56,7 +56,7 @@ public class SugarRushEffect extends MobEffect {
                 }
             }
             if (toRemove != null) {
-                tracker.tickRateModifierList.remove(toRemove);
+                tracker.removeTickRateModifier(toRemove);
             }
         }
     }

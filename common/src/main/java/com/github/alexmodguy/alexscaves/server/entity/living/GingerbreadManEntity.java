@@ -268,6 +268,7 @@ public class GingerbreadManEntity extends Monster implements IAnimatedEntity, ID
         return this.isSitting() || this.isDancing() || this.getAnimation() == ANIMATION_IDLE_FALL_OVER || this.getAnimation() == ANIMATION_IDLE_JUMP;
     }
 
+    @Override
     public void setRecordPlayingNearby(BlockPos pos, boolean playing) {
         this.onClientPlayMusicDisc(this.getId(), pos, playing);
     }

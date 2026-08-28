@@ -1,8 +1,10 @@
 package com.github.alexmodguy.alexscaves.citadel.server.tick;
 
+import com.github.alexmodguy.alexscaves.AlexsCaves;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.modifier.TickRateModifier;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.modifier.TickRateModifierType;
 import com.github.alexmodguy.alexscaves.citadel.server.world.CitadelServerData;
+import com.github.alexmodguy.alexscaves.server.message.SyncTickRateMessage;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -30,6 +32,18 @@ public class ServerTickRateTracker extends TickRateTracker {
         tickRateModifierList.add(modifier);
         sync();
     }
+
+    /**
+     * Removes a modifier ahead of its natural expiry and tells the clients about it. Removing straight out of
+     * {@link #tickRateModifierList} would leave every client running the modifier until their own copy expires,
+     * which for a slow-motion modifier is the slowed-down client clock counting out the whole duration again.
+     */
+    public void removeTickRateModifier(TickRateModifier modifier) {
+        if (tickRateModifierList.remove(modifier)) {
+            sync();
+        }
+    }
+
     @Override
     public void tickEntityAtCustomRate(Entity entity) {
         if(!entity.level().isClientSide() && entity.level() instanceof ServerLevel){
@@ -39,7 +53,7 @@ public class ServerTickRateTracker extends TickRateTracker {
 
     @Override
     protected void sync() {
-        // TODO(F-network): route tick-rate sync to clients via Services.NETWORK; dropped for now (server-side ticking still applies).
+        AlexsCaves.sendMSGToAll(new SyncTickRateMessage(toTag()));
     }
 
     public int getServerTickLengthMs() {

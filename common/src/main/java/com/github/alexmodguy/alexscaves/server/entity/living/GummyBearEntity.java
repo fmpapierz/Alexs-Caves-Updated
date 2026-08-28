@@ -576,6 +576,7 @@ public class GummyBearEntity extends Animal implements IDancesToJukebox, IAnimat
         return this.getAnimation() == ANIMATION_EAT;
     }
 
+    @Override
     public void setRecordPlayingNearby(BlockPos pos, boolean playing) {
         this.onClientPlayMusicDisc(this.getId(), pos, playing);
     }

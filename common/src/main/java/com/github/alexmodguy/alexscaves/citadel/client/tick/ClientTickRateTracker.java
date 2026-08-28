@@ -2,7 +2,6 @@ package com.github.alexmodguy.alexscaves.citadel.client.tick;
 
 import com.github.alexmodguy.alexscaves.citadel.server.tick.TickRateTracker;
 import com.github.alexmodguy.alexscaves.citadel.server.tick.modifier.TickRateModifier;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -20,7 +19,8 @@ public class ClientTickRateTracker extends TickRateTracker {
 
     public Minecraft client;
 
-    private static float MS_PER_TICK = 50F;
+    /** The unmodified client tick length, matching vanilla's 20 TPS and {@code ServerTickRateTracker.MS_PER_TICK}. */
+    public static final float MS_PER_TICK = 50F;
 
     public ClientTickRateTracker(Minecraft client) {
         this.client = client;
@@ -41,12 +41,15 @@ public class ClientTickRateTracker extends TickRateTracker {
         return dataMap.get(minecraft);
     }
 
-    public void masterTick(){
-        super.masterTick();
-        // TODO(F-render): 26.2 made DeltaTracker.Timer.msPerTick final; client-clock scaling dropped (no-op without the server sync anyway).
-        // client-side tick-rate scaling was: timer.msPerTick = getClientTickRate();
-    }
-
+    /**
+     * The length of a client tick in milliseconds with every modifier covering the local player applied.
+     *
+     * <p>1.21.1 pushed this into the client timer once per tick ({@code timer.msPerTick = getClientTickRate()}).
+     * 26.2's {@code DeltaTracker.Timer#msPerTick} is final, and the timer instead asks
+     * {@code Minecraft#getTickTargetMillis} for the target tick length every frame, so
+     * {@link com.github.alexmodguy.alexscaves.mixin.client.MinecraftMixin} scales that answer by this rate at the
+     * read path — the same clock, pulled instead of pushed.
+     */
     public float getClientTickRate(){
         float f = MS_PER_TICK;
         if(Minecraft.getInstance().level == null || Minecraft.getInstance().player == null) {

@@ -7,6 +7,7 @@ import com.github.alexmodguy.alexscaves.citadel.server.entity.pathfinding.raycom
 import com.github.alexmodguy.alexscaves.citadel.server.tick.ServerTickRateTracker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -146,6 +147,13 @@ public class CommonProxy {
 
     public boolean isTickRateModificationActive(Level level) {
         return ServerTickRateTracker.getForServer(level.getServer()).getServerTickLengthMs() != 50;
+    }
+
+    /**
+     * Applies a {@link com.github.alexmodguy.alexscaves.server.message.SyncTickRateMessage} to the client's tick-rate
+     * tracker. Overridden in {@code ClientProxy}; nothing to do on a server, which owns the authoritative list.
+     */
+    public void handleClientTickRatePacket(CompoundTag compound) {
     }
 
     public boolean isFarFromCamera(double x, double y, double z) {

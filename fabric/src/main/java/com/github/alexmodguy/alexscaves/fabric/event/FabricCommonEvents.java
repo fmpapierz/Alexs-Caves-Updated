@@ -10,6 +10,7 @@ import com.github.alexmodguy.alexscaves.server.entity.ACFrogRegistry;
 import com.github.alexmodguy.alexscaves.server.entity.item.SeekingArrowEntity;
 import com.github.alexmodguy.alexscaves.server.entity.living.*;
 import com.github.alexmodguy.alexscaves.server.entity.util.*;
+import com.github.alexmodguy.alexscaves.server.event.ACServerTickHandler;
 import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
 import com.github.alexmodguy.alexscaves.server.item.ExtinctionSpearItem;
 import com.github.alexmodguy.alexscaves.server.misc.ACSoundRegistry;
@@ -113,6 +114,9 @@ public class FabricCommonEvents {
                 tracker.tickRateModifierList.clear();
             }
         });
+
+        // NeoForge: onServerTick(ServerTickEvent.Post).
+        ServerTickEvents.END_SERVER_TICK.register(ACServerTickHandler::onServerTick);
 
         // NeoForge: playerTick(PlayerTickEvent.Post). Fabric has no per-player tick callback, so iterate the online
         // players once per server tick (server-side only, which matches where the exploit-item check should run).

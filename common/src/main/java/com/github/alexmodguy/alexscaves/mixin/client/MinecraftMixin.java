@@ -1,9 +1,11 @@
 package com.github.alexmodguy.alexscaves.mixin.client;
 
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.sound.ACMusics;
 import com.github.alexmodguy.alexscaves.server.entity.util.PossessesCamera;
 import com.github.alexmodguy.alexscaves.server.misc.ACTagRegistry;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.player.LocalPlayer;
@@ -54,6 +56,24 @@ public abstract class MinecraftMixin {
         if (getCameraEntity() instanceof PossessesCamera) {
             ci.cancel();
         }
+    }
+
+    /**
+     * Sugar rush's slow motion. {@code DeltaTracker.Timer} asks this for the length of a tick every frame and
+     * divides the elapsed milliseconds by the answer, so scaling it here slows (or speeds) the whole client clock —
+     * ticks and partial ticks alike. 1.21.1 got the same result by writing {@code timer.msPerTick} once per tick,
+     * which 26.2 made final.
+     *
+     * <p>Scaling vanilla's answer rather than replacing it keeps {@code /tick rate} and the freeze/sprint state
+     * composing normally: with no tick-rate modifier active the ratio is exactly 1.
+     */
+    @ModifyReturnValue(method = "getTickTargetMillis", at = @At("RETURN"), require = 1)
+    private float ac_scaleTickTargetMillis(float original) {
+        float clientTickRate = ClientTickRateTracker.getForClient(Minecraft.getInstance()).getClientTickRate();
+        if (clientTickRate == ClientTickRateTracker.MS_PER_TICK) {
+            return original;
+        }
+        return original * (clientTickRate / ClientTickRateTracker.MS_PER_TICK);
     }
 
     @Inject(method = "Lnet/minecraft/client/Minecraft;getSituationalMusic()Lnet/minecraft/sounds/Music;",

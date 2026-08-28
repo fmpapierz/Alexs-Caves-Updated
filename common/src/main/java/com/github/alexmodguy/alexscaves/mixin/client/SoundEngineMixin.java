@@ -1,9 +1,12 @@
 package com.github.alexmodguy.alexscaves.mixin.client;
 
 import com.github.alexmodguy.alexscaves.AlexsCaves;
+import com.github.alexmodguy.alexscaves.citadel.client.tick.ClientTickRateTracker;
 import com.github.alexmodguy.alexscaves.client.ClientProxy;
 import com.github.alexmodguy.alexscaves.client.sound.NuclearExplosionSound;
 import com.github.alexmodguy.alexscaves.client.sound.UnlimitedPitch;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.client.sounds.SoundEngine;
@@ -34,6 +37,21 @@ public abstract class SoundEngineMixin {
         if (soundInstance instanceof UnlimitedPitch) {
             cir.setReturnValue(soundInstance.getPitch());
         }
+    }
+
+    /**
+     * Re-pitches sounds while a tick-rate modifier covers the local player, so audio follows the scaled client
+     * clock (sugar rush's slow motion). {@code UnlimitedPitch} instances are skipped: they carry their own raw
+     * pitch, which {@link #ac_calculatePitch} already returns verbatim.
+     */
+    @ModifyReturnValue(method = "Lnet/minecraft/client/sounds/SoundEngine;calculatePitch(Lnet/minecraft/client/resources/sounds/SoundInstance;)F",
+            at = @At("RETURN"),
+            require = 1)
+    private float ac_scalePitchForTickRate(float original, SoundInstance soundInstance) {
+        if (soundInstance instanceof UnlimitedPitch) {
+            return original;
+        }
+        return original * ClientTickRateTracker.getForClient(Minecraft.getInstance()).modifySoundPitch(soundInstance);
     }
 
     @Inject(method = "Lnet/minecraft/client/sounds/SoundEngine;calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F",
