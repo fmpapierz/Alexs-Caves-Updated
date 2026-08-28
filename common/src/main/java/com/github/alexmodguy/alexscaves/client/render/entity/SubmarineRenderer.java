@@ -72,12 +72,13 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
         if (entity == null) {
             return;
         }
-        // The 1.21.1 renderer bailed out in first person with the lights on, because a fullscreen post effect
-        // drew the submarine instead via a second pass (renderSubFirstPerson). That second pass has no 26.2
-        // equivalent yet — see the note on renderSubFirstPerson — so bailing would just make the submarine
-        // vanish. It renders here in every camera mode instead, the same path it already took with the lights
-        // off, which is also why the floodlight cone below has lost the original's !isFirstPersonFloodlightsMode
-        // guard.
+        // The 1.21.1 renderer bailed out in first person with the lights on, because a second pass driven from
+        // GameRenderer.renderLevel composited the cabin over the finished first-person view instead. That
+        // composite was reverted (2d26af7a): its only 26.2 hook sits inside the HUD's 3D projection, whose FOV
+        // is a hardcoded 70 degrees with no view bob, so toggling the floodlights visibly re-projected the
+        // cabin. Bailing out here without it would just make the submarine vanish, so the hull renders in every
+        // camera mode, the same path it already took with the lights off — which is also why the floodlight
+        // cone below has lost the original's !isFirstPersonFloodlightsMode guard.
         float partialTicks = ACEntityRenderHelper.partialTick(state);
         float ageInTicks = entity.tickCount + partialTicks;
         float submarineYaw = entity.getViewYRot(partialTicks);
@@ -122,8 +123,16 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
         }
         // The water mask writes depth only, so the ocean does not draw through the cabin windows. It is one box,
         // not the whole model, and — like every Citadel draw — has to be posed inside the deferred lambda.
+        // SubmitNodeCollectionWaterMaskMixin lifts this one submit out of translucentCustomGeometry and into
+        // 26.2's dedicated waterMask phase, which runs after every translucent feature and immediately before
+        // the translucent chunk layer; sorting on hasBlending() alone would otherwise let a depth-only draw run
+        // ahead of the damage overlay, the buttons, the glow eyes and the floodlight cone below.
         AdvancedModelBox waterMask = MODEL.getWaterMask();
         submitNodeCollector.submitCustomGeometry(poseStack, ACRenderTypes.getSubmarineMask(), (pose, vertexConsumer) -> {
+            // Re-pose for THIS submarine, as every draw above does. setupWaterMask copies the hull's shake
+            // angles and shifts the box down from wherever it currently sits, so with two submarines in view the
+            // second mask would otherwise inherit the first one's shake and a doubled offset.
+            poseModel.run();
             MODEL.setupWaterMask(entity, partialTicks);
             PoseStack ps = new PoseStack();
             ps.last().set(pose);
@@ -161,24 +170,10 @@ public class SubmarineRenderer extends EntityRenderer<SubmarineEntity, Submarine
         poseStack.popPose();
     }
 
+    /** Also read by {@link com.github.alexmodguy.alexscaves.client.ACWatcherPostEffect} to suppress itself inside a lit sub. */
     public static boolean isFirstPersonFloodlightsMode(SubmarineEntity entity) {
         Entity player = Minecraft.getInstance().getCameraEntity();
         return player.isPassengerOfSameVehicle(entity) && Minecraft.getInstance().options.getCameraType().isFirstPerson() && entity.areLightsOn();
-    }
-
-    /**
-     * NOTE(26.2-render): the 1.21.1 renderer drew the submarine a SECOND time from {@code GameRenderer.renderLevel}
-     * when the camera was inside it with the lights on, so the cabin could be composited over the first-person
-     * view. That pass cannot be rebuilt as-is: it needs a {@code MultiBufferSource} at a point in
-     * {@code GameRenderer.renderLevel} where 26.2 offers no {@code SubmitNodeCollector} — the level's collector
-     * is owned by {@code LevelRenderer} and is closed by then.
-     *
-     * <p>It is also no longer needed for the submarine to be visible: {@link #submit} has dropped the
-     * first-person bail-out, so the ordinary entity pass draws the hull and the floodlight cone in every camera
-     * mode. What is lost is only that the original composited the cabin ON TOP of everything else. If that look
-     * is wanted back, the hook to build is a level-render submit hook, not this method.</p>
-     */
-    public static void renderSubFirstPerson(SubmarineEntity entity, float partialTicks, PoseStack poseStack, Object source) {
     }
 
     private static Identifier getSubmarineDamageTexture(SubmarineEntity entity) {

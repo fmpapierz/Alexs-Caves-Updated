@@ -99,7 +99,8 @@
     "client.LivingEntityRendererSetupRotationsMixin",
     "client.LivingEntityRendererSubmitMixin",
     "client.LevelRendererFirstPersonRaysMixin",
-    "client.SplashRendererMixin"
+    "client.SplashRendererMixin",
+    "client.SubmitNodeCollectionWaterMaskMixin"
   ],
   "injectors": {
     "defaultRequire": 0

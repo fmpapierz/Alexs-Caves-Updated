@@ -51,6 +51,7 @@
     "SoundEngineMixin",
     "SoundManagerAccessor",
     "SplashRendererMixin",
+    "SubmitNodeCollectionWaterMaskMixin",
     "UnderwaterAmbientSoundHandlerMixin",
     "UnderwaterAmbientSoundInstancesMixin"
   ],
