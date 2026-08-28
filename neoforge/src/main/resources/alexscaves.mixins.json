@@ -91,6 +91,8 @@
     "client.MinecraftMixin",
     "client.HumanoidModelPoseArmMixin",
     "client.LivingEntityRendererSetupRotationsMixin",
+    "client.LivingEntityRendererSubmitMixin",
+    "client.LevelRendererFirstPersonRaysMixin",
     "client.SplashRendererMixin"
   ],
   "injectors": {

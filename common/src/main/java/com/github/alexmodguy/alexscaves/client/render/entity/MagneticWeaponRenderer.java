@@ -2,9 +2,12 @@ package com.github.alexmodguy.alexscaves.client.render.entity;
 
 import com.github.alexmodguy.alexscaves.client.render.ACEntityRenderHelper;
 import com.github.alexmodguy.alexscaves.server.entity.item.MagneticWeaponEntity;
+import com.github.alexmodguy.alexscaves.server.item.ACItemRegistry;
+import com.github.alexmodguy.alexscaves.citadel.client.render.LightningBoltData;
 import com.github.alexmodguy.alexscaves.citadel.client.render.LightningRender;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -23,6 +26,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector4f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -65,20 +69,55 @@ public class MagneticWeaponRenderer extends EntityRenderer<MagneticWeaponEntity,
         poseStack.translate(0, 0.1F + Math.sin(ageInTicks * 0.1F) * 0.1F, 0);
         Entity controller = entity.getController();
         if (controller instanceof Player player) {
-            // TODO(26.2-render, DEFERRED): submit the Citadel LightningRender bolt from the controller's
-            // hand (or the first-person near-plane point) to the weapon. The 1.21.1 original built a
-            // LightningBoltData between fromVec (entity.getControllerHandPos(player, partialTicks), or a
-            // camera near-plane point scaled by 1000/fov and rotated by the attack-anim swing in first
-            // person) and toVec (entity.position().add(0, 0.24F, 0)), with segCount = clamp(distanceTo+2,
-            // 3, 30), spreadFactor = clamp((10-dist)/10 * 0.2, 0.01, 0.2), and a blue->red return-progress
-            // colour, then called lightningRender.update(entity, bolt, partialTicks) and
-            // lightningRender.render(partialTicks, poseStack, MultiBufferSource) inside a translate(-x,-y,-z)
-            // push/pop. LightningRender.render took a MultiBufferSource, which is gone in the submit
-            // pipeline; reimplement once a submit-based Citadel lightning path exists. lightningRenderMap +
-            // getLightingRender are retained for that runtime pass. (Precedent: MagnetronRenderer left its
-            // equivalent LightningRender work as a documented TODO for the same reason.)
-            @SuppressWarnings("unused")
+            Vec3 fromVec;
+            Minecraft minecraft = Minecraft.getInstance();
+            if (controller == minecraft.player && minecraft.options.getCameraType().isFirstPerson()) {
+                // In first person the controller's arm is not in the world, so the bolt starts from a point on
+                // the camera's near plane instead -- pushed out by 1000/fov and swung by the attack animation,
+                // the same construction the first-person raygun beam uses.
+                int leftAmount = 1;
+                ItemStack itemstack = player.getMainHandItem();
+                if (!itemstack.is(ACItemRegistry.GALENA_GAUNTLET.get())) {
+                    leftAmount = -leftAmount;
+                }
+                // Camera#getNearPlane now requires the fov argument in 26.2.
+                int fov = minecraft.options.fov().get().intValue();
+                double d7 = 1000.0D / (double) fov;
+                float f = player.getAttackAnim(partialTicks);
+                float f1 = Mth.sin(Mth.sqrt(f) * (float) Math.PI);
+                Vec3 vec3 = this.entityRenderDispatcher.camera.getNearPlane(fov).getPointOnPlane((float) leftAmount * 0.525F, -0.7F);
+                vec3 = vec3.scale(d7);
+                vec3 = vec3.yRot(f1 * 0.5F);
+                vec3 = vec3.xRot(-f1 * 0.7F);
+                float d4 = (float) (Mth.lerp((double) partialTicks, player.xo, player.getX()) + vec3.x);
+                float d5 = (float) (Mth.lerp((double) partialTicks, player.yo, player.getY()) + vec3.y);
+                float d6 = (float) (Mth.lerp((double) partialTicks, player.zo, player.getZ()) + vec3.z);
+                float f3 = player.getEyeHeight();
+                Vec3 behind = controller.getViewVector(partialTicks).normalize().scale(-0.2F);
+                fromVec = new Vec3(d4, d5 + f3, d6).add(behind);
+            } else {
+                fromVec = entity.getControllerHandPos(player, partialTicks);
+            }
+            Vec3 toVec = entity.position().add(0, 0.24F, 0);
+            poseStack.pushPose();
+            // The bolt's endpoints are absolute world coordinates, so back the pose out of the entity
+            // translation the dispatcher applied and leave it at the world origin in camera space (the bob
+            // above stays applied, exactly as it did pre-26.2).
+            poseStack.translate(-state.x, -state.y, -state.z);
+            int segCount = Mth.clamp((int) entity.distanceTo(player) + 2, 3, 30);
+            float spreadFactor = Mth.clamp((10 - entity.distanceTo(player)) / 10F * 0.2F, 0.01F, 0.2F);
+            float returnProgress = entity.getReturnProgress(partialTicks);
+            LightningBoltData.BoltRenderInfo boltData = new LightningBoltData.BoltRenderInfo(0.0F, spreadFactor, 0.0F, 0.0F,
+                    new Vector4f(0.1F + returnProgress * 0.9F, 0.1F, 0.9F - returnProgress * 0.8F, 0.8F), 0.1F);
+            LightningBoltData bolt1 = new LightningBoltData(boltData, fromVec, toVec, segCount)
+                    .size(0.1F)
+                    .lifespan(1)
+                    .spawn(LightningBoltData.SpawnFunction.CONSECUTIVE)
+                    .fade(LightningBoltData.FadeFunction.NONE);
             LightningRender lightningRender = getLightingRender(entity.getUUID());
+            lightningRender.update(entity, bolt1, partialTicks);
+            lightningRender.submit(partialTicks, poseStack, submitNodeCollector);
+            poseStack.popPose();
         }
         poseStack.mulPose(Axis.YN.rotationDegrees(Mth.lerp(partialTicks, entity.yRotO, entity.getYRot()) - 180.0F));
         poseStack.mulPose(Axis.XN.rotationDegrees(Mth.lerp(partialTicks, entity.xRotO, entity.getXRot())));
