@@ -1,6 +1,17 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/holocoder"
+    "type": "minecraft:condition",
+    "property": "alexscaves:has_custom_data",
+    "keys": [
+      "BoundEntityUUID"
+    ],
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/holocoder_bound"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/holocoder"
+    }
   }
 }

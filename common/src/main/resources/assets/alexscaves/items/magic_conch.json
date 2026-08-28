@@ -1,6 +1,14 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/magic_conch"
+    "type": "minecraft:condition",
+    "property": "minecraft:using_item",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/tooting_magic_conch"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/magic_conch"
+    }
   }
 }

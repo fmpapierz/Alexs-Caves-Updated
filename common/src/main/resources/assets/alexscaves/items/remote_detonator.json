@@ -1,6 +1,18 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/remote_detonator"
+    "type": "minecraft:condition",
+    "property": "alexscaves:has_custom_data",
+    "keys": [
+      "BombPos",
+      "BombDimension"
+    ],
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/remote_detonator_active"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/remote_detonator"
+    }
   }
 }

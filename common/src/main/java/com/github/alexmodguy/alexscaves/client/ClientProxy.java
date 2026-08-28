@@ -273,19 +273,20 @@ public class ClientProxy extends CommonProxy {
         // sign edit screen just stores it). A modded WoodType needs no client registration at all.
         //
         // NOTE(26.2-render): ItemProperties.register is gone with no Java successor -- dynamic item models are
-        // data only in 26.2 (assets/alexscaves/items/<item>.json: minecraft:condition / minecraft:select /
-        // minecraft:range_dispatch). The spears and the ortholance already ship a minecraft:select over
-        // display_context, but none of the 1.21.1 predicates below are ported yet; each needs JSON, not code:
+        // data-driven in 26.2, and every 1.21.1 predicate now lives in assets/alexscaves/items/<item>.json:
         //   LIMESTONE_SPEAR / EXTINCTION_SPEAR / FROSTMINT_SPEAR "throwing", ORTHOLANCE "charging",
-        //     MAGIC_CONCH "tooting" -> minecraft:condition + minecraft:using_item, whose vanilla test is
-        //     literally (owner.isUsingItem() && owner.getUseItem() == stack), i.e. the old predicate verbatim
-        //   HOLOCODER "bound" -> condition on the bound-entity tag in CUSTOM_DATA
-        //   REMOTE_DETONATOR "active" -> condition on CUSTOM_DATA BombPos / BombDimension
-        //   CANDY_CANE_HOOK "cast" -> condition on CUSTOM_DATA LastLaunchedHookUUID
-        //   TOTEM_OF_POSSESSION "totem" -> bound tag plus using_item, the old three-way 0/0.5/1 split
-        //   DINOSAUR_NUGGET "nugget" -> range_dispatch over (count % 4) / 4
-        //   SACK_OF_SATING "open" -> chewing-vs-hunger; the only one that also needs a mod-registered
-        //     ConditionalItemModelProperty, because it reads the level game time and the carried stack
+        //     MAGIC_CONCH "tooting" -> minecraft:condition + minecraft:using_item (the vanilla test is the old
+        //     predicate verbatim); the use-pose spears/lance swap to the *_3d_throwing / *_3d_charging base models
+        //   HOLOCODER "bound", REMOTE_DETONATOR "active", CANDY_CANE_HOOK "cast", and the bound half of
+        //     TOTEM_OF_POSSESSION's three-way split -> alexscaves:has_custom_data, a mod condition matching
+        //     key PRESENCE in CUSTOM_DATA (the stored UUIDs/positions vary, which vanilla's value-matching
+        //     custom_data predicate cannot express)
+        //   DINOSAUR_NUGGET "nugget" -> range_dispatch over alexscaves:count_modulo ((count % 4) / 4)
+        //   SACK_OF_SATING "open" -> range_dispatch over alexscaves:sack_of_sating_state (game time + carried
+        //     stack, necessarily code)
+        // The mod properties are registered on both loaders via ACItemModelProperties (NeoForge: the two
+        // RegisterXItemModelPropertyEvents in NeoForgeClientProxy; Fabric: direct puts onto the access-widened
+        // vanilla property mappers in AlexsCavesFabricClient, like the item tint sources).
         blockedParticleLocations.clear();
         // The three post-effect chains (irradiated / purple_witch / hologram) are NOT registered as 26.2 post
         // chains and never will be. Each is a composite of a SUBSET buffer over the scene rather than a

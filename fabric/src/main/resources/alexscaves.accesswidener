@@ -28,6 +28,11 @@ accessible method net/minecraft/client/renderer/RenderPipelines register (Lcom/m
 # through RegisterColorHandlersEvent.ItemTintSources, Fabric has no equivalent event, so AlexsCavesFabricClient
 # puts AC's four tint codecs straight onto the mapper. LateBoundIdMapper#put is already public.
 accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
+# Same story for the custom item model properties (alexscaves:has_custom_data, alexscaves:count_modulo,
+# alexscaves:sack_of_sating_state): NeoForge has RegisterConditional/RangeSelectItemModelPropertyEvent, Fabric
+# has nothing, so AlexsCavesFabricClient puts ACItemModelProperties' codecs straight onto both mappers.
+accessible field net/minecraft/client/renderer/item/properties/conditional/ConditionalItemModelProperties ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
+accessible field net/minecraft/client/renderer/item/properties/numeric/RangeSelectItemModelProperties ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;
 
 # --- featuresPerStep snapshot refresh (see FabricBiomeInjection) ---
 # ChunkGenerator#featuresPerStep is a private final Suppliers.memoize over biomeSource.possibleBiomes().

@@ -54,6 +54,9 @@ public class NeoForgeClientProxy extends ClientProxy {
         // RegisterSpecialModelRendererEvent fires before FMLClientSetupEvent, so registering it in clientInit
         // (which runs inside clientSetup.enqueueWork) would be too late and item models would fail to parse.
         modEventBus.addListener(this::registerSpecialItemRenderers);
+        // Same timing constraint: the item model property mappers are consulted while item models parse.
+        modEventBus.addListener(this::registerConditionalItemModelProperties);
+        modEventBus.addListener(this::registerRangeSelectItemModelProperties);
         modEventBus.addListener(this::registerParticleGroups);
         modEventBus.addListener(this::registerFluidModels);
         modEventBus.addListener(this::registerRenderPipelines);
@@ -122,6 +125,17 @@ public class NeoForgeClientProxy extends ClientProxy {
     public void registerSpecialItemRenderers(net.neoforged.neoforge.client.event.RegisterSpecialModelRendererEvent event) {
         event.register(net.minecraft.resources.Identifier.fromNamespaceAndPath(AlexsCaves.MODID, "istack"),
                 com.github.alexmodguy.alexscaves.client.render.item.ACSpecialItemRenderer.Unbaked.MAP_CODEC);
+    }
+
+    // The custom item model properties behind the dynamic item definitions (holocoder "bound", dinosaur nugget
+    // count cycle, sack of sating open/chewing, ...). Fabric registers the same shared list straight onto the
+    // two access-widened vanilla property mappers, like the item tint sources.
+    public void registerConditionalItemModelProperties(net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent event) {
+        com.github.alexmodguy.alexscaves.client.render.item.property.ACItemModelProperties.registerConditional(event::register);
+    }
+
+    public void registerRangeSelectItemModelProperties(net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent event) {
+        com.github.alexmodguy.alexscaves.client.render.item.property.ACItemModelProperties.registerRangeSelect(event::register);
     }
 
     public void setupParticles(RegisterParticleProvidersEvent registry) {

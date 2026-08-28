@@ -1,6 +1,26 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "alexscaves:item/sack_of_sating"
+    "type": "minecraft:range_dispatch",
+    "property": "alexscaves:sack_of_sating_state",
+    "entries": [
+      {
+        "threshold": 0.5,
+        "model": {
+          "type": "minecraft:model",
+          "model": "alexscaves:item/sack_of_sating_open"
+        }
+      },
+      {
+        "threshold": 1.0,
+        "model": {
+          "type": "minecraft:model",
+          "model": "alexscaves:item/sack_of_sating_chewing"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "alexscaves:item/sack_of_sating"
+    }
   }
 }

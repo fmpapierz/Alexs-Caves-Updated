@@ -87,6 +87,15 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
         // this entrypoint runs in the Minecraft constructor, well ahead of the first resource reload.
         ACItemTintSources.register(net.minecraft.client.color.item.ItemTintSources.ID_MAPPER::put);
 
+        // AC's custom item model properties (has_custom_data / count_modulo / sack_of_sating_state), same codecs
+        // and ids as NeoForge registers on RegisterConditionalItemModelPropertyEvent /
+        // RegisterRangeSelectItemModelPropertyEvent. Exactly the tint-source situation above: no Fabric event,
+        // private LateBoundIdMappers, access-widened, and it must land before item models are parsed.
+        com.github.alexmodguy.alexscaves.client.render.item.property.ACItemModelProperties.registerConditional(
+                net.minecraft.client.renderer.item.properties.conditional.ConditionalItemModelProperties.ID_MAPPER::put);
+        com.github.alexmodguy.alexscaves.client.render.item.property.ACItemModelProperties.registerRangeSelect(
+                net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperties.ID_MAPPER::put);
+
         // The frosting block tint (block of frosted chocolate + block of frosting). Block tints did NOT go
         // data-driven with item tints -- BlockColors is still a code-side map from block to
         // List<BlockTintSource> indexed by the model's tintindex -- so each loader needs its own sink and only
