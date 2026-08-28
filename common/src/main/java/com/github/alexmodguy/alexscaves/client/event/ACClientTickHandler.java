@@ -118,10 +118,11 @@ public final class ACClientTickHandler {
         } else if (ClientProxy.possessionStrengthAmount > 0F) {
             ClientProxy.possessionStrengthAmount = Math.max(ClientProxy.possessionStrengthAmount - 0.05F, 0F);
         }
-        // The watcher_perspective post chain (the possession "bubble"). Re-asserted every tick rather than
-        // installed once, because Minecraft#setCameraEntity -> GameRenderer#checkEntityPostEffect clears any
-        // effect whose camera entity is not a creeper/spider/enderman -- which is exactly what a possession
-        // is. See ACWatcherPostEffect#tick.
+        // The full-screen post chains (watcher_perspective possession "bubble", submarine_light floodlight
+        // bloom, sugar_rush saturation). Re-asserted every tick rather than installed once, because
+        // Minecraft#setCameraEntity -> GameRenderer#checkEntityPostEffect clears any effect whose camera
+        // entity is not a creeper/spider/enderman -- which is exactly what a possession is.
+        // See ACWatcherPostEffect#tick.
         ACWatcherPostEffect.tick();
         if (Minecraft.getInstance().gui.screen() instanceof AdvancementsScreen advancementsScreen) {
             AdvancementTab selectedTab = ((AdvancementsScreenAccessor) advancementsScreen).getSelectedTab();

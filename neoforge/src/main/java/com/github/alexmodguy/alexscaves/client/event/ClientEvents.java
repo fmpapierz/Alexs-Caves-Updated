@@ -174,18 +174,17 @@ public class ClientEvents {
     //     RaygunRenderHelper#renderRay is itself still a stub, and with a single submit point the pass
     //     ordering that used to come from the two render stages has to come from the render types instead —
     //     a decision for whoever finishes that helper.
-    //   * The watcher full-screen post effect is DONE and no longer lives here at all. Its chain is migrated
-    //     to assets/alexscaves/post_effect/watcher_perspective.json (26.2 format, two minecraft:post/box_blur
-    //     passes standing in for the two citadel:blur ones) and it is driven from :common by
-    //     ACWatcherPostEffect, ticked by ACClientTickHandler on both loaders. GameRenderer#loadEffect is
-    //     indeed gone, but nothing is blocked: 26.2 selects a chain by writing GameRenderer's postEffectId /
-    //     effectActive, which :common reaches through the already-registered GameRendererAccessor, and the
-    //     chain JSON itself needs no registration -- ShaderManager discovers post_effect/*.json from the
-    //     resource pack. THREE files are still left at assets/alexscaves/shaders/post/*.json in the pre-26.2
-    //     format, and they are not all the same kind of leftover: submarine_light.json and sugar_rush.json are
-    //     genuinely UNPORTED chains (watcher_perspective is the worked example to copy for both), while
-    //     sepia.json is DEAD rather than unported -- the book GUI's sepia pass became a render type,
-    //     ACRenderTypes.getBookWidget(texture, sepia), so nothing will ever load that chain again.
+    //   * The full-screen post effects are DONE and no longer live here at all. All three chains are
+    //     migrated to assets/alexscaves/post_effect/ (26.2 format: watcher_perspective.json,
+    //     submarine_light.json, sugar_rush.json) and driven from :common by ACWatcherPostEffect, ticked by
+    //     ACClientTickHandler on both loaders with the 1.21.1 priority (submarine > watcher > sugar rush).
+    //     GameRenderer#loadEffect is indeed gone, but nothing is blocked: 26.2 selects a chain by writing
+    //     GameRenderer's postEffectId / effectActive, which :common reaches through the already-registered
+    //     GameRendererAccessor, and the chain JSONs themselves need no registration -- ShaderManager
+    //     discovers post_effect/*.json from the resource pack. The pre-26.2 leftovers under
+    //     assets/alexscaves/shaders/{post,program}/ were deleted with the port, including sepia.json, which
+    //     was DEAD rather than unported -- the book GUI's sepia pass became a render type,
+    //     ACRenderTypes.getBookWidget(texture, sepia), so nothing could ever load that chain again.
 
     @SubscribeEvent
     public void computeCameraAngles(ViewportEvent.ComputeCameraAngles event) {

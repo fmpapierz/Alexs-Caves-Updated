@@ -72,6 +72,7 @@ public class MagneticOrbitParticle extends AbstractTrailParticle {
         return 0.25F;
     }
 
+    @Override
     public int getLightCoords(float f) {
         return 240;
     }

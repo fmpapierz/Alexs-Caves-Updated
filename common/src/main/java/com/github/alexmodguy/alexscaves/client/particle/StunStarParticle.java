@@ -11,9 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -27,11 +25,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 // 26.2 port: the original drew the center "stun star" billboard quad through the removed
-// Particle.render(VertexConsumer, Camera, float) hook (+ MultiBufferSource). That billboard is now
-// re-submitted as custom geometry via ACCustomRenderParticle#ac_submitCustomGeometry (group
-// AC_CUSTOM). The inherited AbstractTrailParticle tendril is not yet renderable in 26.2 (the base's
-// getGroup() note tracks that), so only the primary center star is restored here.
-public class StunStarParticle extends AbstractTrailParticle implements ACCustomRenderParticle {
+// Particle.render(VertexConsumer, Camera, float) hook (+ MultiBufferSource). Both the billboard and
+// the inherited AbstractTrailParticle tendril are now submitted as custom geometry via
+// ACCustomRenderParticle#ac_submitCustomGeometry (group AC_CUSTOM): the star here, the tendril
+// through the base class's submitTrail.
+public class StunStarParticle extends AbstractTrailParticle {
 // 26.2: rCol/gCol/bCol (billboard tint) moved Particle -> SingleQuadParticle; this class extends Particle, re-declare (white default as in 1.21.1).
     protected float rCol = 1.0F, gCol = 1.0F, bCol = 1.0F;
     protected float roll, oRoll;
@@ -64,11 +62,6 @@ public class StunStarParticle extends AbstractTrailParticle implements ACCustomR
     @Override
     public int getLightCoords(float partialTicks) {
         return 240;
-    }
-
-    @Override
-    public ParticleRenderType getGroup() {
-        return ACCustomParticleGroup.AC_CUSTOM;
     }
 
     public void tick() {
@@ -146,6 +139,8 @@ public class StunStarParticle extends AbstractTrailParticle implements ACCustomR
             vertexConsumer.addVertex(matrix4f, avector3f[2].x(), avector3f[2].y(), avector3f[2].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f7, f5).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
             vertexConsumer.addVertex(matrix4f, avector3f[3].x(), avector3f[3].y(), avector3f[3].z()).setColor(this.rCol, this.gCol, this.bCol, alpha).setUv(f7, f6).setOverlay(OverlayTexture.NO_OVERLAY).setLight(j).setNormal(0.0F, 1.0F, 0.0F);
         });
+        // orbiting trail tendril, as in 1.20.1 (star first, then super's trail draw)
+        submitTrail(collector, cameraPos, partialTick);
     }
 
     @Override

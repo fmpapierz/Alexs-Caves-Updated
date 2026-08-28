@@ -28,6 +28,7 @@
     "client.HudSelectedItemNameMixin",
     "client.ItemInHandRendererMixin",
     "client.LevelExtractorLocalPlayerMixin",
+    "client.LevelRendererCompositeMixin",
     "client.ScreenEffectRendererMixin",
     "client.SpecialModelRenderersMixin"
   ],

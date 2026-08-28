@@ -67,16 +67,12 @@ public class AlexsCavesFabricClient implements ClientModInitializer {
                     com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.beginFrame();
                     com.github.alexmodguy.alexscaves.client.render.ACPostTarget.beginFrameAll();
                 });
-        // Composite. NeoForge uses RenderLevelStageEvent.AfterLevel, which fires outside the frame graph;
-        // Fabric has no post-frame-graph event, so END_MAIN is the closest available point. CAVEAT: under
-        // Fabulous graphics the transparency chain has not yet flattened its targets into main at END_MAIN, so
-        // the hologram may composite under translucent terrain there. Fast/Fancy are unaffected (no chain).
-        // Fixing that properly needs a GameRenderer mixin around the doEntityOutline call site.
-        net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.END_MAIN.register(
-                context -> {
-                    com.github.alexmodguy.alexscaves.client.render.ACHologramTarget.composite();
-                    com.github.alexmodguy.alexscaves.client.render.ACPostTarget.compositeAll();
-                });
+        // The composite back into main needs no registration here: NeoForge uses
+        // RenderLevelStageEvent.AfterLevel, which fires after the level's frame graph has executed, and Fabric
+        // has no post-frame-graph event (LevelRenderEvents.END_MAIN fires inside the main pass, before the
+        // Fabulous transparency chain flattens into main, which put holograms under translucent terrain there).
+        // LevelRendererCompositeMixin injects at TAIL of LevelRenderer#render instead — the same moment
+        // NeoForge's event fires at.
 
         // Custom RenderPipelines onto ShaderManager's precompile list (NeoForge: RegisterRenderPipelinesEvent;
         // Fabric has no API, so the private RenderPipelines.register is access-widened). Client entrypoints run

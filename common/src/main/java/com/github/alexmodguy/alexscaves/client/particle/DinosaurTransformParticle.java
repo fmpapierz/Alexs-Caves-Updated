@@ -78,6 +78,7 @@ public class DinosaurTransformParticle extends AbstractTrailParticle {
         return 0.5F;
     }
 
+    @Override
     public int getLightCoords(float f) {
         return 240;
     }
