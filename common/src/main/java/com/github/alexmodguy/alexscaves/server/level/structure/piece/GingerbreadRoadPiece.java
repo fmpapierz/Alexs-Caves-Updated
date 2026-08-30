@@ -89,6 +89,16 @@ public class GingerbreadRoadPiece extends StructurePiece {
         while (built < length){
             int y = (int) CakeCaveStructurePiece.calculatePlateauHeight(building.getX(), building.getZ(), 7, true);
             BlockPos set = building.atY(y - 1);
+            // The road walks `length` blocks outward, so most steps land in chunks this pass may not touch.
+            // 26.2 reports any read outside the generating chunk, and the placement below was already gated
+            // the same way, so sample the column only when it is one this pass owns: nothing that used to be
+            // built stops being built, the out-of-range reads simply stop happening.
+            if(!boundingBox.isInside(set.atY(boundingBox.minY()))){
+                building = building.relative(direction);
+                built++;
+                prevYLevel = set.getY();
+                continue;
+            }
             if(worldGenLevel.getBlockState(set.above()).isSolid() && set.getY() < worldGenLevel.getMaxY()){
                 set = set.above();
             }
